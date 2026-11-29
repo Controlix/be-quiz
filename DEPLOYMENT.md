@@ -68,20 +68,21 @@ For the software service boundaries, see [docs/architecture/overview.md](docs/ar
 
 ---
 
-## Step 5: Initialize the Database (Push Schema & Seed Admin)
+## Step 5: Initialize the Database (Apply Migrations & Seed Admin)
 
 Vercel provides the database, but the tables must be created and the initial administrator seeded:
 
-1. Obtain your connection URL from Vercel:
+1. Obtain your direct (non-pooled) PostgreSQL connection URL from Vercel:
    - Go to **Settings** → **Environment Variables**, or open your database in the **Storage** tab.
-   - Copy the `DATABASE_URL` string (e.g. `postgres://...` or `DATABASE_POSTGRES_URL`).
-2. Run the schema sync from your local terminal:
+   - Copy the `DATABASE_URL` string (e.g. `postgres://...` or `DATABASE_POSTGRES_URL`; Prisma migrations require a direct/session-compatible PostgreSQL URL supporting advisory locks).
+2. Apply the checked-in SQL migrations from your local terminal:
    ```bash
-   DATABASE_URL="your-connection-string-here" npx prisma db push
+   DATABASE_URL="your-direct-connection-string-here" npx prisma migrate deploy
    ```
+   _(If baselining a pre-existing database previously created with `db push`, verify zero drift and run `npx prisma migrate resolve --applied 0_init` once.)_
 3. Run the initial seed script to create the initial admin user (**Marc**):
    ```bash
-   DATABASE_URL="your-connection-string-here" npx tsx prisma/seed.ts
+   DATABASE_URL="your-direct-connection-string-here" npx tsx prisma/seed.ts
    ```
 
 ---
@@ -154,11 +155,17 @@ npx vercel deploy --prod
 
 ### Update Database Schema
 
-When you modify `prisma/schema.prisma`:
+When you modify `prisma/schema.prisma`, generate a versioned SQL migration locally and commit `prisma/migrations/` alongside `prisma/schema.prisma`:
 
 ```bash
-# Preview changes locally or push directly to production database:
-DATABASE_URL="your-production-url" npx prisma db push
+# Author a new migration against your local PostgreSQL database:
+npm run db:migrate -- --name describe_your_change
+```
+
+On **Vercel Production** (`VERCEL_ENV=production`), `npm run build` automatically runs `npx prisma migrate deploy` before `next build` (Vercel **Preview** builds skip `prisma migrate deploy` when sharing the Production database). To apply pending migrations manually from a workstation using a direct PostgreSQL URL:
+
+```bash
+DATABASE_URL="your-direct-production-url" npx prisma migrate deploy
 ```
 
 ### Inspect Database Data

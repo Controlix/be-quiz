@@ -98,14 +98,14 @@ You can run PostgreSQL locally using Docker Compose:
 docker compose up -d
 ```
 
-### 4. Push Schema & Seed Database
+### 4. Apply Database Migrations & Seed Database
 
 ```bash
-npx prisma db push
+npx prisma migrate deploy
 npx prisma db seed
 ```
 
-> **Note on Seeding:** The seed sets up the initial admin account for **Marc** (Admin) with the default team name **Ben in Black**.
+> **Note on Seeding & Existing Local Databases:** The seed sets up the initial admin account for **Marc** (Admin) with the default team name **Ben in Black**. When authoring future changes to `prisma/schema.prisma`, generate a new SQL migration with `npm run db:migrate -- --name <change_name>`. If your local database was previously created with `db push` and you want to preserve its data, baseline it once with `npx prisma migrate resolve --applied 0_init`.
 
 ### 5. Start the Development Server
 
