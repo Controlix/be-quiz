@@ -1,6 +1,6 @@
 # Pub Quiz App (BE-Quiz) — Roadmap & Feature Backlog
 
-**Current App Version:** `v2.7.0` (Collaborative Edit Quiz Details & Start Lockdown)  
+**Current App Version:** `v2.8.0` (Automated Prisma Migrate Rollout)  
 This document is the **single source of truth for active and planned roadmap items**. For past releases and completed milestone notes, see [CHANGELOG.md](../CHANGELOG.md) and [Feedback Archives](superpowers/feedback/).
 
 ---
@@ -35,42 +35,41 @@ To maximize development impact, enforce uncompromising architectural quality, an
 
 | Rank   | Item                                                                                                                        | Category           | Key Benefit                                                    |
 | :----- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------- | :------------------------------------------------------------- |
-| **1**  | **[#E.2 Automated Prisma Migrate Rollout (Flyway-Style Migrations)](#e-cicd--dependency-automation-infrastructure)**        | Database / Schema  | Versioned SQL migrations & baseline independent of deploy host |
-| **2**  | **[#E.3 Vercel-to-Dokploy Migration & Container Readiness](#e-cicd--dependency-automation-infrastructure)**                 | Infrastructure     | Self-hosted Dokploy cutover, Dockerfile & Compose fixes        |
-| **3**  | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night                           |
-| **4**  | **[#6 Duplicate Quiz Detection](#6-duplicate-quiz-detection-on-entry)**                                                     | Data Hygiene       | Prevents split RSVPs and duplicate events                      |
-| **5**  | **[#7 Quiz Schedule Conflict Indicator](#7-quiz-schedule--date-conflict-indicator)**                                        | Event Coordination | Ambient warning for overlapping events on the calendar         |
-| **6**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                                            | Team Operations    | Visual warning for double-booked players on registered quizzes |
-| **7**  | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Allows fielding 2 teams when 8 people sign up                  |
-| **8**  | **[#9 Admin Unread Feedback Indicator](#9-admin-unread-feedback-indicator-badge--alert)**                                   | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed     |
-| **9**  | **[#5 Date & Time Input Picker](#5-date--time-input-flexibility-calendar-picker--time-selector)**                           | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile              |
-| **10** | **[#13 Responsive Tablet & Rotation Layout](#13-responsive-tablet--smartphone-rotation-layout-optimization-pwa-landscape)** | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones      |
-| **11** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security           | Replaces unsalted SHA-256 with salted/bcrypt hash              |
-| **12** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history               |
-| **13** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                |
-| **14** | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                         |
-| **15** | **[#E.1 Dependabot Grouping Config](#e-cicd--dependency-automation-infrastructure)**                                        | CI / CD            | Stops failing Prisma 7 / TS 7 Dependabot PRs                   |
-| **16** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                    |
-| **17** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                        |
-| **18** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                         |
-| **19** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                            |
-| **20** | **[#12 Vercel Storage Optimization](#12-vercel-functions-storage--serverless-bundle-optimization)**                         | Infrastructure     | Serverless bundle & output tracing optimization (deferred)     |
-| **21** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp               |
-| **22** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                      |
+| **1**  | **[#E.2 Vercel-to-Dokploy Migration & Container Readiness](#e-cicd--dependency-automation-infrastructure)**                 | Infrastructure     | Self-hosted Dokploy cutover, Dockerfile & Compose fixes        |
+| **2**  | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night                           |
+| **3**  | **[#6 Duplicate Quiz Detection](#6-duplicate-quiz-detection-on-entry)**                                                     | Data Hygiene       | Prevents split RSVPs and duplicate events                      |
+| **4**  | **[#7 Quiz Schedule Conflict Indicator](#7-quiz-schedule--date-conflict-indicator)**                                        | Event Coordination | Ambient warning for overlapping events on the calendar         |
+| **5**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                                            | Team Operations    | Visual warning for double-booked players on registered quizzes |
+| **6**  | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Allows fielding 2 teams when 8 people sign up                  |
+| **7**  | **[#9 Admin Unread Feedback Indicator](#9-admin-unread-feedback-indicator-badge--alert)**                                   | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed     |
+| **8**  | **[#5 Date & Time Input Picker](#5-date--time-input-flexibility-calendar-picker--time-selector)**                           | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile              |
+| **9**  | **[#13 Responsive Tablet & Rotation Layout](#13-responsive-tablet--smartphone-rotation-layout-optimization-pwa-landscape)** | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones      |
+| **10** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security           | Replaces unsalted SHA-256 with salted/bcrypt hash              |
+| **11** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history               |
+| **12** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                |
+| **13** | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                         |
+| **14** | **[#E.1 Dependabot Grouping Config](#e-cicd--dependency-automation-infrastructure)**                                        | CI / CD            | Stops failing Prisma 7 / TS 7 Dependabot PRs                   |
+| **15** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                    |
+| **16** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                        |
+| **17** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                         |
+| **18** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                            |
+| **19** | **[#12 Vercel Storage Optimization](#12-vercel-functions-storage--serverless-bundle-optimization)**                         | Infrastructure     | Serverless bundle & output tracing optimization (deferred)     |
+| **20** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp               |
+| **21** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                      |
 
 ### Tier Breakdown
 
-- **Tier 1: Database Migrations & Hosting Cutover (Ranks 1–2)**
-  - Platform-independent `prisma migrate` adoption (`#E.2`) followed by Dokploy container fixes and production cutover (`#E.3`).
-- **Tier 2: Core Admin & Real-World Team Workflow (Ranks 3–5)**
+- **Tier 1: Hosting Cutover & Container Readiness (Rank 1)**
+  - Dokploy container fixes (`Dockerfile` / `docker-compose.prod.yml`) and production cutover (`#E.2`).
+- **Tier 2: Core Admin & Real-World Team Workflow (Ranks 2–4)**
   - High-frequency friction reducers and game-night navigation.
-- **Tier 3: Team Operations & Data Integrity (Ranks 6–9)**
+- **Tier 3: Team Operations & Data Integrity (Ranks 5–8)**
   - Safeguards for lineups, multiple team signups, scheduling collisions, and admin feedback visibility.
-- **Tier 4: Core Mobile & Admin Quality of Life (Ranks 10–14)**
+- **Tier 4: Core Mobile & Admin Quality of Life (Ranks 9–13)**
   - Major ergonomic, responsive layout, security, and team capacity upgrades that simplify season-long management.
-- **Tier 5: Tooling Hygiene (Rank 15)**
+- **Tier 5: Tooling Hygiene (Rank 14)**
   - Dependency automation (`Dependabot`) with straightforward configuration paths.
-- **Tier 6: Visual Polish, Deferred Infrastructure & Speculative Features (Ranks 16–22)**
+- **Tier 6: Visual Polish, Deferred Infrastructure & Speculative Features (Ranks 15–21)**
   - Aesthetic enhancements, non-urgent build optimizations (Vercel functions storage), or speculative features where existing habits already suffice.
 
 ---
@@ -246,17 +245,9 @@ To maximize development impact, enforce uncompromising architectural quality, an
         - Configure driver adapters (e.g. `@prisma/adapter-pg`) in `src/lib/prisma.ts`.
      3. **TypeScript 7 Ecosystem Alignment:** Defer upgrading to TypeScript 7 until `@typescript-eslint` and Next.js release official peer support.
 
-2. **Automated Prisma Migrate Rollout (Flyway-Style Schema Migrations):**
-   - **Status:** `[ ] Plan Ready: [docs/superpowers/plans/2026-11-29-automated-prisma-migrate.md](superpowers/plans/2026-11-29-automated-prisma-migrate.md) (Spec: [docs/superpowers/specs/2026-11-29-automated-prisma-migrate-design.md](superpowers/specs/2026-11-29-automated-prisma-migrate-design.md))`
-   - **Context:** The project currently relies on `prisma db push` (state-diffing with no `_prisma_migrations` history table), which risks data loss or refusal on breaking schema changes and mixes schema sync into build/startup commands. Adopting `prisma migrate` establishes a deterministic, Flyway/Liquibase-equivalent SQL migration workflow **independent of the deployment platform** (local dev, Vercel, Docker, or Dokploy).
-   - **Required Work:**
-     1. Generate an initial baseline `prisma/migrations/0_init/migration.sql` matching `prisma/schema.prisma` (`prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script`).
-     2. Baseline existing database(s) once with `npx prisma migrate resolve --applied 0_init` so `_prisma_migrations` records the current schema without re-executing it.
-     3. Transition developer and release workflows from `prisma db push` to `prisma migrate dev` (authoring) and `prisma migrate deploy` (idempotent, advisory-locked rollout), aligning `package.json` and `docs/deployment/overview.md`.
-
-3. **Vercel-to-Dokploy Migration & Container Readiness:**
+2. **Vercel-to-Dokploy Migration & Container Readiness:**
    - **Status:** `[ ] Open (Review Complete — Pending Fixes: [docs/superpowers/reviews/2026-11-29-vercel-to-dokploy-migration-review.md](superpowers/reviews/2026-11-29-vercel-to-dokploy-migration-review.md))`
-   - **Dependency:** Builds on `#E.2` (`prisma/migrations/` and `prisma migrate deploy`).
+   - **Dependency:** Builds on the checked-in `prisma/migrations/` and `prisma migrate deploy` workflow shipped in `v2.8.0` (`docs/adr/0009-versioned-prisma-migrate-workflow.md`).
    - **Context:** Draft migration guide (`docs/deployment/migration-vercel-to-dokploy.md`), `Dockerfile`, and `docker-compose.prod.yml` were reviewed on 2026-11-29.
    - **Required Work Before Cutover:**
      1. **Container & Compose Runtime Fixes (`B2`, `M2`):** Remove broken `npx prisma db push --skip-generate` from `Dockerfile` `runner` `CMD` by adopting either a dedicated Compose `migrate` init service (Pattern A) or a pinned local-CLI single-container entrypoint (Pattern B); align `docker-compose.prod.yml` capability defaults, host port binding (`127.0.0.1`), and non-static project/container naming.

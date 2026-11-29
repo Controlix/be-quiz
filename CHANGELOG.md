@@ -5,6 +5,26 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.8.0] - 2026-11-29
+
+### Added
+
+- **Versioned Prisma Migrate Baseline (`prisma/migrations/0_init/migration.sql`, `prisma/migrations/migration_lock.toml`):** Initialized Flyway-style SQL migration tracking (`_prisma_migrations`) matching `prisma/schema.prisma` (4 enums, 10 models) with zero schema drift.
+- **Migration Helper Scripts (`package.json`):** Added `db:migrate` (`prisma migrate dev`), `db:migrate:deploy`, `db:migrate:status`, and `db:migrate:resolve-init` npm scripts.
+- **Architecture Decision Record (`docs/adr/0009-versioned-prisma-migrate-workflow.md`):** Documented the adoption of versioned `prisma migrate` workflows across local development, CI, Vercel Production, and future container deployments (with amendments to ADRs `0005` and `0006`).
+
+### Changed
+
+- **CI Database Provisioning (`.github/workflows/ci.yml`):** Replaced `npx prisma db push` with `npx prisma migrate deploy` so every push and pull request verifies from-scratch PostgreSQL initialization (`?schema=test`) from checked-in SQL migrations.
+- **Preview-Safe Production Build Pipeline (`package.json`):** Updated `"build"` to run `npx prisma migrate deploy` automatically before `next build` on local and Vercel Production builds while skipping migrations on `VERCEL_ENV=preview` (protecting the shared Production database during PR previews).
+- **Formatting & Documentation Sync (`.prettierignore`, `README.md`, `DEPLOYMENT.md`, `docs/deployment/overview.md`):** Excluded `prisma/migrations/` from Prettier formatting to preserve migration SQL checksums, and updated setup/deployment guides from `prisma db push` to `prisma migrate`.
+
+### Architectural Changes
+
+- Replaced ad-hoc `prisma db push` state-diffing with deterministic, advisory-locked SQL migrations (`prisma migrate dev` / `prisma migrate deploy`) and baselined existing pre-migrate databases (`?schema=public` local dev and live Vercel Production) via `npx prisma migrate resolve --applied 0_init`.
+
+---
+
 ## [v2.7.0] - 2026-11-23
 
 ### Added

@@ -247,7 +247,7 @@
 
   Expected: Zero `db push` matches in the updated live docs/configs (inverted `! grep` exits `0`, **Review Focus #5**), and Prettier formatting plus all quality/security/Knip/test gates exit `0` (**Review Focus #4 & #5**).
 
-- [ ] **Step 5: Baseline local `?schema=public` dev DB (if populated) & execute Pre-Merge Vercel Production Baseline Gate**
+- [x] **Step 5: Baseline local `?schema=public` dev DB (if populated) & execute Pre-Merge Vercel Production Baseline Gate**
 
   **Local dev (`?schema=public`):**
 
@@ -285,6 +285,13 @@
      Expected: `1 migration found in prisma/migrations`, `Database schema is up to date!`.
   4. Remove `/tmp/opencode/prod.env` immediately (`rm -f /tmp/opencode/prod.env`) and unset `DATABASE_URL`.
 
-- [ ] **Step 6: Update `docs/roadmap.md` & complete Release Closeout (`documenting-feature-release` skill)**
+- [x] **Step 6: Update `docs/roadmap.md` & complete Release Closeout (`documenting-feature-release` skill)**
 
   - Link this plan in `docs/roadmap.md` while in progress, then invoke `documenting-feature-release` before claiming `#E.2` complete (archiving `#E.2` out of `docs/roadmap.md`, updating `CHANGELOG.md`, verifying `git diff --stat` keeps `Dockerfile` / `docker-compose.prod.yml` untouched, and requesting explicit user consent before any `git commit` or release tag).
+
+---
+
+## Final Review & Release Verification
+
+- **Fresh-Context Whole-Branch Review (`feat/e2-prisma-migrate`):** Clean (`0` Critical, `0` Important, `1` Minor cosmetic note on Step 4 `Expected:` parenthetical).
+- **Production Rollout (`main`, `v2.8.0`):** Baselined live Vercel Production (`db.prisma.io:5432`, `0_init`) and verified green redeploy (`https://be-quiz-2sz1bbz89-marc-c2a0.vercel.app`, `No pending migrations to apply.`, `status ● Ready`).
