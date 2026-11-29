@@ -48,13 +48,14 @@ To maximize development impact, enforce uncompromising architectural quality, an
 | **11** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                |
 | **12** | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                         |
 | **13** | **[#E.1 Dependabot Grouping Config](#e-cicd--dependency-automation-infrastructure)**                                        | CI / CD            | Stops failing Prisma 7 / TS 7 Dependabot PRs                   |
-| **14** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                    |
-| **15** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                        |
-| **16** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                         |
-| **17** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                            |
-| **18** | **[#12 Vercel Storage Optimization](#12-vercel-functions-storage--serverless-bundle-optimization)**                         | Infrastructure     | Serverless bundle & output tracing optimization (deferred)     |
-| **19** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp               |
-| **20** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                      |
+| **14** | **[#E.2 Dokploy Migration & Automated Prisma Migrate](#e-cicd--dependency-automation-infrastructure)**                      | Infrastructure     | Self-hosted Dokploy readiness & Flyway-style DB migrations     |
+| **15** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                    |
+| **16** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                        |
+| **17** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                         |
+| **18** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                            |
+| **19** | **[#12 Vercel Storage Optimization](#12-vercel-functions-storage--serverless-bundle-optimization)**                         | Infrastructure     | Serverless bundle & output tracing optimization (deferred)     |
+| **20** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp               |
+| **21** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                      |
 
 ### Tier Breakdown
 
@@ -241,3 +242,10 @@ To maximize development impact, enforce uncompromising architectural quality, an
         - Migrate database connection URLs out of `schema.prisma` into `prisma.config.ts`.
         - Configure driver adapters (e.g. `@prisma/adapter-pg`) in `src/lib/prisma.ts`.
      3. **TypeScript 7 Ecosystem Alignment:** Defer upgrading to TypeScript 7 until `@typescript-eslint` and Next.js release official peer support.
+
+2. **Vercel-to-Dokploy Migration & Automated Prisma Migrate Rollout:**
+   - **Status:** `[ ] Open (Review Complete — Pending Fixes: [docs/superpowers/reviews/2026-11-29-vercel-to-dokploy-migration-review.md](superpowers/reviews/2026-11-29-vercel-to-dokploy-migration-review.md))`
+   - **Context:** Draft migration guide (`docs/deployment/migration-vercel-to-dokploy.md`), `Dockerfile`, and `docker-compose.prod.yml` were reviewed on 2026-11-29.
+   - **Required Work Before Cutover:**
+     1. Fix Phase 3 SQL column names (`"flyerImageUrl"` / `"screenshot"`), Phase 3 volume nesting & `chown 1001:1001` permissions, Phase 2 `--environment=production` / direct URL / Compose restore steps, and Phase 5 pre-DNS verification + write-freeze cutover window.
+     2. Replace `npx prisma db push` in `Dockerfile` `CMD` (which fails in `runner` without `prisma/schema.prisma` and `prisma` CLI) by adopting versioned `prisma migrate` (`prisma migrate dev` + `prisma migrate deploy` with a `0_init` baseline via `prisma migrate resolve --applied 0_init`), choosing either a dedicated Compose `migrate` init service (Pattern A) or a pinned local-CLI single-container entrypoint (Pattern B), and aligning `package.json` and `docs/deployment/overview.md`.

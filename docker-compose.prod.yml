@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: be_quiz_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quiz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quiz}
+      POSTGRES_DB: ${POSTGRES_DB:-be_quiz}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-quiz} -d ${POSTGRES_DB:-be_quiz}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - be_quiz_net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: be_quiz_app
+    restart: unless-stopped
+    # expose internal port 3000 to the Docker network (for Traefik / Dokploy)
+    expose:
+      - "3000"
+    # Optional direct host binding (defaults to 3001 to avoid clashing with Dokploy on 3000)
+    ports:
+      - "${APP_HOST_PORT:-3001}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: "0.0.0.0"
+      APP_URL: ${APP_URL}
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-quiz}:${POSTGRES_PASSWORD:-quiz}@postgres:5432/${POSTGRES_DB:-be_quiz}?schema=public"
+      ENABLE_SHARED_GOOGLE_CALENDAR: ${ENABLE_SHARED_GOOGLE_CALENDAR:-false}
+      ENABLE_AI_VISION: ${ENABLE_AI_VISION:-false}
+      ENABLE_EMAIL_REGISTRATION: ${ENABLE_EMAIL_REGISTRATION:-false}
+      ENABLE_ICAL_EXPORT: ${ENABLE_ICAL_EXPORT:-true}
+      ENABLE_WHATSAPP_SHARE: ${ENABLE_WHATSAPP_SHARE:-true}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-}
+      GOOGLE_SERVICE_ACCOUNT_EMAIL: ${GOOGLE_SERVICE_ACCOUNT_EMAIL:-}
+      GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY:-}
+    volumes:
+      # Persistent storage for quiz flyers and feedback screenshots
+      - uploads_data:/app/public/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - be_quiz_net
+
+volumes:
+  postgres_data:
+    name: be_quiz_postgres_data
+  uploads_data:
+    name: be_quiz_uploads_data
+
+networks:
+  be_quiz_net:
+    name: be_quiz_network

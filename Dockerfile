@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for BE-Quiz Next.js Standalone
-FROM node:20-alpine AS base
+FROM node:22-alpine AS base
 
 # 1. Install dependencies
 FROM base AS deps
@@ -16,9 +16,11 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Generate Prisma Client
-ENV DATABASE_URL="postgresql://quiz:quiz@localhost:5432/be_quiz?schema=public"
+ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
 RUN npx prisma generate
-RUN npm run build
+
+# Build Next.js standalone bundle without running database migrations during image build
+RUN npx next build
 
 # 3. Production runner
 FROM base AS runner
@@ -33,9 +35,9 @@ RUN adduser --system --uid 1001 nextjs
 
 COPY --from=builder /app/public ./public
 
-# Set permissions for prerender cache
-RUN mkdir .next
-RUN chown nextjs:nodejs .next
+# Pre-create folders with correct ownership for prerender cache and local uploads
+RUN mkdir -p .next /app/public/uploads
+RUN chown -R nextjs:nodejs .next /app/public/uploads
 
 # Automatically leverage output traces to reduce image size
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
@@ -45,4 +47,5 @@ USER nextjs
 
 EXPOSE 3000
 
-CMD ["node", "server.js"]
+# Push database schema updates on container startup before running Next.js server
+CMD ["sh", "-c", "npx prisma db push --skip-generate && node server.js"]
