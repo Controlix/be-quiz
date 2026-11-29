@@ -79,3 +79,5 @@ Because this architectural decision is currently under exploration, no final com
 
 - **Provisioning verification:** Run `DATABASE_URL="..." npx prisma db push` and `DATABASE_URL="..." npx tsx prisma/seed.ts` against a secondary database connection string and confirm clean schema provisioning and admin user creation.
 - **Production smoke test:** Deploy the secondary Vercel project, verify environment variable separation (`DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `APP_URL`), log in as admin, and verify zero data collision with the primary deployment.
+
+> **Amendment (2026-11-29 — [ADR 0009](0009-versioned-prisma-migrate-workflow.md)):** Schema provisioning for new team databases now uses `npx prisma migrate deploy` (instead of `npx prisma db push`). Fresh empty databases initialize `0_init` and all subsequent SQL migrations automatically with zero manual baseline steps.

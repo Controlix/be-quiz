@@ -47,9 +47,9 @@ Vercel provides native zero-configuration deployments for Next.js App Router app
      - `ENABLE_EMAIL_REGISTRATION`: Set to `true` to enable email registration mailto actions.
        _(See [Section 5](#5-capability-flags--optional-integrations) for details)._
 3. **Database Migration & Seeding:**
-   Run migrations and seed the initial admin user using your remote connection string:
+   Run checked-in SQL migrations (using a direct non-pooled PostgreSQL URL) and seed the initial admin user:
    ```bash
-   DATABASE_URL="postgresql://..." npx prisma db push
+   DATABASE_URL="postgresql://..." npx prisma migrate deploy
    DATABASE_URL="postgresql://..." npx tsx prisma/seed.ts
    ```
 
@@ -128,15 +128,19 @@ docker run -d \
 
 ---
 
-## 4. Database Schema Sync in Release Pipelines
+## 4. Database Migrations in Release Pipelines
 
-Regardless of the deployment model, database schema updates must be applied to PostgreSQL:
+Regardless of the deployment model, database schema changes are managed with versioned SQL migrations under `prisma/migrations/` (see [ADR 0009](../adr/0009-versioned-prisma-migrate-workflow.md)):
 
-- **Production & Development Schema Sync:**
+- **Authoring Migrations (Local Development):**
   ```bash
-  DATABASE_URL="..." npx prisma db push
+  npm run db:migrate -- --name <change_name>
   ```
-  _(Note: The project currently relies on `prisma db push` without checked-in SQL migration folders. Versioned migration history with `prisma migrate dev` / `prisma migrate deploy` can be initialized when needed.)_
+- **Applying Pending Migrations (CI & Production Rollout):**
+  ```bash
+  DATABASE_URL="..." npx prisma migrate deploy
+  ```
+  _(Note: On Vercel Production and local builds, `npm run build` runs `npx prisma migrate deploy` automatically before `next build`, while Vercel Preview builds skip migrations when sharing Production's database. Pre-existing databases provisioned before `prisma migrate` adoption must be baselined once with `npx prisma migrate resolve --applied 0_init`.)_
 - **Initial Admin Seed Data:**
   ```bash
   DATABASE_URL="..." npx tsx prisma/seed.ts
@@ -197,4 +201,4 @@ GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgk
 ```
 
 - **Multiline Private Key Formatting:** The application's native OAuth2 JWT client automatically normalizes literal `\n` character sequences into standard PEM linebreaks. You can safely paste the private key either with literal `\n` in `.env` or as multiline PEM directly into the Vercel Dashboard secret value editor.
-- **Database Mapping:** Ensure `npx prisma db push` is run during deployment to provision the `CalendarEventMapping` model in PostgreSQL.
+- **Database Mapping:** Ensure `npx prisma migrate deploy` has run during deployment to provision the `CalendarEventMapping` model in PostgreSQL.

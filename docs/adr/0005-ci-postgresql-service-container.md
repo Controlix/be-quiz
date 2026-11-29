@@ -73,3 +73,5 @@ We chose **Option 3 (GitHub Actions Native Service Container)** because it provi
 
 - The `.github/workflows/ci.yml` workflow file will be updated with the `services: postgres` block, `DATABASE_URL="postgresql://quiz:quiz@localhost:5432/be_quiz?schema=test"`, `npx prisma db push`, and `npx prisma db seed`.
 - Verified by checking workflow syntax and running `DATABASE_URL="postgresql://quiz:quiz@localhost:5432/be_quiz?schema=test" npm run check:all` locally.
+
+> **Amendment (2026-11-29 — [ADR 0009](0009-versioned-prisma-migrate-workflow.md)):** Historical `npx prisma db push` schema initialization in `.github/workflows/ci.yml` has been superseded by `npx prisma migrate deploy` using checked-in SQL migrations under `prisma/migrations/`.
