@@ -267,7 +267,7 @@
 
 - Consumes pushed `origin/main` and `/tmp/opencode/` snapshot artifacts from Task 4.
 
-- [ ] **Step 1: Provision Dokploy Project, Compose Service, Env Vars & Domain**
+- [x] **Step 1: Provision Dokploy Project, Compose Service, Env Vars & Domain**
 
   - Via Dokploy MCP (`tools.dokploy`):
     1. `project-create` (`name: "be-quiz"`).
@@ -277,12 +277,12 @@
     5. `domain-create` (`host: "be-quiz.marcbogaerts.be"`, `serviceName: "app"`, `port: 3000`, `domainType: "compose"`, `https: true`, `certificateType: "letsencrypt"`).
     6. Inspect `compose-getConvertedCompose` to confirm `app` attaches to `dokploy-network` and `postgres` remains on internal `be_quiz_net` only.
 
-- [ ] **Step 2: Trigger initial Dokploy Compose build & deploy**
+- [x] **Step 2: Trigger initial Dokploy Compose build & deploy**
 
   - Call `compose-deploy` (`composeId`) and monitor deployment logs via `deployment-allByType` / `docker-getContainers` until `postgres` is healthy, `migrate` exits `0`, and `app` is running healthy.
     Expected: Initial Dokploy deployment succeeds (`composeStatus: "done"`).
 
-- [ ] **Step 3: Restore cloned database, rewrite Blob URLs & copy `uploads/` via SSH on `189.105.39.18`**
+- [x] **Step 3: Restore cloned database, rewrite Blob URLs & copy `uploads/` via SSH on `189.105.39.18`**
 
   - Provide exact, copy-pasteable `scp` and `ssh` commands for the user to run against `189.105.39.18` (transferring `/tmp/opencode/be_quiz_prod.dump` and `/tmp/opencode/uploads` to `/tmp/be-quiz-import/` on `189.105.39.18`).
   - On `189.105.39.18` (identifying the Compose project name, `app` container, `postgres` container, and `uploads_data` volume):
@@ -293,14 +293,14 @@
     5. While `app` is still stopped, resolve the mounted `uploads_data` host directory (`docker inspect <app_container> --format '{{range .Mounts}}{{if eq .Destination "/app/public/uploads"}}{{.Source}}{{end}}{{end}}'`), copy `/tmp/be-quiz-import/uploads/.` into that directory (preserving `feedback/`, never nesting `uploads/uploads/`), and run `chown -R 1001:1001 <uploads_source_dir>`.
     6. Start `app` container (`docker start <app_container>`) and verify logs show clean boot (`node server.js`).
 
-- [ ] **Step 4: Clean up temporary artifacts & verify Dokploy + Vercel live**
+- [x] **Step 4: Clean up temporary artifacts & verify Dokploy + Vercel live**
 
   - Delete `/tmp/opencode/` locally and `/tmp/be-quiz-import/` on `189.105.39.18`.
   - Verify `https://be-quiz.marcbogaerts.be/auth/login` returns HTTP `200` with valid Let's Encrypt certificate.
   - Verify existing user login/session, quiz list, and at least one migrated flyer `/uploads/...` URL returns HTTP `200` on `https://be-quiz.marcbogaerts.be`.
   - Verify the live Vercel deployment still returns HTTP `200` cleanly.
 
-- [ ] **Step 5: Run `documenting-feature-release` closeout & final fresh-context review**
+- [x] **Step 5: Run `documenting-feature-release` closeout & final fresh-context review**
 
   - Invoke `documenting-feature-release` to synchronize `docs/roadmap.md` (marking container readiness & parallel Dokploy deployment shipped while tracking optional future Vercel decommission if kept open, or archiving `#E.2` per user preference), `CHANGELOG.md`, and archive files cleanly.
   - Request explicit second user consent (`AGENTS.md`) before committing/tagging/pushing any release closeout documentation updates.

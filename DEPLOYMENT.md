@@ -91,25 +91,25 @@ Vercel provides the database, but the tables must be created and the initial adm
 
 In your Vercel project dashboard, go to **Settings** → **Environment Variables** and verify/add the following:
 
-### Core Required Variables
+### Core Variables by Deployment Platform
 
-| Variable                | Required | Description                                                                                                              |
-| :---------------------- | :------- | :----------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | **Yes**  | PostgreSQL connection string (auto-created in Step 3).                                                                   |
-| `BLOB_READ_WRITE_TOKEN` | **Yes**  | Token for flyer and feedback uploads (auto-created in Step 4).                                                           |
-| `APP_URL`               | **Yes**  | Your live production URL (e.g. `https://your-project.vercel.app`), needed for invite links, calendar sync, and webhooks. |
+| Variable                | Vercel | Docker / Dokploy | Description                                                                                                                 |
+| :---------------------- | :----- | :--------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | Yes    | Auto-built       | PostgreSQL connection string (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` build this in `docker-compose.prod.yml`). |
+| `BLOB_READ_WRITE_TOKEN` | Yes    | **Omit**         | Enables Vercel Blob uploads. Omit on Docker/Dokploy so uploads persist to `/app/public/uploads` on disk.                    |
+| `APP_URL`               | Yes    | Yes              | Canonical public URL (e.g. `https://quiz.example.com`), needed for invite links, `.ics` URLs, and share text.               |
 
 ### Optional Modular Capabilities (Default: `false` when unset)
 
-The core application functions with zero external API dependencies. Enable features as desired:
+The core application functions with zero external API dependencies. Set a flag to `"true"` and supply its required keys (if any) to enable it:
 
-| Variable                        | Values                | Purpose & Requirements                                                                                                                                                                           |
-| :------------------------------ | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ENABLE_SHARED_GOOGLE_CALENDAR` | `"true"` \| `"false"` | Pushes officially registered quizzes to a shared team Google Calendar. Requires Google Cloud Service Account credentials (see [Step 7](#step-7-optional-configure-shared-team-google-calendar)). |
-| `ENABLE_AI_VISION`              | `"true"` \| `"false"` | AI flyer vision scanning & data extraction. Requires `GEMINI_API_KEY` or `OPENAI_API_KEY`.                                                                                                       |
-| `ENABLE_ICAL_EXPORT`            | `"true"` \| `"false"` | Enables personal `.ics` downloads & individual "Add to Google Calendar" links.                                                                                                                   |
-| `ENABLE_WHATSAPP_SHARE`         | `"true"` \| `"false"` | Enables 1-tap WhatsApp lineup and RSVP sharing buttons.                                                                                                                                          |
-| `ENABLE_EMAIL_REGISTRATION`     | `"true"` \| `"false"` | Enables pre-filled email registration mailto actions.                                                                                                                                            |
+| Capability Flag                 | Extra Key(s) Required                                                                      | Purpose                                                                                                                           |
+| :------------------------------ | :----------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `ENABLE_AI_VISION`              | `GEMINI_API_KEY` **or** `OPENAI_API_KEY`                                                   | AI flyer vision scanning & data extraction.                                                                                       |
+| `ENABLE_SHARED_GOOGLE_CALENDAR` | `GOOGLE_CALENDAR_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | Syncs registered quizzes to a shared team Google Calendar (see [Step 7](#step-7-optional-configure-shared-team-google-calendar)). |
+| `ENABLE_ICAL_EXPORT`            | _(none)_                                                                                   | Personal `.ics` calendar downloads & "Add to Google Calendar" links.                                                              |
+| `ENABLE_WHATSAPP_SHARE`         | _(none)_                                                                                   | 1-tap WhatsApp lineup and RSVP sharing buttons.                                                                                   |
+| `ENABLE_EMAIL_REGISTRATION`     | _(none)_                                                                                   | Pre-filled email registration mailto actions.                                                                                     |
 
 ---
 

@@ -5,6 +5,30 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.9.0] - 2026-12-01
+
+### Added
+
+- **Runtime Local Upload Serving (`src/app/uploads/[...path]/route.ts`, `tests/api/uploads-serve.test.ts`, `docs/api/openapi.yaml`):** Added a Node.js `GET` Route Handler serving `.jpg`, `.jpeg`, `.png`, and `.webp` images directly from `public/uploads/` with path-traversal protection and `nosniff` headers—fixing Next.js standalone production's startup-only `public/` scan so newly uploaded flyers and feedback screenshots load immediately with HTTP `200` without container restarts.
+- **Dedicated `migrator` Docker Target (`Dockerfile`):** Added an offline pinned Prisma `6.19.3` `migrator` stage (`./node_modules/.bin/prisma migrate deploy`, `PRISMA_HIDE_UPDATE_MESSAGE=1`, `CHECKPOINT_DISABLE=1`) separated from the minimal non-root `runner` (`UID 1001`, `CMD ["node", "server.js"]`).
+- **Backlog Item `#14` (`docs/roadmap.md`):** Tracked replacing the `1x1` placeholder `public/icon-192.png` and `public/icon-512.png` assets matching `public/manifest.json`.
+
+### Changed
+
+- **Container Runtime & Compose Orchestration (`Dockerfile`, `docker-compose.prod.yml`):** Upgraded container base runtime to `node:24-alpine` (matching Vercel Node 24) and PostgreSQL to `postgres:17-alpine` (matching Vercel PG 17), wired a one-shot `migrate` init service gating `app` startup, removed hardcoded container/volume/network names and default `0.0.0.0` host port exposure, aligned all five `ENABLE_*` capability defaults to `false`, passed `OPENAI_API_KEY` alongside `GEMINI_API_KEY`, and added an `app` healthcheck.
+- **Build & Ignore Hygiene (`.dockerignore`, `.gitignore`, `AGENTS.md`):** Excluded `.env*`, `*.dump`, `tmp-blobs`, and `public/uploads` from Docker build contexts and `*.dump` from Git; documented the `[vercel skip]` commit-message convention in `AGENTS.md`.
+- **Deployment & Migration Runbooks (`DEPLOYMENT.md`, `.env.example`, `docs/deployment/overview.md`, `docs/deployment/migration-vercel-to-dokploy.md`):** Resolved all `B1`, `B2`, `I1`, `I2`, `M1`, `M2`, and `M3` review findings (`"flyerImageUrl"`/`"screenshot"` SQL columns, `1001:1001` upload ownership, `prisma_postgres` extension TOC filter on `pg_restore`, Docker-based `pg_dump`, `createRequire` Blob export, and Vercel vs. Docker variable tables).
+
+### Fixed
+
+- **Build-Time Metadata Prerendering (`src/app/layout.tsx`, `tests/app/layout-metadata.test.ts`):** Wrapped `getConfiguredTeamName()` inside `generateMetadata()` with a `try/catch` fallback to `"Be-Quiz"` so `next build` static prerendering of `/_not-found` inside Docker succeeds without a live database while runtime routes keep querying `TeamSetting`.
+
+### Infrastructure
+
+- **Parallel Production Deployment on Dokploy (`https://be-quiz.marcbogaerts.be`):** Provisioned the `be-quiz` project and Compose stack on Dokploy with Let's Encrypt HTTPS, cloned the Vercel PostgreSQL 17 database and all 13 Blob assets onto `/app/public/uploads` (`1001:1001`), rewrote Blob URLs to `/uploads/...`, and kept Vercel live alongside Dokploy.
+
+---
+
 ## [v2.8.0] - 2026-11-29
 
 ### Added

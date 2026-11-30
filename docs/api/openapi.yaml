@@ -218,7 +218,7 @@ paths:
   /uploads/{path}:
     get:
       tags:
-        - Assets
+        - Core Storage
       summary: Serve locally persisted uploaded flyer and feedback images
       description: >
         Serves runtime-uploaded images stored under `public/uploads/` when running in local-disk

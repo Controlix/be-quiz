@@ -1,7 +1,7 @@
 # Design Specification: Dokploy Container Readiness & Parallel Production Deployment (`#E.2`)
 
 **Date:** 2026-11-30  
-**Status:** Ready for User Approval  
+**Status:** Implemented (`v2.9.0` — Live on Dokploy alongside Vercel)  
 **Roadmap Item:** `#E.2` (`docs/roadmap.md`)  
 **Related Review & ADR:**
 
