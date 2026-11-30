@@ -6,7 +6,7 @@
 
 **Architecture:** Refactor `Dockerfile` to separate a pinned offline `migrator` stage (`./node_modules/.bin/prisma migrate deploy`) from a minimal non-root `runner` stage (`CMD ["node", "server.js"]`, `UID 1001`), orchestrate `postgres -> migrate -> app` inside `docker-compose.prod.yml`, add a build-time unreachable-DB fallback in `src/app/layout.tsx`'s `generateMetadata()`, update all migration docs, and deploy the Compose stack to Dokploy (`189.105.39.18`) via the configured GitHub App (`Dokploy-be-quiz`) followed by SSH snapshot restore.
 
-**Tech Stack:** Next.js `16.4.6` (`output: "standalone"`), Prisma `6.19.3`, PostgreSQL `16` (`postgres:16-alpine`), Docker / Docker Compose, Node.js `24` (`node:24-alpine`), Vitest `5.x`, Dokploy + Traefik + Let's Encrypt.
+**Tech Stack:** Next.js `16.4.6` (`output: "standalone"`), Prisma `6.19.3`, PostgreSQL `17` (`postgres:17-alpine`), Docker / Docker Compose, Node.js `24` (`node:24-alpine`), Vitest `5.x`, Dokploy + Traefik + Let's Encrypt.
 
 **Spec:** [docs/superpowers/specs/2026-11-30-dokploy-migration-design.md](../specs/2026-11-30-dokploy-migration-design.md)
 
@@ -125,7 +125,7 @@
 
   Update `docker-compose.prod.yml`:
   - Remove hardcoded `container_name`, `volumes.*.name`, and `networks.*.name`.
-  - Define `postgres` (`postgres:16-alpine`, `pg_isready` healthcheck, `be_quiz_net` only, no `ports`).
+  - Define `postgres` (`postgres:17-alpine`, `pg_isready` healthcheck, `be_quiz_net` only, no `ports`).
   - Define `migrate` (`build: { context: ., dockerfile: Dockerfile, target: migrator }`, `restart: "no"`, `DATABASE_URL` pointing to `postgres:5432`, `depends_on: { postgres: { condition: service_healthy } }`, `networks: [be_quiz_net]`).
   - Define `app` (`build: { context: ., dockerfile: Dockerfile, target: runner }`, `restart: unless-stopped`, `expose: ["3000"]` with no default `0.0.0.0` `ports` mapping, `APP_URL: ${APP_URL:-http://localhost:3000}`, all 5 `ENABLE_*` defaults set to `false`, `GEMINI_API_KEY` + `OPENAI_API_KEY` + Google Calendar env vars, volume `${UPLOADS_SOURCE:-uploads_data}:/app/public/uploads`, `depends_on` both `postgres` (`service_healthy`) and `migrate` (`service_completed_successfully`), healthcheck hitting `http://127.0.0.1:3000/auth/login`, `networks: [be_quiz_net]`).
 
@@ -230,16 +230,16 @@
 - Consumes verified repo changes from Tasks 1–3.
 - Produces pushed `Controlix/be-quiz` `main` (required by Dokploy GitHub Compose) and local production snapshot artifacts in `/tmp/opencode/` consumed by Task 5.
 
-- [ ] **Step 1: Request explicit user consent to commit and push changes to `origin/main`**
+- [x] **Step 1: Request explicit user consent to commit and push changes to `origin/main`**
 
   Present `git status` and `git diff --stat` to the user and ask for explicit consent before committing and pushing to `origin/main` (required so Dokploy pulls the fixed `Dockerfile`, `docker-compose.prod.yml`, and `src/app/layout.tsx` from GitHub).
 
-- [ ] **Step 2: Obtain Sensitive Vercel Production credentials into `/tmp/opencode/.env.vercel-prod`**
+- [x] **Step 2: Obtain Sensitive Vercel Production credentials into `/tmp/opencode/.env.vercel-prod`**
 
   - Ask user to provide Vercel Production `DATABASE_URL` (direct non-pooled URL), `BLOB_READ_WRITE_TOKEN`, and any enabled feature flags (`ENABLE_*`) / API keys from the Vercel Dashboard (without assuming `vercel` CLI auth).
   - Write them into `/tmp/opencode/.env.vercel-prod` (`chmod 600`).
 
-- [ ] **Step 3: Dump Vercel Production PostgreSQL database via Docker (`postgres:<major>-alpine`)**
+- [x] **Step 3: Dump Vercel Production PostgreSQL database via Docker (`postgres:<major>-alpine`)**
 
   - Source `/tmp/opencode/.env.vercel-prod` (`set -a; source /tmp/opencode/.env.vercel-prod; set +a`).
   - Detect Vercel PostgreSQL server major version via Docker (no host `psql` needed):
@@ -248,7 +248,7 @@
     `docker run --rm -v /tmp/opencode:/dump -e DATABASE_URL="$DATABASE_URL" "postgres:${PG_MAJOR}-alpine" pg_dump --format=custom --clean --if-exists --no-owner --no-privileges --dbname="$DATABASE_URL" -f /dump/be_quiz_prod.dump`
     Expected: Non-empty `/tmp/opencode/be_quiz_prod.dump` created with exit `0`; Vercel DB unmodified.
 
-- [ ] **Step 4: Export Vercel Blob assets into `/tmp/opencode/uploads/`**
+- [x] **Step 4: Export Vercel Blob assets into `/tmp/opencode/uploads/`**
 
   - Write `/tmp/opencode/export-blobs.ts` using `createRequire(path.join(process.cwd(), "package.json"))("@vercel/blob")` (resolving from the repo's `node_modules` despite `/tmp/opencode/` location and root `"type": "module"`), paginating with `res.hasMore ? res.cursor : undefined`, checking `if (!fileRes.ok) throw ...`, and writing to `/tmp/opencode/${blob.pathname}`.
   - Run from repo root with env sourced: `set -a; source /tmp/opencode/.env.vercel-prod; set +a; npx tsx /tmp/opencode/export-blobs.ts`.
@@ -287,7 +287,7 @@
   - Provide exact, copy-pasteable `scp` and `ssh` commands for the user to run against `189.105.39.18` (transferring `/tmp/opencode/be_quiz_prod.dump` and `/tmp/opencode/uploads` to `/tmp/be-quiz-import/` on `189.105.39.18`).
   - On `189.105.39.18` (identifying the Compose project name, `app` container, `postgres` container, and `uploads_data` volume):
     1. **Stop `app` container** (`docker stop <app_container>`) so no active Prisma connections interfere with `--clean`.
-    2. Restore dump: `docker exec -i <postgres_container> pg_restore -U quiz -d be_quiz --clean --if-exists --no-owner --no-privileges < /tmp/be-quiz-import/be_quiz_prod.dump`.
+    2. Restore dump (filtering out managed `prisma_postgres` extension entries from Vercel Prisma Postgres): `docker cp /tmp/be-quiz-import/be_quiz_prod.dump <postgres_container>:/tmp/restore.dump && docker exec <postgres_container> sh -c 'pg_restore -l /tmp/restore.dump | grep -v "prisma_postgres" > /tmp/restore.list && pg_restore -U quiz -d be_quiz --clean --if-exists --no-owner --no-privileges -L /tmp/restore.list /tmp/restore.dump && rm -f /tmp/restore.dump /tmp/restore.list'`.
     3. Verify migration state inside Compose network: check `docker exec -i <postgres_container> psql -U quiz -d be_quiz -c 'SELECT migration_name, finished_at, rolled_back_at FROM "_prisma_migrations";'` and run `docker compose -p <compose_project> run --rm migrate ./node_modules/.bin/prisma migrate status` (if restoring a pre-`v2.8.0` dump without `_prisma_migrations`, note `pg_restore --clean` won't drop `_prisma_migrations` created in Step 2; verify rows match `0_init` or run `... resolve --applied 0_init`).
     4. Execute Phase 3 SQL `UPDATE` on `"Quiz"."flyerImageUrl"` and `"Feedback"."screenshot"`, then query remaining `public.blob.vercel-storage.com` counts (`SELECT count(*) ...` == `0`) and table row counts (`"Quiz"`, `"Member"`, `"Feedback"`).
     5. While `app` is still stopped, resolve the mounted `uploads_data` host directory (`docker inspect <app_container> --format '{{range .Mounts}}{{if eq .Destination "/app/public/uploads"}}{{.Source}}{{end}}{{end}}'`), copy `/tmp/be-quiz-import/uploads/.` into that directory (preserving `feedback/`, never nesting `uploads/uploads/`), and run `chown -R 1001:1001 <uploads_source_dir>`.

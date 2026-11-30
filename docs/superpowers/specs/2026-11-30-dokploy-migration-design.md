@@ -166,7 +166,7 @@ Update `docker-compose.prod.yml`:
 
 - **Remove hardcoded names (`M2.3`):** Remove `container_name` (`be_quiz_postgres`, `be_quiz_app`), `volumes.*.name` (`be_quiz_postgres_data`, `be_quiz_uploads_data`), and `networks.*.name` (`be_quiz_network`).
 - **Services:**
-  1. `postgres` (`image: postgres:16-alpine`, `restart: unless-stopped`, persistent `postgres_data:/var/lib/postgresql/data`, `pg_isready` healthcheck, `be_quiz_net` only — no published host port `5432`).
+  1. `postgres` (`image: postgres:17-alpine`, `restart: unless-stopped`, persistent `postgres_data:/var/lib/postgresql/data`, `pg_isready` healthcheck, `be_quiz_net` only — no published host port `5432`).
   2. `migrate`:
      - `build: { context: ., dockerfile: Dockerfile, target: migrator }`
      - `restart: "no"`

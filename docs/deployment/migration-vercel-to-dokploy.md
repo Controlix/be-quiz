@@ -58,7 +58,7 @@ You can deploy on Dokploy using either of two official approaches:
 
 ### If Using Strategy 2 (Dokploy Compose Stack):
 
-- The PostgreSQL service (`postgres:16-alpine`) and its persistent volume (`postgres_data`) are already defined in `docker-compose.prod.yml` (scoped automatically by Compose project name, with no exposed host port `5432`).
+- The PostgreSQL service (`postgres:17-alpine`) and its persistent volume (`postgres_data`) are already defined in `docker-compose.prod.yml` (scoped automatically by Compose project name, with no exposed host port `5432`).
 - The internal connection URL is automatically configured as:
   ```
   postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
@@ -96,13 +96,16 @@ You can deploy on Dokploy using either of two official approaches:
 
 3. **Restore Dump into Dokploy PostgreSQL:**
    - **If Using Strategy 2 (Compose — port `5432` is intentionally not exposed on the host):**
-     Copy `be_quiz_production_backup.dump` to the Dokploy VPS via `scp`, **stop the `app` container** first so no active Prisma connections interfere with `--clean`, and restore via `docker exec`:
+     Copy `be_quiz_production_backup.dump` to the Dokploy VPS via `scp`, **stop the `app` container** first so no active Prisma connections interfere with `--clean`, and restore via `docker exec` (filtering out any Vercel-managed `prisma_postgres` extension entries that do not exist in standard `postgres:17-alpine`):
 
      ```bash
      docker stop <compose_app_container>
-     docker exec -i <compose_postgres_container> \
-       pg_restore -U quiz -d be_quiz --clean --if-exists --no-owner --no-privileges \
-       < be_quiz_production_backup.dump
+     docker cp be_quiz_production_backup.dump <compose_postgres_container>:/tmp/restore.dump
+     docker exec <compose_postgres_container> sh -c '
+       pg_restore -l /tmp/restore.dump | grep -v "prisma_postgres" > /tmp/restore.list &&
+       pg_restore -U quiz -d be_quiz --clean --if-exists --no-owner --no-privileges -L /tmp/restore.list /tmp/restore.dump &&
+       rm -f /tmp/restore.dump /tmp/restore.list
+     '
      ```
 
    - **If Using Strategy 1 (Native UI with temporary remote access or SSH tunnel):**

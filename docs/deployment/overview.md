@@ -76,7 +76,7 @@ While the repository's root `docker-compose.yml` is configured for local Postgre
 ```yaml
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-quiz}

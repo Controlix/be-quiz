@@ -34,6 +34,10 @@ Before answering questions, exploring the codebase, planning, modifying, or impl
   - NEVER run `git commit` or create git commits unless the user has explicitly requested or consented to a commit.
   - Doing work, editing files, or running scripts does not imply permission to commit. Always ask first.
 
+- **Skipping Vercel Builds on Non-Vercel Commits (`vercel.json`):**
+  - `vercel.json` configures `ignoreCommand` to skip Vercel deployments whenever the latest commit message contains `[vercel skip]`, `[skip deploy]`, `[skip ci]`, or `[ci skip]`.
+  - When pushing docs-only, Docker/Dokploy-only, or CI-only changes that should **not** trigger a Vercel build (while keeping GitHub Actions CI active), include **`[vercel skip]`** in the commit message (rather than creating a Git tag).
+
 - **<HARD-GATE> Mandatory Git Pre-Flight & Branch Verification Protocol (Write & Change Tasks Only):**
   - **Scoped Strictly to Making Changes:** Only execute this check when preparing to modify files, write code, create branches, or execute an implementation plan. **NEVER** run git checks or branch verification for read-only inquiries, file reading, documentation reviews, answering questions, or conceptual exploration.
   - When a task requires writing or modifying code:
