@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "git log -1 --pretty=%B | grep -qE '\\[(skip ci|ci skip|skip deploy|vercel skip)\\]' && exit 0 || exit 1"
+  "ignoreCommand": "git log -1 --pretty=%B | grep -qE '\\[(skip ci|ci skip|skip deploy|vercel skip)\\]' && exit 0 || exit 1",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "destination": "https://be-quiz.marcbogaerts.be/$1",
+      "permanent": false
+    }
+  ]
 }
