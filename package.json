@@ -73,7 +73,7 @@
     "postcss": "^8.5.33",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "prisma": "^6.19.3",
+    "prisma": "^7.10.1",
     "secretlint": "^14.1.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
