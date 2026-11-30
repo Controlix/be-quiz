@@ -5,7 +5,13 @@ import { getCapabilities, CapabilitiesProvider } from "@/features/capabilities";
 import { getConfiguredTeamName } from "@/services/quizService";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const teamName = await getConfiguredTeamName();
+  let teamName: string | null = null;
+  try {
+    teamName = await getConfiguredTeamName();
+  } catch {
+    // Allow static prerender (/_not-found) during Docker builds without a live DB
+    teamName = null;
+  }
   const title = teamName ? `Be-Quiz - ${teamName}` : "Be-Quiz";
 
   return {

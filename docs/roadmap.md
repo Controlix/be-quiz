@@ -53,9 +53,10 @@ To maximize development impact, enforce uncompromising architectural quality, an
 | **16** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                        |
 | **17** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                         |
 | **18** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                            |
-| **19** | **[#12 Vercel Storage Optimization](#12-vercel-functions-storage--serverless-bundle-optimization)**                         | Infrastructure     | Serverless bundle & output tracing optimization (deferred)     |
-| **20** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp               |
-| **21** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                      |
+| **19** | **[#14 Valid PWA App Icons](#14-valid-pwa-app-icons-icon-192png--icon-512png)**                                             | Visual Polish      | Replace 1x1 placeholder PNGs with real 192x192 / 512x512 icons |
+| **20** | **[#12 Vercel Storage Optimization](#12-vercel-functions-storage--serverless-bundle-optimization)**                         | Infrastructure     | Serverless bundle & output tracing optimization (deferred)     |
+| **21** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp               |
+| **22** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                      |
 
 ### Tier Breakdown
 
@@ -69,7 +70,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
   - Major ergonomic, responsive layout, security, and team capacity upgrades that simplify season-long management.
 - **Tier 5: Tooling Hygiene (Rank 14)**
   - Dependency automation (`Dependabot`) with straightforward configuration paths.
-- **Tier 6: Visual Polish, Deferred Infrastructure & Speculative Features (Ranks 15–21)**
+- **Tier 6: Visual Polish, Deferred Infrastructure & Speculative Features (Ranks 15–22)**
   - Aesthetic enhancements, non-urgent build optimizations (Vercel functions storage), or speculative features where existing habits already suffice.
 
 ---
@@ -188,6 +189,15 @@ To maximize development impact, enforce uncompromising architectural quality, an
   - Verify PWA manifest settings (`manifest.json` / Next.js metadata) support natural rotation (`"orientation": "any"` or `"natural"`).
 - **Scope:** `src/app/layout.tsx`, `QuizCard.tsx`, `QuizDetailClient.tsx`, `TeamLineup.tsx`, `manifest.json`.
 
+### 14. Valid PWA App Icons (`icon-192.png` & `icon-512.png`)
+
+- **Status:** `[ ] Open`
+- **Feedback:** Browser DevTools reports `Error while trying to use the following icon from the Manifest: /icon-192.png (Resource size is not correct - typo in the Manifest?)`.
+- **Root Cause:** `public/manifest.json` declares `192x192` and `512x512` PNG icons, while `public/icon-192.png` and `public/icon-512.png` are currently `1x1` pixel placeholder PNG files.
+- **Requirement:**
+  - Replace `public/icon-192.png` and `public/icon-512.png` with valid `192x192` and `512x512` PNG app icons matching `public/manifest.json` (and optionally align with `#11` custom branding).
+- **Scope:** `public/icon-192.png`, `public/icon-512.png`, `public/manifest.json`.
+
 ---
 
 ## Part 2: v2 Major Feature & Architecture Backlog
@@ -246,7 +256,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
      3. **TypeScript 7 Ecosystem Alignment:** Defer upgrading to TypeScript 7 until `@typescript-eslint` and Next.js release official peer support.
 
 2. **Vercel-to-Dokploy Migration & Container Readiness:**
-   - **Status:** `[ ] Open (Review Complete — Pending Fixes: [docs/superpowers/reviews/2026-11-29-vercel-to-dokploy-migration-review.md](superpowers/reviews/2026-11-29-vercel-to-dokploy-migration-review.md))`
+   - **Status:** `[ ] In Progress — Spec & Plan Ready ([Design Spec](superpowers/specs/2026-11-30-dokploy-migration-design.md), [Implementation Plan](superpowers/plans/2026-11-30-dokploy-migration.md), [Review](superpowers/reviews/2026-11-29-vercel-to-dokploy-migration-review.md))`
    - **Dependency:** Builds on the checked-in `prisma/migrations/` and `prisma migrate deploy` workflow shipped in `v2.8.0` (`docs/adr/0009-versioned-prisma-migrate-workflow.md`).
    - **Context:** Draft migration guide (`docs/deployment/migration-vercel-to-dokploy.md`), `Dockerfile`, and `docker-compose.prod.yml` were reviewed on 2026-11-29.
    - **Required Work Before Cutover:**

@@ -3,6 +3,10 @@ node_modules
 .git
 .superpowers
 .env
+.env*
+*.dump
+tmp-blobs
+public/uploads
 tests
 Dockerfile
 README.md

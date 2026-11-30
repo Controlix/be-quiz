@@ -61,62 +61,99 @@ The application includes a production-grade multi-stage `Dockerfile` leveraging 
 
 ### 3.1 Multi-Stage Build Architecture
 
-The `Dockerfile` is structured in three stages:
+The `Dockerfile` is structured in five stages:
 
-1. **`deps` stage:** Alpine Linux base, installs build dependencies (`libc6-compat`) and performs clean npm installation (`npm ci`).
-2. **`builder` stage:** Generates the Prisma Client (`npx prisma generate`) and compiles the standalone Next.js bundle (`npm run build`).
-3. **`runner` stage:** Minimal Alpine runtime containing only the non-root `nextjs` system user, `.next/standalone`, static assets (`.next/static`), and public folder.
+1. **`base` stage:** Alpine Linux (`node:24-alpine`) with `libc6-compat` and `openssl` for Prisma's `linux-musl-openssl-3.0.x` engines.
+2. **`deps` stage:** Copies `package.json`, `package-lock.json`, and `prisma/schema.prisma`, then performs clean npm installation (`HUSKY=0 npm ci`).
+3. **`builder` stage:** Generates the Prisma Client (`npx prisma generate`) and compiles the standalone Next.js bundle (`npx next build`).
+4. **`migrator` stage:** Dedicated offline migration runner (`./node_modules/.bin/prisma migrate deploy`) containing `prisma/schema.prisma`, `prisma/migrations/`, and pinned Prisma `6.19.3` CLI.
+5. **`runner` stage:** Minimal Alpine runtime containing only the non-root `nextjs` system user (`UID 1001`), `.next/standalone`, static assets (`.next/static`), and public folder (`CMD ["node", "server.js"]`).
 
 ### 3.2 Running with Docker Compose
 
-While the repository's root `docker-compose.yml` is configured for local PostgreSQL development, a complete standalone production or VPS stack can be deployed using an orchestrated compose file (e.g., `docker-compose.prod.yml`):
+While the repository's root `docker-compose.yml` is configured for local PostgreSQL development, a complete standalone production stack can be deployed using `docker-compose.prod.yml` (`postgres` -> one-shot `migrate` init service -> `app`):
 
 ```yaml
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: be_quiz_postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: quiz
-      POSTGRES_PASSWORD: quiz
-      POSTGRES_DB: be_quiz
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-quiz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quiz}
+      POSTGRES_DB: ${POSTGRES_DB:-be_quiz}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-quiz} -d ${POSTGRES_DB:-be_quiz}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - be_quiz_net
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    restart: "no"
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-quiz}:${POSTGRES_PASSWORD:-quiz}@postgres:5432/${POSTGRES_DB:-be_quiz}?schema=public"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - be_quiz_net
 
   app:
-    build: .
-    container_name: be_quiz_app
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    restart: unless-stopped
+    expose:
+      - "3000"
     environment:
-      DATABASE_URL: "postgresql://quiz:quiz@postgres:5432/be_quiz?schema=public"
-      APP_URL: "http://localhost:3000"
+      NODE_ENV: production
       PORT: 3000
       HOSTNAME: "0.0.0.0"
-    ports:
-      - "3000:3000"
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-quiz}:${POSTGRES_PASSWORD:-quiz}@postgres:5432/${POSTGRES_DB:-be_quiz}?schema=public"
     volumes:
       # Persistent local storage for flyer and feedback uploads
-      - app_uploads:/app/public/uploads
+      - ${UPLOADS_SOURCE:-uploads_data}:/app/public/uploads
     depends_on:
-      - postgres
-    restart: unless-stopped
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - be_quiz_net
 
 volumes:
   postgres_data:
-  app_uploads:
+  uploads_data:
+
+networks:
+  be_quiz_net:
 ```
 
 ### 3.3 Container Build & Execution Commands
 
-To build and run the container manually:
+To build and run the migration and app containers manually:
 
 ```bash
-# Build the container image
-docker build -t be-quiz:latest .
+# Build migrator and runner targets
+docker build --target migrator -t be-quiz-migrator:latest .
+docker build --target runner -t be-quiz:latest .
 
-# Run container with volume mount for uploads
+# Apply pending database migrations first
+docker run --rm \
+  -e DATABASE_URL="postgresql://user:password@host:5432/db" \
+  be-quiz-migrator:latest
+
+# Run app container with volume mount for uploads (owned by 1001:1001)
 docker run -d \
   --name be-quiz \
   -p 3000:3000 \

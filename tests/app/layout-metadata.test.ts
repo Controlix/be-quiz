@@ -39,4 +39,20 @@ describe("RootLayout generateMetadata", () => {
       })
     );
   });
+
+  it("falls back to 'Be-Quiz' when getConfiguredTeamName rejects without a reachable database", async () => {
+    vi.mocked(getConfiguredTeamName).mockRejectedValue(
+      new Error("Can't reach database server at localhost:5432")
+    );
+
+    const metadata = await generateMetadata();
+
+    expect(metadata.title).toBe("Be-Quiz");
+    expect(metadata.appleWebApp).toEqual(
+      expect.objectContaining({
+        title: "Be-Quiz",
+        capable: true,
+      })
+    );
+  });
 });

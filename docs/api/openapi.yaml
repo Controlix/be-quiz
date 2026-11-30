@@ -215,6 +215,41 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /uploads/{path}:
+    get:
+      tags:
+        - Assets
+      summary: Serve locally persisted uploaded flyer and feedback images
+      description: >
+        Serves runtime-uploaded images stored under `public/uploads/` when running in local-disk
+        storage mode (when `BLOB_READ_WRITE_TOKEN` is unset). Prevents Next.js standalone
+        startup-only `public/` scanning from returning 404 for newly uploaded assets.
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Relative asset path under `/uploads/` (e.g. `flyer.jpg` or `feedback/shot.png`)
+      responses:
+        "200":
+          description: Image asset bytes
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Asset not found, invalid path, or unsupported file extension
+
 components:
   schemas:
     ErrorResponse:

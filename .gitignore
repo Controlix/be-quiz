@@ -6,6 +6,7 @@ public/uploads/
 
 .vercel
 .env*
+*.dump
 *.tsbuildinfo
 temp/
 next-env.d.ts

@@ -150,9 +150,9 @@ Because the existing Vercel database was created with `prisma db push` and has n
 
 ### Repo Alignment Checklist When Implementing
 
-- [ ] Initialize `prisma/migrations/0_init/migration.sql` and decide between Pattern A (Compose `migrate` service) and Pattern B (pinned single-container entrypoint).
-- [ ] Update `Dockerfile` (remove broken `npx prisma db push --skip-generate` in `runner`).
-- [ ] Update `docker-compose.prod.yml` (if Pattern A) and fix host port / static container-name caveats (`M2`).
-- [ ] Align `package.json:11` (`"build": "prisma db push && next build"` → `"next build"` or `"prisma migrate deploy && next build"` if Vercel builds remain active).
-- [ ] Update `docs/deployment/overview.md:131-143` (replace `db push` note with `prisma migrate` workflow).
-- [ ] Resolve `B1`, `I1`, `I2`, `M1`, `M2`, and `M3` in `docs/deployment/migration-vercel-to-dokploy.md`.
+- [x] Initialize `prisma/migrations/0_init/migration.sql` and decide between Pattern A (Compose `migrate` service) and Pattern B (pinned single-container entrypoint). _(Pattern A selected; `0_init` shipped in `v2.8.0`.)_
+- [x] Update `Dockerfile` (remove broken `npx prisma db push --skip-generate` in `runner`).
+- [x] Update `docker-compose.prod.yml` (Pattern A `migrate` init service) and fix host port / static container-name / capability-default caveats (`M2`).
+- [x] Align `package.json:11` (`VERCEL_ENV !== 'preview'` `prisma migrate deploy && next build` shipped in `v2.8.0`; `Dockerfile` `builder` runs `npx next build`).
+- [x] Update `docs/deployment/overview.md` (`Sections 3.1-3.3` & `Section 4` `prisma migrate` workflow).
+- [x] Resolve `B1`, `I1`, `I2`, `M1`, `M2`, and `M3` in `docs/deployment/migration-vercel-to-dokploy.md`.

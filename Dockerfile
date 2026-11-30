@@ -1,13 +1,14 @@
 # Multi-stage Dockerfile for BE-Quiz Next.js Standalone
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
+RUN apk add --no-cache libc6-compat openssl
 
 # 1. Install dependencies
 FROM base AS deps
-RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+COPY prisma/schema.prisma ./prisma/schema.prisma
+RUN HUSKY=0 npm ci
 
 # 2. Build the app
 FROM base AS builder
@@ -15,14 +16,23 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma Client
+# Generate Prisma Client & build Next.js standalone bundle without a live DB
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
-RUN npx prisma generate
+RUN npx prisma generate && npx next build
 
-# Build Next.js standalone bundle without running database migrations during image build
-RUN npx next build
+# 3. Database migrator (offline pinned Prisma CLI 6.x)
+FROM base AS migrator
+WORKDIR /app
+ENV PRISMA_HIDE_UPDATE_MESSAGE=1
+ENV CHECKPOINT_DISABLE=1
 
-# 3. Production runner
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json ./
+COPY prisma ./prisma
+
+CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
+
+# 4. Production runner (minimal standalone server)
 FROM base AS runner
 WORKDIR /app
 
@@ -47,5 +57,4 @@ USER nextjs
 
 EXPOSE 3000
 
-# Push database schema updates on container startup before running Next.js server
-CMD ["sh", "-c", "npx prisma db push --skip-generate && node server.js"]
+CMD ["node", "server.js"]

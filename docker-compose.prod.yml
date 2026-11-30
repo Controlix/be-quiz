@@ -1,7 +1,6 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: be_quiz_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-quiz}
@@ -17,48 +16,73 @@ services:
     networks:
       - be_quiz_net
 
-  app:
+  migrate:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: be_quiz_app
-    restart: unless-stopped
-    # expose internal port 3000 to the Docker network (for Traefik / Dokploy)
-    expose:
-      - "3000"
-    # Optional direct host binding (defaults to 3001 to avoid clashing with Dokploy on 3000)
-    ports:
-      - "${APP_HOST_PORT:-3001}:3000"
+      target: migrator
+    restart: "no"
     environment:
-      NODE_ENV: production
-      PORT: 3000
-      HOSTNAME: "0.0.0.0"
-      APP_URL: ${APP_URL}
       DATABASE_URL: "postgresql://${POSTGRES_USER:-quiz}:${POSTGRES_PASSWORD:-quiz}@postgres:5432/${POSTGRES_DB:-be_quiz}?schema=public"
-      ENABLE_SHARED_GOOGLE_CALENDAR: ${ENABLE_SHARED_GOOGLE_CALENDAR:-false}
-      ENABLE_AI_VISION: ${ENABLE_AI_VISION:-false}
-      ENABLE_EMAIL_REGISTRATION: ${ENABLE_EMAIL_REGISTRATION:-false}
-      ENABLE_ICAL_EXPORT: ${ENABLE_ICAL_EXPORT:-true}
-      ENABLE_WHATSAPP_SHARE: ${ENABLE_WHATSAPP_SHARE:-true}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-}
-      GOOGLE_SERVICE_ACCOUNT_EMAIL: ${GOOGLE_SERVICE_ACCOUNT_EMAIL:-}
-      GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY:-}
-    volumes:
-      # Persistent storage for quiz flyers and feedback screenshots
-      - uploads_data:/app/public/uploads
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - be_quiz_net
 
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    restart: unless-stopped
+    # Expose internal port 3000 to the Docker network (for Traefik / Dokploy).
+    # For local loopback debugging only, add an override with:
+    # ports: ["127.0.0.1:${APP_HOST_PORT:-3001}:3000"]
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: "0.0.0.0"
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-quiz}:${POSTGRES_PASSWORD:-quiz}@postgres:5432/${POSTGRES_DB:-be_quiz}?schema=public"
+      ENABLE_SHARED_GOOGLE_CALENDAR: ${ENABLE_SHARED_GOOGLE_CALENDAR:-false}
+      ENABLE_AI_VISION: ${ENABLE_AI_VISION:-false}
+      ENABLE_EMAIL_REGISTRATION: ${ENABLE_EMAIL_REGISTRATION:-false}
+      ENABLE_ICAL_EXPORT: ${ENABLE_ICAL_EXPORT:-false}
+      ENABLE_WHATSAPP_SHARE: ${ENABLE_WHATSAPP_SHARE:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-}
+      GOOGLE_SERVICE_ACCOUNT_EMAIL: ${GOOGLE_SERVICE_ACCOUNT_EMAIL:-}
+      GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY:-}
+    volumes:
+      # Persistent storage for quiz flyers and feedback screenshots
+      - ${UPLOADS_SOURCE:-uploads_data}:/app/public/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/auth/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - be_quiz_net
+
 volumes:
   postgres_data:
-    name: be_quiz_postgres_data
   uploads_data:
-    name: be_quiz_uploads_data
 
 networks:
   be_quiz_net:
-    name: be_quiz_network
