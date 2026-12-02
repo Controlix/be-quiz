@@ -59,7 +59,7 @@
   "devDependencies": {
     "@next/eslint-plugin-next": "^16.4.6",
     "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
