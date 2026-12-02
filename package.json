@@ -48,7 +48,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
-    "@vercel/blob": "^2.8.2",
+    "@vercel/blob": "^2.9.0",
     "date-fns": "^4.4.0",
     "html2canvas-pro": "^2.6.4",
     "lucide-react": "^1.75.0",
