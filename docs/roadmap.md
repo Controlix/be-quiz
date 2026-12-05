@@ -33,43 +33,48 @@ To maximize development impact, enforce uncompromising architectural quality, an
 
 ### Value Ranking Summary
 
-| Rank   | Item                                                                                                                        | Category           | Key Benefit                                                     |
-| :----- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------- | :-------------------------------------------------------------- |
-| **1**  | **[#C.5 Server Action & Route Authorization Hardening](#c-member-management--security)**                                    | Security           | Closes unauthenticated upload/extract routes & BOLA `creatorId` |
-| **2**  | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night                            |
-| **3**  | **[#6 Duplicate Quiz Detection](#6-duplicate-quiz-detection-on-entry)**                                                     | Data Hygiene       | Prevents split RSVPs and duplicate events                       |
-| **4**  | **[#7 Quiz Schedule Conflict Indicator](#7-quiz-schedule--date-conflict-indicator)**                                        | Event Coordination | Ambient warning for overlapping events on the calendar          |
-| **5**  | **[#15 Flexible Registration Channels](#15-flexible-quiz-registration-channels-website-forms-facebook-qr-codes--other)**    | Core Admin         | Supports website, form, Facebook, QR & other signup methods     |
-| **6**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                                            | Team Operations    | Visual warning for double-booked players on registered quizzes  |
-| **7**  | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Allows fielding 2 teams when 8 people sign up                   |
-| **8**  | **[#9 Admin Unread Feedback Indicator](#9-admin-unread-feedback-indicator-badge--alert)**                                   | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed      |
-| **9**  | **[#5 Date & Time Input Picker](#5-date--time-input-flexibility-calendar-picker--time-selector)**                           | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile               |
-| **10** | **[#13 Responsive Tablet & Rotation Layout](#13-responsive-tablet--smartphone-rotation-layout-optimization-pwa-landscape)** | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones       |
-| **11** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security           | Replaces unsalted SHA-256 with salted/bcrypt hash               |
-| **12** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history                |
-| **13** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                 |
-| **14** | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                          |
-| **15** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-cicd--dependency-automation-infrastructure)**                              | CI / CD            | Coordinated migration path (Dependabot guards active)           |
-| **16** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                     |
-| **17** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                         |
-| **18** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                          |
-| **19** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                             |
-| **20** | **[#14 Valid PWA App Icons](#14-valid-pwa-app-icons-icon-192png--icon-512png)**                                             | Visual Polish      | Replace 1x1 placeholder PNGs with real 192x192 / 512x512 icons  |
-| **21** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp                |
-| **22** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                       |
+| Rank   | Item                                                                                                                        | Category           | Key Benefit                                                      |
+| :----- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------- | :--------------------------------------------------------------- |
+| **1**  | **[#C.5 Server Action & Route Authorization Hardening](#c-member-management--security)**                                    | Security           | Closes unauthenticated upload/extract routes & BOLA `creatorId`  |
+| **2**  | **[#E.2 Automated PostgreSQL & Uploads Backup](#e-infrastructure-backups--cicd)**                                           | Resilience         | Protects self-hosted Dokploy DB & `/uploads` volume off-site     |
+| **3**  | **[#E.3 CI Parity & Docker Compose Smoke Test](#e-infrastructure-backups--cicd)**                                           | CI / Resilience    | Catches broken Docker builds/uploads before Dokploy deploy       |
+| **4**  | **[#15 Flexible Registration Channels](#15-flexible-quiz-registration-channels-website-forms-facebook-qr-codes--other)**    | Core Admin         | Supports website, form, Facebook, QR & other signup methods      |
+| **5**  | **[#5 Date & Time Input Picker](#5-date--time-input-flexibility-calendar-picker--time-selector)**                           | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile                |
+| **6**  | **[#9 Admin Unread Feedback Indicator](#9-admin-unread-feedback-indicator-badge--alert)**                                   | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed       |
+| **7**  | **[#E.4 Playwright E2E Browser Smoke Suite](#e-infrastructure-backups--cicd)**                                              | Quality / E2E      | Automates 5–8 core browser/cookie flows (~80% less manual QA)    |
+| **8**  | **[#14 Valid PWA App Icons](#14-valid-pwa-app-icons-icon-192png--icon-512png)**                                             | Quick Win / PWA    | Fixes manifest console error with real 192x192 / 512x512 icons   |
+| **9**  | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                           |
+| **10** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                           |
+| **11** | **[#7 Quiz Schedule Conflict Indicator](#7-quiz-schedule--date-conflict-indicator)**                                        | Event Coordination | Ambient warning for overlapping events on the calendar           |
+| **12** | **[#6 Duplicate Quiz Detection](#6-duplicate-quiz-detection-on-entry)**                                                     | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
+| **13** | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                                            | Team Operations    | Visual warning for double-booked players on registered quizzes   |
+| **14** | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
+| **15** | **[#13 Responsive Tablet & Rotation Layout](#13-responsive-tablet--smartphone-rotation-layout-optimization-pwa-landscape)** | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
+| **16** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**                                      | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
+| **17** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history                 |
+| **18** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                              |
+| **19** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                          |
+| **20** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security Hygiene   | Salted/scrypt PIN hash (low risk for ~10-member private team)    |
+| **21** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
+| **22** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
+| **23** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                      |
+| **24** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                                            | CI / CD            | Coordinated migration path (Dependabot guards active)            |
+| **25** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp                 |
+| **26** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                        |
 
 ### Tier Breakdown
 
-- **Tier 1: Security Hardening & Core Real-World Team Workflow (Ranks 1–5)**
-  - Closing remaining unauthenticated API/action entry points (`#C.5`), high-frequency friction reducers, registration workflows, and game-night navigation.
-- **Tier 2: Team Operations & Data Integrity (Ranks 6–9)**
-  - Safeguards for lineups, multiple team signups, scheduling collisions, and admin feedback visibility.
-- **Tier 3: Core Mobile & Admin Quality of Life (Ranks 10–14)**
-  - Major ergonomic, responsive layout, security, and team capacity upgrades that simplify season-long management.
-- **Tier 4: Tooling Hygiene (Rank 15)**
-  - Dependency automation (`Dependabot`) with straightforward configuration paths.
-- **Tier 5: Visual Polish & Speculative Features (Ranks 16–22)**
-  - Aesthetic enhancements or speculative features where existing habits already suffice.
+- **Tier 1: Security, Resilience & Core Workflow (Ranks 1–6)**
+  - Closing unauthenticated endpoints (`#C.5`), protecting Dokploy DB & uploads (`#E.2`), CI/Docker build smoke verification (`#E.3`), flexible registration channels (`#15`), date/time pickers (`#5`), and admin feedback visibility (`#9`).
+- **Tier 2: E2E Browser Safety & Quick Wins (Ranks 7–10)**
+  - Core Playwright E2E smoke suite (`#E.4`), fixing placeholder PWA icons (`#14`), 1-tap WhatsApp invite sharing (`#4`), and spec-ready fractional stars (`#10`).
+- **Tier 3: Coordination, Conflicts & Game-Night Navigation (Ranks 11–14)**
+  - Shared same-date collision & duplicate guards (`#7`, `#6`, `#B.2`) and venue navigation (`#3`).
+- **Tier 4: Responsive UX, Accessibility, Roster Admin & Low-Priority Hygiene (Ranks 15–20)**
+  - Tablet/landscape layouts (`#13`), automated `axe`/viewport checks (`#E.5`), member lifecycle (`#C.2/C.3`), visual polish (`#2`, `#11`), and salted PIN storage hygiene (`#C.1`).
+- **Tier 5: Heavy v2 Architecture, Scheduled Tooling & Speculative / Deferred (Ranks 21–26)**
+  - Multi-team schema/UI overhaul (`#B.1`), public previews (`#A.2`), hard delete (`#C.4`), deferred Prisma 7 / TS 7 upgrades (`#E.1`), and speculative/deferred features (`#A.1`, `#D.1`).
+  - _(Note: Visual screenshot regression, live AI Vision CI tests, and load/stress testing were evaluated and explicitly excluded at current scale per [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md).)_
 
 ---
 
@@ -241,7 +246,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
      - _"💡 You previously participated in this quiz! Previous rating: ⭐⭐⭐⭐☆ (4/5)"_
    - Provides immediate decision support when deciding whether to add and register for a recurring annual pub quiz.
 
-### E. CI/CD & Dependency Automation Infrastructure
+### E. Infrastructure, Backups & CI/CD
 
 1. **Major Upgrade Strategy (Prisma 7 & TypeScript 7):**
    - **Status:** `[ ] Open (Deferred — Dependabot grouping & semver-major ignores active in .github/dependabot.yml)`
@@ -249,3 +254,31 @@ To maximize development impact, enforce uncompromising architectural quality, an
    - **Remaining Planned Work:**
      1. **Planned Prisma 7 Migration (When Scheduled):** Upgrade both `prisma` and `@prisma/client` together, migrate `DATABASE_URL` and `seed` config from `prisma/schema.prisma` / `package.json` into `prisma.config.ts`, configure `@prisma/adapter-pg` in `src/lib/db.ts` and `prisma/seed.ts`, refactor `@prisma/client` imports to the generated client output, and update `Dockerfile`.
      2. **TypeScript 7 Ecosystem Alignment:** Defer upgrading to TypeScript 7 until `@typescript-eslint` and Next.js release official peer support.
+2. **Automated PostgreSQL & Uploads Backup (+ Restore Verification):**
+   - **Status:** `[ ] Open (Needs Spec)`
+   - **Problem / Risk:** Following the move to Dokploy (`ADR 0010`), both the PostgreSQL database (`postgres_data`) and local uploaded assets (`uploads_data` at `/app/public/uploads`) reside on a single VPS with only manual `pg_dump` instructions in `DEPLOYMENT.md`. A VPS disk failure or accidental destructive change would risk permanent data/asset loss.
+   - **Requirement:**
+     - Establish automated, scheduled off-box backups covering **both** PostgreSQL (`pg_dump --format=custom`) and `/app/public/uploads` (flyers and feedback screenshots) with retention cleanup.
+     - Evaluate Dokploy-native scheduled backups (e.g., to S3-compatible/R2/Backblaze or remote storage) vs. a lightweight Compose backup script/service, and document a tested restore drill in `DEPLOYMENT.md` / `docs/deployment/`.
+   - **Scope:** `DEPLOYMENT.md`, `docker-compose.prod.yml` (if adding a backup service/script), `docs/deployment/overview.md`.
+3. **CI Parity (`Node 24` / `PG 17`) & Docker Compose Production Smoke Test (`#E.3`):**
+   - **Status:** `[ ] Open` (Aligned with [ADR 0010](adr/0010-dokploy-docker-primary-hosting.md) & [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md))
+   - **Problem / Gap:** `.github/workflows/ci.yml` currently runs Node 22 + `postgres:16-alpine` (vs. Dokploy `node:24-alpine` + `postgres:17-alpine`) and never builds `Dockerfile` or boots `docker-compose.prod.yml`, leaving `migrator`, `next build` DB-free prerender, and `/uploads/[...path]` serving unverified until live deploy.
+   - **Requirement:**
+     - Align `.github/workflows/ci.yml` to Node `24` and `postgres:17-alpine` (amending `ADR 0005`).
+     - Add a CI smoke job that builds and boots `docker-compose.prod.yml`, waits for `app` healthcheck, and verifies `GET /auth/login` (`200`) and runtime `/uploads/` serving.
+   - **Estimated Effort:** 1.5–2.5 hours.
+   - **Scope:** `.github/workflows/ci.yml`, `docs/adr/0005-ci-postgresql-service-container.md`.
+4. **Playwright E2E Browser Smoke Suite (`#E.4`):**
+   - **Status:** `[ ] Open` (Aligned with [ADR 0003](adr/0003-single-source-of-truth-for-client-state.md) & [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md))
+   - **Problem / Gap:** Vitest (`environment: "node"`) never boots Next.js, never executes `src/proxy.ts` cookie redirects, and never tests client hydration, modals, drag-and-drop, or `router.refresh()` cache invalidation.
+   - **Requirement:**
+     - Add a lean **5–8 journey** Playwright E2E smoke suite against `next start` + PostgreSQL covering: (1) invite claim + PIN login, (2) quiz creation + flyer upload/load, (3) RSVP + reserve promotion, (4) `EditQuizDialog` + post-start lockdown, (5) `/admin` role guard, (6) feedback widget + screenshot preview.
+     - Keep Vitest strictly in `environment: "node"` without `jsdom`.
+   - **Estimated Effort:** 4–6 hours.
+   - **Scope:** `playwright.config.ts`, `tests/e2e-browser/`, `package.json`, `.github/workflows/ci.yml`.
+5. **Playwright Accessibility (`axe`) & Multi-Viewport Overflow Checks (`#E.5`):**
+   - **Status:** `[ ] Open` (Aligned with [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md); pairs with `#13`)
+   - **Requirement:** Run `@axe-core/playwright` and horizontal-overflow assertions (`scrollWidth <= innerWidth`) inside existing Playwright flows across portrait mobile (`390×844`), landscape (`844×390`), and tablet (`768×1024`) viewports.
+   - **Estimated Effort:** 1–2 hours (after `#E.4`).
+   - **Scope:** `tests/e2e-browser/`, `package.json`.

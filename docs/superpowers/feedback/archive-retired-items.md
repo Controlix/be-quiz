@@ -14,3 +14,12 @@ This document records roadmap items that were intentionally **retired or superse
 - **Reason for Retirement:**
   - Immediate quota pressure was resolved on 2026-11-23 via Vercel retention policies and manual deployment cleanup.
   - Following successful rollout and production validation of the Dokploy Compose stack (`v2.9.0`), **Dokploy / Docker** is now the preferred primary production deployment strategy, rendering Vercel Hobby Functions Storage optimization unnecessary.
+
+### Low-ROI Testing Layers Excluded by ADR 0011
+
+- **Retired / Excluded Date:** 2026-12-05
+- **Governing ADR:** [`docs/adr/0011-testing-strategy-and-scope-boundaries.md`](../adr/0011-testing-strategy-and-scope-boundaries.md)
+- **Excluded Items:**
+  1. **Visual Screenshot Regression (`toHaveScreenshot`):** Excluded due to cross-OS font rendering diffs and high churn relative to UI risk.
+  2. **Live AI Vision OCR CI Tests (Gemini / OpenAI):** Excluded due to recurring API token costs, PR secret requirements, and LLM non-determinism; parser & QR tests remain deterministic offline.
+  3. **Load / Stress Testing (`k6` / Artillery):** Excluded as unnecessary for ~10 active team members; RSVP concurrency is already covered by PostgreSQL row-lock tests in Vitest.
