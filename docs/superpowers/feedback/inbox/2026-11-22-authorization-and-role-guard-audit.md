@@ -3,7 +3,7 @@
 - **Date:** 2026-11-22
 - **Source:** Codebase authorization audit & architecture documentation review
 - **Reporter:** Marc / System Audit
-- **Status:** Pending Triage into `docs/roadmap.md`
+- **Status:** Triaged into [`docs/roadmap.md`](../../roadmap.md) (`#C.5 Server Action & Route Handler Authorization Hardening`) — Finding 1 fixed in `v2.6.2`, Finding 2 partially fixed in `v2.7.0` (`createQuizAction` remains), Finding 3 open.
 
 ---
 

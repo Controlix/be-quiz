@@ -60,3 +60,5 @@ We chose **Option 2 (Next.js ESLint + Prettier + Secretlint + `audit-ci`)** beca
 
 - `npm run check:all` executes `typecheck`, `test`, `lint`, `format:check`, `audit:check`, and `scan:secrets` in sequence and exits with code `0`.
 - Husky pre-commit hook triggers `lint-staged` on staged files.
+
+> **Amendment (2026-12-05):** Remote GitHub Actions CI was subsequently enabled via [ADR 0005](0005-ci-postgresql-service-container.md), `npm run knip` and `npm run knip:prod` were added to `npm run check:all` (`v2.6.2`), and transitive vulnerability overrides in `package.json#overrides` (`cross-spawn`, `minimatch`) continue to keep `audit-ci.json` `allowlist: []` empty (`v2.9.1`).

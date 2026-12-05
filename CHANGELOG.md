@@ -79,18 +79,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Shared Quiz Form Fields & Entry-Fee Parsing (`src/components/QuizMetadataFields.tsx`, `src/components/QuizEntryForm.tsx`, `src/services/quizService.ts`):** Extracted shared metadata inputs (`QuizMetadataFields`) and `parseStructuredEntryFee` from `QuizEntryForm` so creation and editing share identical formatting, validation, and European date/time rules, and updated `QuizDetailClient` to manage a single `quizDetails` state object.
 - **Authenticated & Lock-Guarded Mutation Actions (`src/actions/rsvpActions.ts`, `src/actions/registrationActions.ts`, `src/actions/guestActions.ts`):** Enforced `getSessionMember()` authentication and server-side lock checks across RSVP, registration, payment, and guest Server Actions (`setRsvp`, `registerTeam`, `toggleFeePayment`), isolated `revalidatePath` calls inside inner `try/catch` blocks, and updated `QuizDetailClient.tsx` handlers to await `{ success: true }` before mutating client state.
+- **Test Suite Modernization & Review Policy (`tests/`, `AGENTS.md`):** Replaced 6 brittle `fs.readFileSync` source-scraping UI tests (`tests/ui/adminNav`, `dashboardHeader`, `emptyDashboard`, `formDateInputs`, `actionToolbarRegistration`, `adminFeedbackView`) with real React `renderToStaticMarkup` tests (`.test.tsx`) under Vitest `environment: "node"`; fixed `tests/ui/adminLayout.test.ts` to mock lower-level boundaries (`next/headers` `cookies` and `@/lib/db` `prisma.session`) instead of `@/lib/auth`; deleted obsolete Day-1 seed smoke test `tests/db/schema.test.ts`; and replaced same-session self-review with mandatory fresh-context `general` subagent reviews in `AGENTS.md`.
 
 ### Fixed
 
 - **Strict 4-Digit Year Parsing (`src/lib/formatters.ts`):** Updated `parseEuropeanDateTime` to require explicit `DD/MM/YYYY` (or `YYYY-MM-DD`) and `HH:MM` segments so abbreviated 2-digit years (e.g. `20/11/26`) are rejected cleanly instead of being parsed as year `0026` AD.
 - **Reserve-List Guest Removal Lockdown (`src/components/TeamLineup.tsx`):** Applied the `!isLocked` guard to reserve-list guest removal buttons alongside active-lineup guest rows so non-admin inviters cannot remove reserve guests after `startsAt`.
-
-### Changed & Removed
-
-- Replaced 6 brittle `fs.readFileSync` source-scraping UI tests (`tests/ui/adminNav`, `dashboardHeader`, `emptyDashboard`, `formDateInputs`, `actionToolbarRegistration`, `adminFeedbackView`) with real React `renderToStaticMarkup` tests (`.test.tsx`) under Vitest `environment: "node"`.
-- Fixed `tests/ui/adminLayout.test.ts` to mock lower-level boundaries (`next/headers` `cookies` and `@/lib/db` `prisma.session`) instead of `@/lib/auth`, executing `AdminLayout` → `requireAdminSession` → `getSessionMember` → `validateSession` end-to-end across missing cookie, unknown token, expired session, `USER` role, and `ADMIN` role cases.
-- Deleted obsolete Day-1 seed smoke test `tests/db/schema.test.ts`.
-- **Fresh-Context Subagent Review Policy (`AGENTS.md`):** Replaced same-session self-review with mandatory fresh-context `general` subagent reviews for specs, plans, and implementations.
 
 ---
 
@@ -200,6 +194,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Process-Wide Cooldown Throttling:** Anchored `__beQuizLastPruneTimestamp` and `__storagePrunerSubscriberRegistered__` to `globalThis` to prevent duplicate concurrent scans across Next.js Webpack chunks and hot-module reloadings.
 
 ---
+
+## [v2.1.2] - 2026-11-07
 
 ### Added
 

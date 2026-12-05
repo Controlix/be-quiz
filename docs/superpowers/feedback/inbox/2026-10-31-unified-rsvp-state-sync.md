@@ -3,6 +3,7 @@
 - **Date:** 2026-10-31
 - **Reporter / Source:** User testing
 - **Area:** Quiz Detail View (`QuizDetailClient.tsx`, `RsvpControl.tsx`, `TeamLineup.tsx`)
+- **Status:** Triaged & Resolved — Shipped in `v1.1.0` ([archive](../archive-v1.1-completed.md))
 
 ---
 

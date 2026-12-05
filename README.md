@@ -1,4 +1,4 @@
-# BE-Quiz (Ben in Black) 🏆
+# BE-Quiz 🏆
 
 A modern, mobile-first pub quiz coordination web application built for Belgian quiz teams.
 
@@ -20,7 +20,7 @@ BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scatter
 
 - **💬 WhatsApp & Email Integration:**
   - One-tap WhatsApp sharing with formatted quiz details, location, and deep links.
-  - One-tap registration email generator (`mailto:`) pre-filled with team name (_Ben in Black_), roster lineup, and organizer contact details.
+  - One-tap registration email generator (`mailto:`) pre-filled with the configured team name, roster lineup, and organizer contact details.
   - Direct payment tracking to record who prepaid the registration fee.
 
 - **📅 Native Calendar Integration:**
@@ -105,7 +105,7 @@ npx prisma migrate deploy
 npx prisma db seed
 ```
 
-> **Note on Seeding & Existing Local Databases:** The seed sets up the initial admin account for **Marc** (Admin) with the default team name **Ben in Black**. When authoring future changes to `prisma/schema.prisma`, generate a new SQL migration with `npm run db:migrate -- --name <change_name>`. If your local database was previously created with `db push` and you want to preserve its data, baseline it once with `npx prisma migrate resolve --applied 0_init`.
+> **Note on Seeding & Existing Local Databases:** The seed sets up the initial admin account for **Marc** (Admin) with the default team name **Onze Quizploeg** (configurable in `/admin/settings`). When authoring future changes to `prisma/schema.prisma`, generate a new SQL migration with `npm run db:migrate -- --name <change_name>`. If your local database was previously created with `db push` and you want to preserve its data, baseline it once with `npx prisma migrate resolve --applied 0_init`.
 
 ### 5. Start the Development Server
 
@@ -157,7 +157,7 @@ All quality, linting, formatting, vulnerability, and secret scanning checks can 
 BE-Quiz supports deployment on **Vercel** (Serverless PaaS) as well as self-hosted **Docker standalone containers**.
 
 - **Architecture & Runtime Boundaries:** [docs/architecture/overview.md](docs/architecture/overview.md)
-- **Compute & Deployment Models:** [docs/deployment/overview.md](docs/deployment/overview.md) (or step-by-step Vercel guide in [DEPLOYMENT.md](./DEPLOYMENT.md))
+- **Compute & Deployment Models:** [docs/deployment/overview.md](docs/deployment/overview.md) (step-by-step Dokploy / Docker Compose guide in [DEPLOYMENT.md](./DEPLOYMENT.md); archived Vercel hosting guide in [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md))
 - **Infrastructure & Backing Services:** [docs/infrastructure/overview.md](docs/infrastructure/overview.md)
 - **Database Schema & ERD:** [docs/database/schema.md](docs/database/schema.md)
 - **API Specification (OpenAPI):** [docs/api/openapi.yaml](docs/api/openapi.yaml)

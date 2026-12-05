@@ -1,8 +1,10 @@
 # ADR 0006: Multi-Team Deployment Strategy
 
 **Date:** 2026-11-06  
-**Status:** Proposed  
+**Status:** Superseded by [ADR 0010](0010-dokploy-docker-primary-hosting.md)  
 **Deciders:** Marc, Core Engineering Team
+
+> **Supersession Note (2026-12-05):** This proposal remained `Proposed` and assumed a second Vercel project with Vercel Blob. Production hosting has since standardized on Dokploy / Docker Compose (`ADR 0010`); any future multi-team deployment should follow isolated Docker/Dokploy stacks as outlined in [VPS Deployment Architectures](../deployment/vps-architectures.md).
 
 ---
 

@@ -24,7 +24,7 @@ Before declaring work finished, run `git diff --stat HEAD` (or diff against your
 │ 1. CHANGELOG.md              → Version, date, categories    │
 │ 2. docs/roadmap.md & Archive → Archive finished items       │
 │ 3. DEPLOYMENT.md & Env       → .env.example, setup guides   │
-│ 4. Schema & OpenAPI Specs    → DB schema.md, openapi.yaml   │
+│ 4. Schema, OpenAPI & ADRs    → schema.md, openapi, docs/adr │
 │ 5. Plan Tracking             → All plan checkboxes marked   │
 │ 6. Git Release Tagging       → Annotated tag vX.Y.Z pushed  │
 └─────────────────────────────────────────────────────────────┘
@@ -60,18 +60,21 @@ Before declaring work finished, run `git diff --stat HEAD` (or diff against your
   git diff HEAD | grep -E "process\.env\.[A-Z0-9_]+"
   ```
 - **Sync `.env.example`:** Every new variable or capability flag (`ENABLE_*`) must be present in `.env.example` with clear comments explaining purpose, default value, and required external credentials.
-- **Sync Root `DEPLOYMENT.md`:** Update Step 6 (Environment Variables table) and add configuration steps for any new external service, permission grants, or keys.
-- **Sync `docs/deployment/overview.md`:** Document compute model impact (Vercel serverless lifecycle, background promises, Next.js `after()`, or Docker standalone).
+- **Sync Root `DEPLOYMENT.md`:** Update the Environment Variables Reference table and add configuration steps for any new external service, permission grants, or keys.
+- **Sync `docs/deployment/overview.md`:** Document compute model impact (Docker standalone container, background promises, Next.js `after()`, or Vercel serverless preview behavior).
 
 ---
 
-### Gate 4: Database Schema & API Contracts
+### Gate 4: Database Schema, API Contracts & ADRs
 
 - **Database Schema (`docs/database/schema.md`):**
   - If `prisma/schema.prisma` was modified (new models, relations, or fields), update `docs/database/schema.md` to reflect the changes.
-  - Verify migration instructions (`prisma db push` / `prisma migrate`).
+  - Verify migration instructions (`prisma migrate`).
 - **API Contracts (`docs/api/openapi.yaml`):**
   - If any HTTP route handlers in `src/app/api/` were added or modified, update `docs/api/openapi.yaml` with accurate parameters, request payloads, response schemas, and status codes.
+- **Architecture Decision Records (`docs/adr/`):**
+  - Verify the implemented feature adheres to all accepted ADRs in `docs/adr/`.
+  - If the change introduces a significant architectural, hosting, schema, or tooling decision—or alters/supersedes an existing ADR—add a new ADR (`docs/adr/template.md`) or amend/supersede the affected ADR.
 
 ---
 

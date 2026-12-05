@@ -1,153 +1,124 @@
-# Deployment Guide: KwisVrienden on Vercel
+# Deployment Guide: Be-Quiz on Dokploy / Docker
 
-This guide outlines the step-by-step procedure to deploy and configure this application on **Vercel** with a managed PostgreSQL database and Vercel Blob storage.
+**Dokploy with Docker Compose (`docker-compose.prod.yml`)** is the primary, preferred production deployment strategy for **be-quiz**.
 
-For detailed compute models (including Docker standalone containers), see [docs/deployment/overview.md](docs/deployment/overview.md).  
-For backing services, database pooling, and dual-mode storage, see [docs/infrastructure/overview.md](docs/infrastructure/overview.md).  
-For the software service boundaries, see [docs/architecture/overview.md](docs/architecture/overview.md).
+- **Compute & Storage Deep Dive:** [docs/deployment/overview.md](docs/deployment/overview.md) & [docs/infrastructure/overview.md](docs/infrastructure/overview.md)
+- **Software Boundaries:** [docs/architecture/overview.md](docs/architecture/overview.md)
+- **Migrating an Existing Vercel Instance:** [docs/deployment/migration-vercel-to-dokploy.md](docs/deployment/migration-vercel-to-dokploy.md)
+- **Archived Vercel Hosting Guide:** [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md) _(legacy reference; Vercel Preview builds remain active for PR previews)_
 
 ---
 
 ## Architecture Overview
 
-- **Frontend & Backend**: Next.js (App Router, Server Actions, Server Components) hosted on Vercel Serverless.
-- **Database**: Managed PostgreSQL (Prisma Postgres or Neon) managed via Prisma ORM.
-- **Asset Storage**: Vercel Blob for storing flyer images and feedback screenshots.
+- **Reverse Proxy / SSL:** Dokploy Traefik reverse proxy with automated Let's Encrypt HTTPS routing to internal container port `3000`.
+- **Application Runtime (`app`):** Long-running Next.js standalone server (`node:24-alpine`, `CMD ["node", "server.js"]`, non-root `UID 1001`).
+- **Database (`postgres`) & Migrations (`migrate`):** `postgres:17-alpine` with a dedicated one-shot `migrate` init service (`migrator` target, pinned Prisma CLI `6.19.3`) that applies checked-in SQL migrations before `app` boots.
+- **Asset Storage:** Persistent Docker volume mounted at `/app/public/uploads` (served at runtime via `/uploads/[...path]`). Omit `BLOB_READ_WRITE_TOKEN` so flyers and feedback screenshots store locally on disk instead of Vercel Blob.
 
 ---
 
 ## Prerequisites
 
-1. A **[GitHub](https://github.com)** account.
-2. A **[Vercel](https://vercel.com)** account (connected to GitHub).
-3. Local environment: Node.js (v20+ recommended), npm, and Git.
+1. A **Dokploy** instance (VPS with Docker & Traefik configured) connected to your GitHub repository.
+2. A domain or subdomain pointing to your Dokploy host (e.g., `quiz.example.com`).
+3. Optional external credentials if enabling AI Flyer Vision (`GEMINI_API_KEY` or `OPENAI_API_KEY`) or Shared Google Calendar sync.
 
 ---
 
-## Step 1: Push Code to GitHub
+## Option A: Deploy via Dokploy Compose Stack (`docker-compose.prod.yml` — Recommended)
 
-1. Create a new empty repository on GitHub (e.g., `be-quiz`) without initializing a README, `.gitignore`, or license.
-2. In your local terminal, add the remote and push the `main` branch:
+`docker-compose.prod.yml` defines the complete multi-container stack (`postgres`, one-shot `migrate`, `app`, health checks, isolated network `be_quiz_net`, and persistent volumes `postgres_data` and `uploads_data`). Port `3000` is exposed internally (`expose: ["3000"]`) with no `0.0.0.0` host port bindings.
+
+### Step 1: Create the Compose Service in Dokploy
+
+1. In Dokploy, open your project and click **Add Service** → **Compose**.
+2. Configure the source:
+   - **Source:** GitHub (`be-quiz`)
+   - **Branch:** `main`
+   - **Compose File Path:** `docker-compose.prod.yml`
+
+### Step 2: Configure Environment Variables
+
+In the Compose **Environment** tab, provide database credentials (use URL-safe password characters `[A-Za-z0-9_-]`), `APP_URL`, and only the optional capability flags/secrets you actively use:
+
+```env
+POSTGRES_USER="quiz"
+POSTGRES_PASSWORD="your-url-safe-db-password"
+POSTGRES_DB="be_quiz"
+
+APP_URL="https://quiz.example.com"
+```
+
+> **Important:** Omit `BLOB_READ_WRITE_TOKEN` on Dokploy/Docker so uploads persist directly to the `/app/public/uploads` volume. Do **not** set `ENABLE_*="true"` with placeholder keys; `getCapabilities()` treats placeholder strings as configured.
+
+### Step 3: Configure Domain & HTTPS
+
+1. In the Compose **Domains** tab, map your domain (e.g., `quiz.example.com`) to service **`app`** on port **`3000`**.
+2. Enable **HTTPS / Let's Encrypt** and automatic HTTPS redirection.
+
+### Step 4: Deploy & Seed Initial Admin (Fresh Installs Only)
+
+1. Click **Deploy**. Dokploy builds `migrator` and `runner`, starts `postgres`, runs `migrate` (`./node_modules/.bin/prisma migrate deploy`), starts `app`, and verifies the `/auth/login` healthcheck.
+2. **If migrating from an existing database:** Follow [docs/deployment/migration-vercel-to-dokploy.md](docs/deployment/migration-vercel-to-dokploy.md) to restore your dump and copy `/uploads` assets.
+3. **If provisioning a brand-new empty database:** Seed the initial administrator (**Marc**, `ADMIN`) once by running `prisma/seed.ts` against your database (for example, using a one-off `deps`-stage container or from a workstation with temporary SSH tunnel access, since the minimal `runner` image intentionally omits `tsx`):
+
    ```bash
-   git remote add origin git@github.com:YOUR_GITHUB_USERNAME/be-quiz.git
-   git branch -M main
-   git push -u origin main
+   DATABASE_URL="postgresql://quiz:PASSWORD@<postgres-host>:5432/be_quiz?schema=public" npx tsx prisma/seed.ts
    ```
 
 ---
 
-## Step 2: Import into Vercel
+## Option B: Deploy Standalone Containers or Dokploy Native UI Services
 
-1. Navigate to **[vercel.com/new](https://vercel.com/new)**.
-2. Under **Import Git Repository**, find your repository and click **Import**.
-3. Leave all default project settings (Next.js is detected automatically).
-4. If prompted with optional integrations, you can proceed directly or click **Deploy**.
+If you manage PostgreSQL as a separate Dokploy Database service (or run Docker directly on a VPS):
 
----
-
-## Step 3: Add PostgreSQL Database
-
-1. In your Vercel project dashboard, navigate to the **Storage** tab.
-2. Click **Create Database** (or **Connect Database**).
-3. Select **Prisma Postgres** (or **Postgres / Neon**).
-4. When configuring the integration:
-   - **Project**: Select `be-quiz`.
-   - **Custom Prefix**: Enter `DATABASE` (so it creates `DATABASE_URL`).
-   - Complete the setup.
-
----
-
-## Step 4: Add Image Storage (Vercel Blob)
-
-1. In the same **Storage** tab, click **Create Storage**.
-2. Select **Blob**.
-3. In the configuration dialog:
-   - **Access**: Select **Public** _(required for flyer and screenshot images)_.
-   - **Read-write token**: **Check** the box next to _"Add a read-write token env var to this connection"_.
-4. Click **Create**. This automatically injects `BLOB_READ_WRITE_TOKEN`.
-
----
-
-## Step 5: Initialize the Database (Apply Migrations & Seed Admin)
-
-Vercel provides the database, but the tables must be created and the initial administrator seeded:
-
-1. Obtain your direct (non-pooled) PostgreSQL connection URL from Vercel:
-   - Go to **Settings** → **Environment Variables**, or open your database in the **Storage** tab.
-   - Copy the `DATABASE_URL` string (e.g. `postgres://...` or `DATABASE_POSTGRES_URL`; Prisma migrations require a direct/session-compatible PostgreSQL URL supporting advisory locks).
-2. Apply the checked-in SQL migrations from your local terminal:
+1. **Build targets:**
    ```bash
-   DATABASE_URL="your-direct-connection-string-here" npx prisma migrate deploy
+   docker build --target migrator -t be-quiz-migrator:latest .
+   docker build --target runner -t be-quiz:latest .
    ```
-   _(If baselining a pre-existing database previously created with `db push`, verify zero drift and run `npx prisma migrate resolve --applied 0_init` once.)_
-3. Run the initial seed script to create the initial admin user (**Marc**):
+2. **Apply pending database migrations first:**
    ```bash
-   DATABASE_URL="your-direct-connection-string-here" npx tsx prisma/seed.ts
+   docker run --rm \
+     -e DATABASE_URL="postgresql://quiz:PASSWORD@<postgres-host>:5432/be_quiz?schema=public" \
+     be-quiz-migrator:latest
+   ```
+3. **Run `app` with a persistent `/app/public/uploads` volume (`UID/GID 1001:1001`):**
+   ```bash
+   docker run -d \
+     --name be-quiz \
+     -p 127.0.0.1:3000:3000 \
+     -e DATABASE_URL="postgresql://quiz:PASSWORD@<postgres-host>:5432/be_quiz?schema=public" \
+     -e APP_URL="https://quiz.example.com" \
+     -v be_quiz_uploads:/app/public/uploads \
+     be-quiz:latest
    ```
 
 ---
 
-## Step 6: Configure Environment Variables
+## Environment Variables Reference
 
-In your Vercel project dashboard, go to **Settings** → **Environment Variables** and verify/add the following:
+### Core Variables by Platform
 
-### Core Variables by Deployment Platform
-
-| Variable                | Vercel | Docker / Dokploy | Description                                                                                                                 |
-| :---------------------- | :----- | :--------------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | Yes    | Auto-built       | PostgreSQL connection string (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` build this in `docker-compose.prod.yml`). |
-| `BLOB_READ_WRITE_TOKEN` | Yes    | **Omit**         | Enables Vercel Blob uploads. Omit on Docker/Dokploy so uploads persist to `/app/public/uploads` on disk.                    |
-| `APP_URL`               | Yes    | Yes              | Canonical public URL (e.g. `https://quiz.example.com`), needed for invite links, `.ics` URLs, and share text.               |
+| Variable                | Docker / Dokploy | Vercel (Preview / Legacy) | Description                                                                                                                 |
+| :---------------------- | :--------------- | :------------------------ | :-------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | Auto-built       | Yes                       | PostgreSQL connection string (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` build this in `docker-compose.prod.yml`). |
+| `BLOB_READ_WRITE_TOKEN` | **Omit**         | Yes                       | Enables Vercel Blob uploads. Omit on Docker/Dokploy so uploads persist to `/app/public/uploads` on disk.                    |
+| `APP_URL`               | Yes              | Yes                       | Canonical public URL (e.g. `https://quiz.example.com`), needed for invite links, `.ics` URLs, and share text.               |
+| `UPLOADS_SOURCE`        | Optional         | N/A                       | Overrides the Compose upload volume/bind source (defaults to named volume `uploads_data`).                                  |
 
 ### Optional Modular Capabilities (Default: `false` when unset)
 
 The core application functions with zero external API dependencies. Set a flag to `"true"` and supply its required keys (if any) to enable it:
 
-| Capability Flag                 | Extra Key(s) Required                                                                      | Purpose                                                                                                                           |
-| :------------------------------ | :----------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `ENABLE_AI_VISION`              | `GEMINI_API_KEY` **or** `OPENAI_API_KEY`                                                   | AI flyer vision scanning & data extraction.                                                                                       |
-| `ENABLE_SHARED_GOOGLE_CALENDAR` | `GOOGLE_CALENDAR_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | Syncs registered quizzes to a shared team Google Calendar (see [Step 7](#step-7-optional-configure-shared-team-google-calendar)). |
-| `ENABLE_ICAL_EXPORT`            | _(none)_                                                                                   | Personal `.ics` calendar downloads & "Add to Google Calendar" links.                                                              |
-| `ENABLE_WHATSAPP_SHARE`         | _(none)_                                                                                   | 1-tap WhatsApp lineup and RSVP sharing buttons.                                                                                   |
-| `ENABLE_EMAIL_REGISTRATION`     | _(none)_                                                                                   | Pre-filled email registration mailto actions.                                                                                     |
-
----
-
-## Step 7: (Optional) Configure Shared Team Google Calendar
-
-To automatically sync registered quizzes to your team's shared Google Calendar:
-
-1. **Google Cloud Console:**
-   - Create a project in [Google Cloud Console](https://console.cloud.google.com/) and enable the **Google Calendar API**.
-   - Navigate to **IAM & Admin > Service Accounts** and create a Service Account (e.g., `be-quiz-sync@<project-id>.iam.gserviceaccount.com`).
-   - Under the service account's **Keys** tab, select **Add Key > Create new key > JSON** and download the file.
-2. **Share Google Calendar:**
-   - Open [Google Calendar](https://calendar.google.com/), hover over your team's calendar, click `⋮` > **Settings and sharing**.
-   - Under **Share with specific people or groups**, add the Service Account email.
-   - Set Permission to: **"Make changes to events"** (_"Wijzigingen aanbrengen in afspraken"_).
-   - Copy the **Calendar ID** (under _Integrate calendar_, e.g., `xyz...@group.calendar.google.com`).
-3. **Add Vercel Environment Variables:**
-   - `ENABLE_SHARED_GOOGLE_CALENDAR`: `"true"`
-   - `GOOGLE_CALENDAR_ID`: Your calendar ID from step 2.
-   - `GOOGLE_SERVICE_ACCOUNT_EMAIL`: The `client_email` from your downloaded JSON.
-   - `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`: The `private_key` from your downloaded JSON. Paste either directly as multiline PEM into the Vercel Dashboard secret field or with escaped `\n` characters (the app automatically normalizes line endings).
-
----
-
-## Step 8: Trigger a Production Redeploy
-
-Whenever environment variables or storage connections are added:
-
-### Via Vercel Dashboard:
-
-- Go to the **Deployments** tab.
-- Click the three dots `...` on the latest deployment and click **Redeploy**.
-
-### Via Vercel CLI (Terminal):
-
-```bash
-npx vercel deploy --prod
-```
+| Capability Flag                 | Extra Key(s) Required                                                                      | Purpose                                                                                                                                                                       |
+| :------------------------------ | :----------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENABLE_AI_VISION`              | `GEMINI_API_KEY` **or** `OPENAI_API_KEY`                                                   | AI flyer vision scanning & data extraction.                                                                                                                                   |
+| `ENABLE_SHARED_GOOGLE_CALENDAR` | `GOOGLE_CALENDAR_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | Syncs registered quizzes to a shared team Google Calendar (see [Shared Google Calendar Setup](docs/deployment/overview.md#6-shared-google-calendar-integration-setup-guide)). |
+| `ENABLE_ICAL_EXPORT`            | _(none)_                                                                                   | Personal `.ics` calendar downloads & "Add to Google Calendar" links.                                                                                                          |
+| `ENABLE_WHATSAPP_SHARE`         | _(none)_                                                                                   | 1-tap WhatsApp lineup and RSVP sharing buttons.                                                                                                                               |
+| `ENABLE_EMAIL_REGISTRATION`     | _(none)_                                                                                   | Pre-filled email registration mailto actions.                                                                                                                                 |
 
 ---
 
@@ -162,33 +133,25 @@ When you modify `prisma/schema.prisma`, generate a versioned SQL migration local
 npm run db:migrate -- --name describe_your_change
 ```
 
-On **Vercel Production** (`VERCEL_ENV=production`), `npm run build` automatically runs `npx prisma migrate deploy` before `next build` (Vercel **Preview** builds skip `prisma migrate deploy` when sharing the Production database). To apply pending migrations manually from a workstation using a direct PostgreSQL URL:
+On Dokploy Compose deployments, the `migrate` init service runs `./node_modules/.bin/prisma migrate deploy` automatically before `app` starts.
+
+_(Note for active Vercel Preview builds: `npm run build` runs `npx prisma migrate deploy` on `VERCEL_ENV=production` and skips migrations on `VERCEL_ENV=preview` so PR previews do not mutate a shared database. Use `[vercel skip]` in commit messages for docs-only or Docker-only changes that should skip Vercel builds.)_
+
+### Check Migration Status & Backups
 
 ```bash
-DATABASE_URL="your-direct-production-url" npx prisma migrate deploy
-```
+# Check migration history inside the Compose stack
+docker compose -p <compose_project> run --rm migrate ./node_modules/.bin/prisma migrate status
 
-### Inspect Database Data
-
-To view or edit database records with a browser UI:
-
-```bash
-DATABASE_URL="your-production-url" npx prisma studio
-```
-
-### Pull Remote Environment Variables Locally
-
-To pull production environment variables to a local `.env.local` file:
-
-```bash
-npx vercel env pull .env.local --environment=production
+# Create a compressed PostgreSQL backup from the running Compose postgres container
+docker exec <compose_postgres_container> pg_dump -U quiz -d be_quiz --format=custom > be_quiz_backup.dump
 ```
 
 ### Storage Garbage Collection & Orphan Pruning
 
-The application automatically collects orphaned uploads in the background when assets are uploaded (throttled to once every 24 hours, safely deleting only unreferenced files older than 24 hours; see ADR 0007).
+The application automatically collects orphaned uploads in the background when assets are uploaded (throttled to once every 24 hours, safely deleting only unreferenced files older than 24 hours; see [ADR 0007](docs/adr/0007-opportunistic-storage-garbage-collection.md)).
 
-To manually inspect or prune storage on demand:
+To manually inspect or prune storage locally:
 
 ```bash
 # Preview unreferenced candidates in dry-run mode (safe, no deletion):

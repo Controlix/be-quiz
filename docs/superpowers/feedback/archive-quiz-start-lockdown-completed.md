@@ -1,6 +1,6 @@
 # Archive: Quiz Start Lockdown & Historical Immutability
 
-- **Status:** Implemented (Unreleased on `feat/quiz-start-lockdown`)
+- **Status:** Shipped in `v2.7.0` (`2026-11-23`)
 - **Date:** 2026-11-22
 - **Spec:** `docs/superpowers/specs/2026-11-08-quiz-start-lockdown-design.md`
 - **Plan:** `docs/superpowers/plans/2026-11-22-quiz-start-lockdown.md`

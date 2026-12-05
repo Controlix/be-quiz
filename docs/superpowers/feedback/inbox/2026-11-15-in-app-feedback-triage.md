@@ -3,6 +3,7 @@
 - **Date:** 2026-11-15
 - **Source:** Production database (`Feedback` table via in-app feedback dialog)
 - **Reporter:** Marc (Admin)
+- **Status:** Triaged & Resolved — Item 1 shipped in `v2.6.1` ([archive](../archive-v2.6.1-completed.md)), Item 2 shipped in `v2.6.0` ([archive](../archive-v2.6-completed.md))
 
 ---
 

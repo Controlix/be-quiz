@@ -23,7 +23,7 @@ This document is the **single source of truth for active and planned roadmap ite
 
 To maximize development impact, enforce uncompromising architectural quality, and protect service stability, backlog items across Part 1 and Part 2 are ranked from highest to lowest value based on the following explicit criteria hierarchy:
 
-1. **Operational Risk, Infrastructure & Storage Limits:** Preventing deployment failures, service outages, and platform quota exhaustion (active quota risk currently mitigated via Vercel retention settings and manual deployment pruning).
+1. **Operational Risk, Infrastructure & Storage Limits:** Preventing deployment failures, service outages, and platform quota exhaustion.
 2. **Code Quality, Security & Architectural Integrity:** Establishing automated guardrails, dead code elimination, whole-project static analysis (Knip), zero unauthenticated Server Action RPC endpoints, and preventing bundle bloat _before_ building new features.
 3. **Core Admin & Real-World Team Workflow:** Eliminating high-friction administrative surgery (e.g., manual database edits for typos) and supporting game-night team logistics (venue navigation, registration reset).
 4. **Data Integrity & Concurrency Safeguards:** Freezing lineups upon quiz start, avoiding duplicate event entries, and preventing double-booked player conflicts.
@@ -33,47 +33,47 @@ To maximize development impact, enforce uncompromising architectural quality, an
 
 ### Value Ranking Summary
 
-| Rank   | Item                                                                                                                        | Category           | Key Benefit                                                    |
-| :----- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------- | :------------------------------------------------------------- |
-| **1**  | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night                           |
-| **2**  | **[#6 Duplicate Quiz Detection](#6-duplicate-quiz-detection-on-entry)**                                                     | Data Hygiene       | Prevents split RSVPs and duplicate events                      |
-| **3**  | **[#7 Quiz Schedule Conflict Indicator](#7-quiz-schedule--date-conflict-indicator)**                                        | Event Coordination | Ambient warning for overlapping events on the calendar         |
-| **4**  | **[#15 Flexible Registration Channels](#15-flexible-quiz-registration-channels-website-forms-facebook-qr-codes--other)**    | Core Admin         | Supports website, form, Facebook, QR & other signup methods    |
-| **5**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                                            | Team Operations    | Visual warning for double-booked players on registered quizzes |
-| **6**  | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Allows fielding 2 teams when 8 people sign up                  |
-| **7**  | **[#9 Admin Unread Feedback Indicator](#9-admin-unread-feedback-indicator-badge--alert)**                                   | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed     |
-| **8**  | **[#5 Date & Time Input Picker](#5-date--time-input-flexibility-calendar-picker--time-selector)**                           | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile              |
-| **9**  | **[#13 Responsive Tablet & Rotation Layout](#13-responsive-tablet--smartphone-rotation-layout-optimization-pwa-landscape)** | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones      |
-| **10** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security           | Replaces unsalted SHA-256 with salted/bcrypt hash              |
-| **11** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history               |
-| **12** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                |
-| **13** | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                         |
-| **14** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-cicd--dependency-automation-infrastructure)**                              | CI / CD            | Coordinated migration path (Dependabot guards active)          |
-| **15** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                    |
-| **16** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                        |
-| **17** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                         |
-| **18** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                            |
-| **19** | **[#14 Valid PWA App Icons](#14-valid-pwa-app-icons-icon-192png--icon-512png)**                                             | Visual Polish      | Replace 1x1 placeholder PNGs with real 192x192 / 512x512 icons |
-| **20** | **[#12 Vercel Storage Optimization](#12-vercel-functions-storage--serverless-bundle-optimization)**                         | Infrastructure     | Serverless bundle & output tracing optimization (deferred)     |
-| **21** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp               |
-| **22** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                      |
+| Rank   | Item                                                                                                                        | Category           | Key Benefit                                                     |
+| :----- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------- | :-------------------------------------------------------------- |
+| **1**  | **[#C.5 Server Action & Route Authorization Hardening](#c-member-management--security)**                                    | Security           | Closes unauthenticated upload/extract routes & BOLA `creatorId` |
+| **2**  | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night                            |
+| **3**  | **[#6 Duplicate Quiz Detection](#6-duplicate-quiz-detection-on-entry)**                                                     | Data Hygiene       | Prevents split RSVPs and duplicate events                       |
+| **4**  | **[#7 Quiz Schedule Conflict Indicator](#7-quiz-schedule--date-conflict-indicator)**                                        | Event Coordination | Ambient warning for overlapping events on the calendar          |
+| **5**  | **[#15 Flexible Registration Channels](#15-flexible-quiz-registration-channels-website-forms-facebook-qr-codes--other)**    | Core Admin         | Supports website, form, Facebook, QR & other signup methods     |
+| **6**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                                            | Team Operations    | Visual warning for double-booked players on registered quizzes  |
+| **7**  | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Allows fielding 2 teams when 8 people sign up                   |
+| **8**  | **[#9 Admin Unread Feedback Indicator](#9-admin-unread-feedback-indicator-badge--alert)**                                   | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed      |
+| **9**  | **[#5 Date & Time Input Picker](#5-date--time-input-flexibility-calendar-picker--time-selector)**                           | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile               |
+| **10** | **[#13 Responsive Tablet & Rotation Layout](#13-responsive-tablet--smartphone-rotation-layout-optimization-pwa-landscape)** | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones       |
+| **11** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security           | Replaces unsalted SHA-256 with salted/bcrypt hash               |
+| **12** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history                |
+| **13** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                 |
+| **14** | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                          |
+| **15** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-cicd--dependency-automation-infrastructure)**                              | CI / CD            | Coordinated migration path (Dependabot guards active)           |
+| **16** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                     |
+| **17** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                         |
+| **18** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                          |
+| **19** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                             |
+| **20** | **[#14 Valid PWA App Icons](#14-valid-pwa-app-icons-icon-192png--icon-512png)**                                             | Visual Polish      | Replace 1x1 placeholder PNGs with real 192x192 / 512x512 icons  |
+| **21** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp                |
+| **22** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                       |
 
 ### Tier Breakdown
 
-- **Tier 1: Core Admin & Real-World Team Workflow (Ranks 1–4)**
-  - High-frequency friction reducers, registration workflows, and game-night navigation.
-- **Tier 2: Team Operations & Data Integrity (Ranks 5–8)**
+- **Tier 1: Security Hardening & Core Real-World Team Workflow (Ranks 1–5)**
+  - Closing remaining unauthenticated API/action entry points (`#C.5`), high-frequency friction reducers, registration workflows, and game-night navigation.
+- **Tier 2: Team Operations & Data Integrity (Ranks 6–9)**
   - Safeguards for lineups, multiple team signups, scheduling collisions, and admin feedback visibility.
-- **Tier 3: Core Mobile & Admin Quality of Life (Ranks 9–13)**
+- **Tier 3: Core Mobile & Admin Quality of Life (Ranks 10–14)**
   - Major ergonomic, responsive layout, security, and team capacity upgrades that simplify season-long management.
-- **Tier 4: Tooling Hygiene (Rank 14)**
+- **Tier 4: Tooling Hygiene (Rank 15)**
   - Dependency automation (`Dependabot`) with straightforward configuration paths.
-- **Tier 5: Visual Polish, Deferred Infrastructure & Speculative Features (Ranks 15–22)**
-  - Aesthetic enhancements, non-urgent build optimizations (Vercel functions storage), or speculative features where existing habits already suffice.
+- **Tier 5: Visual Polish & Speculative Features (Ranks 16–22)**
+  - Aesthetic enhancements or speculative features where existing habits already suffice.
 
 ---
 
-## Part 1: Active Priorities & v1.1 Polish
+## Part 1: Active Priorities & Polish
 
 ### 2. Dynamic Capacity Icon for Player Count
 
@@ -109,7 +109,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
 - **Requirement:**
   - Support both typing the date directly and tapping a calendar icon/button to open an interactive visual date picker.
   - Provide an easy time selection mechanism alongside text entry (e.g. native time picker dropdown or quick preset buttons like `19:30`, `20:00`, `20:30`, `14:00`).
-- **Scope:** `QuizEntryForm.tsx` and `EditQuizClient.tsx`.
+- **Scope:** `QuizMetadataFields.tsx`, `QuizEntryForm.tsx`, and `EditQuizDialog.tsx`.
 
 ### 6. Duplicate Quiz Detection on Entry
 
@@ -157,24 +157,6 @@ To maximize development impact, enforce uncompromising architectural quality, an
   - Fall back gracefully to a default quiz icon if no custom logo is uploaded.
 - **Scope:** `/admin/settings`, `QuizzesDashboard.tsx`, `TeamSetting` schema & storage service.
 
-### 12. Vercel Functions Storage & Serverless Bundle Optimization
-
-- **Status:** `[ ] Backlog (Deferred / Non-urgent): [docs/superpowers/feedback/inbox/2026-11-15-vercel-functions-storage-analysis-optimization-plan.md](superpowers/feedback/inbox/2026-11-15-vercel-functions-storage-analysis-optimization-plan.md)`
-- **Operational Update:** Deployments were cleaned up manually and Vercel deployment retention settings were updated, successfully relieving immediate storage quota pressure. Deeper serverless bundle tracing optimization remains a valid improvement for the future, but is no longer an urgent blocker.
-- **Problem / Evidence:**
-  - Vercel Functions Storage usage previously reached **7.42 GB / 10 GB (74%)** across `be-quiz` and `be-quiz-2`, approaching the Hobby plan ceiling.
-  - Each deployment packages **17 serverless function bundles** (11 pages, 5 API routes, 1 middleware), each weighing **~42.4 MB to 43.0 MB compressed (~101 MB uncompressed)**.
-  - A single deployment consumes **~729 MB** of Functions Storage, meaning retaining just ~10 builds exceeds 7.4 GB.
-- **Root Cause:**
-  - Next.js output file tracing copies shared heavy server packages redundantly into every single route bundle independently.
-  - Full Node.js runtime middleware (`/_middleware`) deploys across all regions with heavy imports (~42.4 MB).
-  - Unconstrained deployment retention retains older preview and errored builds.
-- **Action Plan:**
-  1. ~~**Immediate Dashboard Cleanup:** Tighten retention policies (previews: 1–3 days, canceled/errored: 1 day, prod: 7–14 days), delete old previews, and retire/clean up superseded `be-quiz-2` project.~~ _(Completed manually)_
-  2. **Audit Output Tracing:** Inspect `.next/server/**/*.nft.json` locally using production build or bundle analyzer to locate the oversized dependency tree.
-  3. **Build & Config Optimization (`next.config.ts`):** Apply `outputFileTracingExcludes` and `serverExternalPackages` for heavy server libraries; streamline middleware to avoid pulling database/auth SDKs into the edge routing layer.
-- **Scope:** Vercel project settings, `next.config.ts`, `src/proxy.ts` / middleware.
-
 ### 13. Responsive Tablet & Smartphone Rotation Layout Optimization (PWA Landscape)
 
 - **Status:** `[ ] Open`
@@ -185,7 +167,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
   - Adapt `/quizzes/[id]` to a responsive split-view on wider screens (e.g. side-by-side quiz overview/actions and team lineup/reserve roster).
   - Optimize sticky headers, action toolbars, and modal dialogs for constrained viewport heights in landscape mode (`landscape:` or `max-h` CSS utilities).
   - Verify PWA manifest settings (`manifest.json` / Next.js metadata) support natural rotation (`"orientation": "any"` or `"natural"`).
-- **Scope:** `src/app/layout.tsx`, `QuizCard.tsx`, `QuizDetailClient.tsx`, `TeamLineup.tsx`, `manifest.json`.
+- **Scope:** `src/app/layout.tsx`, `QuizCard.tsx`, `QuizDetailClient.tsx`, `TeamLineup.tsx`, `public/manifest.json`.
 
 ### 14. Valid PWA App Icons (`icon-192.png` & `icon-512.png`)
 
@@ -242,6 +224,13 @@ To maximize development impact, enforce uncompromising architectural quality, an
 2. **Member Deactivation / Soft-Delete:** Ability for an admin to deactivate or archive departed members without corrupting historical quiz records.
 3. **Member Contact Details & Editing:** Ability to add email addresses, phone numbers, and edit member names post-creation.
 4. **Hard Delete with Confirmation:** A permanent deletion action for quizzes created entirely by mistake (as opposed to cancelling/archiving).
+5. **Server Action & Route Handler Authorization Hardening (`#C.5`):**
+   - **Status:** `[ ] Open` (Source: [docs/superpowers/feedback/inbox/2026-11-22-authorization-and-role-guard-audit.md](superpowers/feedback/inbox/2026-11-22-authorization-and-role-guard-audit.md))
+   - **Baseline:** `resetRegisteredAction` was removed in `v2.6.2`, and `rsvpActions` / `registrationActions` were hardened in `v2.7.0`.
+   - **Remaining Gaps:**
+     - `createQuizAction(data, creatorId)` in `src/actions/quizActions.ts` still accepts a client-supplied `creatorId` instead of deriving `sessionMember.id` via `getSessionMember()`.
+     - `POST /api/quizzes/upload-flyer` (`src/app/api/quizzes/upload-flyer/route.ts`) and `POST /api/quizzes/extract` (`src/app/api/quizzes/extract/route.ts`) do not verify an active session via `getSessionMember()` (returning `401` when unauthenticated).
+   - **Scope:** `src/actions/quizActions.ts`, `src/components/QuizEntryForm.tsx`, `src/app/api/quizzes/upload-flyer/route.ts`, `src/app/api/quizzes/extract/route.ts`, `docs/api/openapi.yaml`.
 
 ### D. Post-Quiz Evaluation & Historical Insights
 

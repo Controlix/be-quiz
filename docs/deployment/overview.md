@@ -2,64 +2,30 @@
 
 This document outlines the deployment models, compute execution environments, build pipelines, and operational procedures for **be-quiz**.
 
-For the logical application architecture and service boundaries, consult [Architecture Overview](../architecture/overview.md). For physical backing services, databases, and storage topologies, consult [Infrastructure Overview](../infrastructure/overview.md). For step-by-step platform migration procedures, see [Vercel to Dokploy Migration Guide](migration-vercel-to-dokploy.md).
+For the logical application architecture and service boundaries, consult [Architecture Overview](../architecture/overview.md). For physical backing services, databases, and storage topologies, consult [Infrastructure Overview](../infrastructure/overview.md). For step-by-step production setup on Dokploy, see root [DEPLOYMENT.md](../../DEPLOYMENT.md). For migrating an existing Vercel deployment to Dokploy, see [Vercel to Dokploy Migration Guide](migration-vercel-to-dokploy.md). For the archived Vercel setup guide, see [Archived Vercel Guide](archive/vercel.md).
 
 ---
 
 ## 1. Deployment Models Summary
 
-be-quiz supports two primary compute deployment models:
+**be-quiz** uses **Docker / Dokploy** as its primary production deployment model, while retaining Vercel compatibility (currently used for PR previews):
 
-| Aspect                | Model A: Vercel (Serverless PaaS)             | Model B: Docker (Standalone Container)                           |
-| :-------------------- | :-------------------------------------------- | :--------------------------------------------------------------- |
-| **Primary Target**    | Managed production cloud hosting              | Self-hosted VPS, Docker Compose, Fly.io, AWS ECS, Kubernetes     |
-| **Compute Engine**    | AWS Lambda / Vercel Serverless Functions      | Long-running Node.js process (`node server.js`)                  |
-| **Process Lifecycle** | Ephemeral (spin-up on demand, scales to zero) | Persistent long-running daemon                                   |
-| **Build Artifact**    | Vercel Serverless Output (`.vercel/output`)   | Next.js Standalone Build (`.next/standalone`)                    |
-| **Port / Binding**    | Handled automatically by Vercel edge router   | Binds to `0.0.0.0:3000` (configurable via `PORT` / `HOSTNAME`)   |
-| **Static Assets**     | Automatically served via Vercel Edge CDN      | Served directly by standalone Node or via fronting reverse proxy |
-
----
-
-## 2. Model A: Vercel Serverless PaaS
-
-Vercel provides native zero-configuration deployments for Next.js App Router applications.
-
-### 2.1 How it Operates
-
-- **React Server Components & Server Actions:** Compiled into serverless Lambda functions routed automatically by the Vercel edge network.
-- **Cold Starts & Scaling:** Invocations scale instantaneously with incoming traffic and terminate when idle.
-- **Static Assets:** Bundled static files (`/_next/static/*`) and static public assets are offloaded to Vercel's global CDN edge caches.
-- **Background Tasks & Event Bus (Serverless Safety):** Domain events dispatched asynchronously by core services (e.g. shared Google Calendar updates on team registrations, RSVP changes, or payment updates) are dynamically scheduled via Next.js `after()` (`next/server`). This instructs the serverless platform to keep the lambda execution context alive until background network calls and database mappings resolve, preventing premature function freezing when user responses complete. Outside of active request scopes (such as Vitest tests, database seeds, or standalone scripts), tasks run safely in standard unblocked background promises.
-
-### 2.2 Production Setup Steps
-
-1. **Repository Import:** Connect the GitHub repository in [vercel.com/new](https://vercel.com/new).
-2. **Environment Variables:**
-   - `DATABASE_URL`: Managed PostgreSQL connection string (see [Infrastructure](../infrastructure/overview.md#1-database-layer-postgresql)).
-   - `BLOB_READ_WRITE_TOKEN`: Required for flyer and feedback image uploads when using Vercel Blob.
-   - `APP_URL`: Production domain URL (e.g., `https://quiz.example.com`).
-   - **Optional Modular Capability Flags (Default: `false`):**
-     - `ENABLE_AI_VISION`: Set to `true` to enable flyer AI scanning (requires `GEMINI_API_KEY` or `OPENAI_API_KEY`).
-     - `ENABLE_ICAL_EXPORT`: Set to `true` to enable dynamic `.ics` calendar export and personal "Add to Google Calendar" links.
-     - `ENABLE_SHARED_GOOGLE_CALENDAR`: Set to `true` to enable automated shared team Google Calendar synchronization (requires `GOOGLE_CALENDAR_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`).
-     - `ENABLE_WHATSAPP_SHARE`: Set to `true` to enable WhatsApp lineup sharing.
-     - `ENABLE_EMAIL_REGISTRATION`: Set to `true` to enable email registration mailto actions.
-       _(See [Section 5](#5-capability-flags--optional-integrations) for details)._
-3. **Database Migration & Seeding:**
-   Run checked-in SQL migrations (using a direct non-pooled PostgreSQL URL) and seed the initial admin user:
-   ```bash
-   DATABASE_URL="postgresql://..." npx prisma migrate deploy
-   DATABASE_URL="postgresql://..." npx tsx prisma/seed.ts
-   ```
+| Aspect                | Model A: Docker / Dokploy (Primary / Preferred)                   | Model B: Vercel Serverless (Archived / PR Previews) |
+| :-------------------- | :---------------------------------------------------------------- | :-------------------------------------------------- |
+| **Primary Target**    | Dokploy Compose (`docker-compose.prod.yml`), self-hosted VPS      | Managed serverless hosting / PR previews            |
+| **Compute Engine**    | Long-running Node.js process (`node server.js`, `node:24-alpine`) | AWS Lambda / Vercel Serverless Functions            |
+| **Process Lifecycle** | Persistent long-running daemon                                    | Ephemeral (spin-up on demand, scales to zero)       |
+| **Build Artifact**    | Next.js Standalone Build (`.next/standalone`)                     | Vercel Serverless Output (`.vercel/output`)         |
+| **Port / Binding**    | Binds to `0.0.0.0:3000` (exposed internally to Traefik proxy)     | Handled automatically by Vercel edge router         |
+| **Asset Storage**     | Persistent volume at `/app/public/uploads` (`/uploads/[...path]`) | Vercel Blob (`@vercel/blob`)                        |
 
 ---
 
-## 3. Model B: Docker Standalone Container
+## 2. Model A: Docker Standalone Container & Dokploy (Primary)
 
 The application includes a production-grade multi-stage `Dockerfile` leveraging Next.js `output: "standalone"`.
 
-### 3.1 Multi-Stage Build Architecture
+### 2.1 Multi-Stage Build Architecture
 
 The `Dockerfile` is structured in five stages:
 
@@ -69,9 +35,9 @@ The `Dockerfile` is structured in five stages:
 4. **`migrator` stage:** Dedicated offline migration runner (`./node_modules/.bin/prisma migrate deploy`) containing `prisma/schema.prisma`, `prisma/migrations/`, and pinned Prisma `6.19.3` CLI.
 5. **`runner` stage:** Minimal Alpine runtime containing only the non-root `nextjs` system user (`UID 1001`), `.next/standalone`, static assets (`.next/static`), and public folder (`CMD ["node", "server.js"]`).
 
-### 3.2 Running with Docker Compose
+### 2.2 Running with Docker Compose (`docker-compose.prod.yml`)
 
-While the repository's root `docker-compose.yml` is configured for local PostgreSQL development, a complete standalone production stack can be deployed using `docker-compose.prod.yml` (`postgres` -> one-shot `migrate` init service -> `app`):
+While the repository's root `docker-compose.yml` is configured for local PostgreSQL development, the preferred production stack is defined in `docker-compose.prod.yml` (`postgres` -> one-shot `migrate` init service -> `app`):
 
 ```yaml
 services:
@@ -120,6 +86,16 @@ services:
       HOSTNAME: "0.0.0.0"
       APP_URL: ${APP_URL:-http://localhost:3000}
       DATABASE_URL: "postgresql://${POSTGRES_USER:-quiz}:${POSTGRES_PASSWORD:-quiz}@postgres:5432/${POSTGRES_DB:-be_quiz}?schema=public"
+      ENABLE_SHARED_GOOGLE_CALENDAR: ${ENABLE_SHARED_GOOGLE_CALENDAR:-false}
+      ENABLE_AI_VISION: ${ENABLE_AI_VISION:-false}
+      ENABLE_EMAIL_REGISTRATION: ${ENABLE_EMAIL_REGISTRATION:-false}
+      ENABLE_ICAL_EXPORT: ${ENABLE_ICAL_EXPORT:-false}
+      ENABLE_WHATSAPP_SHARE: ${ENABLE_WHATSAPP_SHARE:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-}
+      GOOGLE_SERVICE_ACCOUNT_EMAIL: ${GOOGLE_SERVICE_ACCOUNT_EMAIL:-}
+      GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY:-}
     volumes:
       # Persistent local storage for flyer and feedback uploads
       - ${UPLOADS_SOURCE:-uploads_data}:/app/public/uploads
@@ -128,6 +104,18 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/auth/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - be_quiz_net
 
@@ -139,7 +127,7 @@ networks:
   be_quiz_net:
 ```
 
-### 3.3 Container Build & Execution Commands
+### 2.3 Container Build & Execution Commands
 
 To build and run the migration and app containers manually:
 
@@ -156,12 +144,25 @@ docker run --rm \
 # Run app container with volume mount for uploads (owned by 1001:1001)
 docker run -d \
   --name be-quiz \
-  -p 3000:3000 \
+  -p 127.0.0.1:3000:3000 \
   -e DATABASE_URL="postgresql://user:password@host:5432/db" \
   -e APP_URL="https://quiz.example.com" \
   -v be_quiz_uploads:/app/public/uploads \
   be-quiz:latest
 ```
+
+---
+
+## 3. Model B: Vercel Serverless PaaS (Archived / PR Previews)
+
+> **Note:** Dokploy / Docker is the preferred production hosting model. See [Archived Vercel Guide](archive/vercel.md) for full legacy Vercel setup instructions. Vercel Preview builds remain active for pull requests (`npm run build` skips `prisma migrate deploy` when `VERCEL_ENV=preview`).
+
+### 3.1 How Serverless Mode Operates
+
+- **React Server Components & Server Actions:** Compiled into serverless Lambda functions routed automatically by the Vercel edge network.
+- **Cold Starts & Scaling:** Invocations scale instantaneously with incoming traffic and terminate when idle.
+- **Static Assets & Uploads:** Static files (`/_next/static/*`) are served via Vercel's CDN; uploaded assets use Vercel Blob (`BLOB_READ_WRITE_TOKEN`).
+- **Background Tasks & Event Bus (Serverless Safety):** Domain events dispatched asynchronously by core services (e.g. shared Google Calendar updates on team registrations, RSVP changes, or payment updates) are dynamically scheduled via Next.js `after()` (`next/server`). This instructs the serverless platform to keep the lambda execution context alive until background network calls and database mappings resolve, preventing premature function freezing when user responses complete. Outside of active request scopes (such as Vitest tests, database seeds, or standalone scripts), tasks run safely in standard unblocked background promises.
 
 ---
 

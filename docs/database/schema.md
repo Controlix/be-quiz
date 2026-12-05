@@ -96,7 +96,16 @@ erDiagram
 
     TeamSetting {
         string id PK "singleton"
-        string defaultTeamName "default: Ben in Black"
+        string defaultTeamName "default: Onze Quizploeg"
+        datetime updatedAt
+    }
+
+    QuizRating {
+        string id PK "cuid"
+        string quizId FK
+        string memberId FK
+        int score
+        datetime createdAt
         datetime updatedAt
     }
 

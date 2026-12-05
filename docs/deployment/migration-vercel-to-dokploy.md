@@ -1,5 +1,7 @@
 # Migration Guide: Vercel to Dokploy (Compute, Database & Asset Storage)
 
+> **Note:** Dokploy (`docker-compose.prod.yml`) is now the preferred primary production deployment target. For fresh Dokploy deployments without legacy Vercel data, follow root [DEPLOYMENT.md](../../DEPLOYMENT.md). Use this guide when migrating existing PostgreSQL data and Vercel Blob assets from Vercel to Dokploy.
+
 This guide provides a step-by-step operational procedure for migrating **be-quiz** from **Vercel Serverless PaaS** to a self-hosted **Dokploy** instance, including database records, user-uploaded assets, schema migrations (`prisma migrate deploy`), and runtime environment configuration.
 
 ---

@@ -1,6 +1,6 @@
 # Archive: Edit Quiz Details (Collaborative Error Correction)
 
-- **Status:** Implemented (Unreleased on `feat/edit-quiz-details`)
+- **Status:** Shipped in `v2.7.0` (`2026-11-23`)
 - **Date:** 2026-11-23
 - **Spec:** `docs/superpowers/specs/2026-11-23-edit-quiz-details-design.md`
 - **Plan:** `docs/superpowers/plans/2026-11-23-edit-quiz-details.md`

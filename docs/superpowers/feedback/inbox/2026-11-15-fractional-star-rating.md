@@ -1,5 +1,7 @@
 ## Read-Only Fractional Star Rating Component (React + Tailwind CSS)
 
+- **Status:** Triaged into [`docs/roadmap.md`](../../roadmap.md) (`#10 Read-Only Fractional Star Rating Component` — [Design Spec](../../specs/2026-11-15-fractional-star-rating-design.md))
+
 ### Overview
 
 A read-only star rating component that renders arbitrary decimal ratings (e.g., `4.35` out of `5`) by layering a percentage-clipped foreground star over a full-width background star.

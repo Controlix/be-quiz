@@ -1,5 +1,7 @@
 # Superpowers Development Lifecycle: Idea to Finished Product
 
+> **For Human Readers Only:** This file is a generic Superpowers lifecycle cheat sheet meant strictly for **human readers**—AI agents, prompts, and skills do **not** read or follow it. It is not an authoritative `be-quiz` rulebook or deployment guide; active rules and workflows live in [`AGENTS.md`](./AGENTS.md), [`DEPLOYMENT.md`](./DEPLOYMENT.md), and [`docs/README.md`](./docs/README.md).
+
 This guide documents the step-by-step workflow for taking an idea from concept to a production-ready software product using the Superpowers framework.
 
 ---
@@ -58,6 +60,7 @@ This guide documents the step-by-step workflow for taking an idea from concept t
 - **Key Activities:**
   - Understand the problem domain and user needs.
   - Compare alternative architectural and tech stack approaches.
+  - Verify alignment with accepted Architecture Decision Records (`docs/adr/`) and record an explicit **ADR Compliance** check in the design spec (flagging if a new or superseding ADR is needed).
   - Clarify trade-offs and define non-functional requirements.
 
 ---

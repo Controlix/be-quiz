@@ -108,9 +108,10 @@ The application cleanly partitions responsibilities between code executing in th
 - **Server Actions (`src/actions/`):**
   - Acts as the mutation controller layer for form submissions and user actions (e.g., submitting RSVPs, overriding player statuses, updating quiz information).
   - Manages cryptographic session tokens and secure HTTP-only cookies (`auth.ts`, `crypto.ts`).
-- **Route Handlers (`src/app/api/`):**
+- **Route Handlers (`src/app/api/` & `src/app/uploads/`):**
   - Dynamic calendar feed generation (`/api/quizzes/[id]/calendar.ics`) streaming standard `.ics` payloads.
-  - AI flyer OCR extraction endpoint (`/api/quizzes/extract`).
+  - Flyer image upload endpoint (`/api/quizzes/upload-flyer`) and AI flyer OCR extraction endpoint (`/api/quizzes/extract`).
+  - Runtime local upload serving (`/uploads/[...path]`) streaming persisted images from `public/uploads/` in standalone container deployments.
 - **Domain Services (`src/services/`):**
   - Contains all business rules, waitlist algorithms, roster limits, payment state transitions, and transactional queries (`rsvpService`, `quizService`, `paymentService`, `registrationService`).
   - Pure Prisma ORM interactions; completely isolated from presentation logic.
@@ -128,7 +129,7 @@ The application cleanly partitions responsibilities between code executing in th
 - **Styling:** [Tailwind CSS](https://tailwindcss.com/) v4
 - **Storage:** Dual-mode storage (Local filesystem volume in `public/uploads/` with automatic fallback to `@vercel/blob`)
 - **Testing:** [Vitest](https://vitest.dev/) for unit and integration testing
-- **Code Quality & Formatting:** ESLint 9 (Flat Config) with `@next/eslint-plugin-next`, TypeScript-ESLint, and Prettier with `prettier-plugin-tailwindcss`
+- **Code Quality & Formatting:** ESLint 9 (Flat Config) with `@next/eslint-plugin-next`, TypeScript-ESLint, Prettier with `prettier-plugin-tailwindcss`, and Knip v6 (`knip`, `knip:prod`) for dead code and unused export detection
 - **Security & Quality Verification:** `secretlint` (local pre-commit secret scanning), `audit-ci` (dependency CVE auditing), and `husky` + `lint-staged`
 - **Containerization:** Multi-stage Docker build producing `.next/standalone` runner
 
