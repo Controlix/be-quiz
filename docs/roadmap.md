@@ -1,6 +1,6 @@
 # Pub Quiz App (BE-Quiz) — Roadmap & Feature Backlog
 
-**Current App Version:** `v2.9.0` (Dokploy Container Readiness & Parallel Production Deployment)  
+**Current App Version:** `v2.9.1` (Dependency Hygiene, Security Audit Overrides & Dependabot Grouping)  
 This document is the **single source of truth for active and planned roadmap items**. For past releases and completed milestone notes, see [CHANGELOG.md](../CHANGELOG.md) and [Feedback Archives](superpowers/feedback/).
 
 ---
@@ -38,7 +38,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
 | **1**  | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night                           |
 | **2**  | **[#6 Duplicate Quiz Detection](#6-duplicate-quiz-detection-on-entry)**                                                     | Data Hygiene       | Prevents split RSVPs and duplicate events                      |
 | **3**  | **[#7 Quiz Schedule Conflict Indicator](#7-quiz-schedule--date-conflict-indicator)**                                        | Event Coordination | Ambient warning for overlapping events on the calendar         |
-| **4**  | **[#15 Flexible Registration Channels](#15-flexible-quiz-registration-channels-website-forms-facebook--other)**             | Core Admin         | Supports website, form, Facebook & other signup methods        |
+| **4**  | **[#15 Flexible Registration Channels](#15-flexible-quiz-registration-channels-website-forms-facebook-qr-codes--other)**    | Core Admin         | Supports website, form, Facebook, QR & other signup methods    |
 | **5**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                                            | Team Operations    | Visual warning for double-booked players on registered quizzes |
 | **6**  | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Allows fielding 2 teams when 8 people sign up                  |
 | **7**  | **[#9 Admin Unread Feedback Indicator](#9-admin-unread-feedback-indicator-badge--alert)**                                   | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed     |
@@ -48,7 +48,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
 | **11** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history               |
 | **12** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                |
 | **13** | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                         |
-| **14** | **[#E.1 Dependabot Grouping Config](#e-cicd--dependency-automation-infrastructure)**                                        | CI / CD            | Stops failing Prisma 7 / TS 7 Dependabot PRs                   |
+| **14** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-cicd--dependency-automation-infrastructure)**                              | CI / CD            | Coordinated migration path (Dependabot guards active)          |
 | **15** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                    |
 | **16** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                        |
 | **17** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                         |
@@ -196,19 +196,22 @@ To maximize development impact, enforce uncompromising architectural quality, an
   - Replace `public/icon-192.png` and `public/icon-512.png` with valid `192x192` and `512x512` PNG app icons matching `public/manifest.json` (and optionally align with `#11` custom branding).
 - **Scope:** `public/icon-192.png`, `public/icon-512.png`, `public/manifest.json`.
 
-### 15. Flexible Quiz Registration Channels (Website, Forms, Facebook & Other)
+### 15. Flexible Quiz Registration Channels (Website, Forms, Facebook, QR Codes & Other)
 
 - **Status:** `[ ] Open (Needs Spec)`
-- **Feedback:** Registering for a quiz often happens by email, but regularly requires signing up via an organizer's website, a Google Form, Facebook (event/page/DM), or other means (e.g., phone, WhatsApp, or in-person signup). Users need to be able to capture and view this both when entering/editing quiz details manually and when scanning a flyer via AI recognition.
+- **Feedback:** Registering for a quiz often happens by email, but regularly requires signing up via an organizer's website, a Google Form, Facebook (event/page/DM), QR codes printed on flyers, or other means (e.g., phone, WhatsApp, or in-person signup). Users need to be able to capture and view this both when entering/editing quiz details manually and when scanning a flyer.
 - **Current Baseline:**
   - `Quiz.registrationUrl` (`String?`) already exists in `prisma/schema.prisma`, `quizService.ts`, and `visionService.ts` prompts, and `QuizEntryForm.tsx` saves an AI-extracted `registrationUrl`.
   - However, `QuizMetadataFields.tsx` (used for manual entry and `EditQuizDialog.tsx`) only exposes `organizerEmail`, `ActionToolbar.tsx` / `QuizDetailClient.tsx` only surface email registration (`mailto:`), and non-URL registration instructions ("other means") have no dedicated input or AI extraction field.
+  - Additionally, `FlyerUploader.tsx` downscales flyers to `1600×1600` JPEG before upload and relies solely on Vision LLMs, which cannot reliably decode QR-code pixel matrices.
 - **Requirement:**
   - Support capturing, editing, and displaying non-email registration channels (website, Google Form, Facebook, or other means) alongside `organizerEmail`.
   - **Manual Entry & Editing:** Allow entering and updating the registration link and/or registration method/instructions directly in the quiz creation and edit forms.
-  - **AI Flyer Recognition:** Ensure `visionService.ts` reliably recognizes website/Google Form/Facebook links as well as non-URL signup instructions from uploaded flyers and populates the form fields for review.
+  - **AI Flyer & QR Code Recognition:**
+    - Decode QR codes client-side from full-resolution canvas `ImageData` in `FlyerUploader.tsx` before JPEG downscaling (avoiding heavy server-side image libraries) and route decoded payloads (`https://`, `mailto:`, `tel:`/text) into the appropriate registration fields, while accounting for flyers with multiple QR codes (e.g., Payconiq payment QR vs. registration QR).
+    - Ensure `visionService.ts` reliably recognizes printed website/Google Form/Facebook links as well as non-URL signup instructions from uploaded flyers and populates the form fields for review.
   - **Quiz Detail & Action Workflow:** Surface the registration link or instructions clearly on the quiz detail page (`ActionToolbar` / `QuizDetailClient`) so teammates can register with 1 tap even when email registration is not used.
-- **Scope:** `prisma/schema.prisma` (if adding channel/instruction fields), `src/services/visionService.ts`, `src/services/quizService.ts`, `src/actions/quizActions.ts`, `src/components/QuizMetadataFields.tsx`, `src/components/QuizEntryForm.tsx`, `src/components/EditQuizDialog.tsx`, `src/components/ActionToolbar.tsx`, `src/components/QuizDetailClient.tsx`.
+- **Scope:** `prisma/schema.prisma` (if adding channel/instruction fields), `src/components/FlyerUploader.tsx`, `src/services/visionService.ts`, `src/services/quizService.ts`, `src/actions/quizActions.ts`, `src/components/QuizMetadataFields.tsx`, `src/components/QuizEntryForm.tsx`, `src/components/EditQuizDialog.tsx`, `src/components/ActionToolbar.tsx`, `src/components/QuizDetailClient.tsx`.
 
 ---
 
@@ -251,18 +254,9 @@ To maximize development impact, enforce uncompromising architectural quality, an
 
 ### E. CI/CD & Dependency Automation Infrastructure
 
-1. **Dependency Automation & Major Upgrade Strategy (Prisma 7 & TypeScript 7):**
-   - **Status:** `[ ] Open`
-   - **Problem / Observed Evidence:** Automated Dependabot PRs for major dependency bumps fail deployment and build checks:
-     - **Prisma 7 (`PR #13`, `PR #7`):** Fails Vercel deployment with `Error code: P1012: The datasource property 'url' is no longer supported in schema files`. Dependabot decoupled `prisma` from `@prisma/client`, causing engine version mismatches and failing on Prisma 7's breaking schema architecture.
-     - **TypeScript 7 (`PR #11`):** Fails `npm install` due to a strict peer dependency conflict with `typescript-eslint@8.x` (`peer typescript@">=4.8.4 <6.1.0"`).
-   - **Root Cause:** `.github/dependabot.yml` currently runs unconstrained weekly updates without grouping related packages together or ignoring major breaking version jumps that require deliberate codebase refactoring.
-   - **Requirement:**
-     1. **Dependabot Configuration Polish:** Update `.github/dependabot.yml` to:
-        - Group `prisma` and `@prisma/client` together so they are never bumped out of sync.
-        - Configure `ignore` rules for major upgrades of ecosystem-sensitive packages (like `prisma` and `typescript`) until they are intentionally scheduled for migration.
-     2. **Planned Prisma 7 Migration (When Scheduled):** When ready to adopt Prisma 7, perform a coordinated migration:
-        - Upgrade both `prisma` and `@prisma/client` together.
-        - Migrate database connection URLs out of `schema.prisma` into `prisma.config.ts`.
-        - Configure driver adapters (e.g. `@prisma/adapter-pg`) in `src/lib/prisma.ts`.
-     3. **TypeScript 7 Ecosystem Alignment:** Defer upgrading to TypeScript 7 until `@typescript-eslint` and Next.js release official peer support.
+1. **Major Upgrade Strategy (Prisma 7 & TypeScript 7):**
+   - **Status:** `[ ] Open (Deferred — Dependabot grouping & semver-major ignores active in .github/dependabot.yml)`
+   - **Background:** Previously, unconstrained Dependabot PRs split `prisma` from `@prisma/client` (`PR #13`, `PR #7`) and attempted breaking major bumps (`TypeScript 7`, `PR #11`). `.github/dependabot.yml` now groups `prisma` + `@prisma/client` together and ignores `version-update:semver-major` for `prisma`, `@prisma/client`, and `typescript`.
+   - **Remaining Planned Work:**
+     1. **Planned Prisma 7 Migration (When Scheduled):** Upgrade both `prisma` and `@prisma/client` together, migrate `DATABASE_URL` and `seed` config from `prisma/schema.prisma` / `package.json` into `prisma.config.ts`, configure `@prisma/adapter-pg` in `src/lib/db.ts` and `prisma/seed.ts`, refactor `@prisma/client` imports to the generated client output, and update `Dockerfile`.
+     2. **TypeScript 7 Ecosystem Alignment:** Defer upgrading to TypeScript 7 until `@typescript-eslint` and Next.js release official peer support.

@@ -5,6 +5,20 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.9.1] - 2026-12-05
+
+### Changed
+
+- **Consolidated Dependency & Workflow Updates (`package.json`, `package-lock.json`, `.github/workflows/security.yml`):** Rolled PRs `#25`–`#33` into a single update bumping `@vercel/blob` (`2.9.0`), `html2canvas-pro` (`2.6.5`), `@tailwindcss/postcss` (`4.3.5`), `@types/react` (`19.3.3`), `eslint-config-prettier` (`10.1.9`), `knip` (`6.49.0`), `lint-staged` (`17.6.3`), `postcss` (`8.5.34`), and `github/codeql-action` (`v3` → `v4`).
+- **Dependabot Grouping & Major-Upgrade Guardrails (`.github/dependabot.yml`):** Grouped `prisma` and `@prisma/client` together, grouped remaining `npm` and `github-actions` updates into single consolidated PRs, and configured `version-update:semver-major` ignores for `prisma`, `@prisma/client`, and `typescript` until scheduled migrations (`#E.1`).
+- **Backlog & PR Housekeeping (`docs/roadmap.md`, `docs/superpowers/feedback/archive-v2.9.1-completed.md`):** Closed superseded/incompatible PRs (`#7`, `#13`, `#15`, `#25`–`#33`), archived the completed Dependabot configuration item, and updated `#15 Flexible Quiz Registration Channels` scope with client-side QR code decoding.
+
+### Security
+
+- **Transitive Dependency Vulnerability Overrides (`package.json#overrides`):** Added `"cross-spawn": "^7.1.1"` (`GHSA-ghv9-86vm-4v8m`, `GHSA-m6qr-m48x-3xhh`, `GHSA-w3gc-668g-rf8f`) and bumped `"minimatch": "^11.0.8"` (`GHSA-cf2h-pxjq-68xw`, `GHSA-c859-jr93-m5j4`, `GHSA-hqmv-qgp3-jx75`), resolving all `audit-ci` failures while keeping `audit-ci.json` `allowlist: []` empty.
+
+---
+
 ## [v2.9.0] - 2026-12-01
 
 ### Added
