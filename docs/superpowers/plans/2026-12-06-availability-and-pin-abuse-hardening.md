@@ -54,12 +54,12 @@
   - Prisma model `RateLimiterFlexible` (`key String @id`, `points Int`, `expire DateTime?`, `@@index([expire])`).
   - `resolveSeedAdminToken(nodeEnv?: string, explicitToken?: string): { token: string; isDefaultDevToken: boolean }` in `prisma/seed.ts`.
 
-- [ ] **Step 1: Install `rate-limiter-flexible` and verify zero CVE advisories**
+- [x] **Step 1: Install `rate-limiter-flexible` and verify zero CVE advisories**
 
 Run: `npm install rate-limiter-flexible@^11.7.1 && npm run audit:check`
 Expected: Installs `rate-limiter-flexible` cleanly and `audit-ci` exits `0` with `allowlist: []`.
 
-- [ ] **Step 2: Write the failing test for `resolveSeedAdminToken` and `RateLimiterFlexible` table availability**
+- [x] **Step 2: Write the failing test for `resolveSeedAdminToken` and `RateLimiterFlexible` table availability**
 
 Create `tests/integration/seedSafety.test.ts`:
 
@@ -103,12 +103,12 @@ describe("Seed & Legacy Invite Safety", () => {
 });
 ```
 
-- [ ] **Step 3: Run test to verify it fails**
+- [x] **Step 3: Run test to verify it fails**
 
 Run: `npx vitest run tests/integration/seedSafety.test.ts`
 Expected: FAIL (`resolveSeedAdminToken` not exported / `rateLimiterFlexible` missing on `prisma`).
 
-- [ ] **Step 4: Add `RateLimiterFlexible` model to `prisma/schema.prisma`, create migration, and configure `tests/setup/globalSetup.ts`**
+- [x] **Step 4: Add `RateLimiterFlexible` model to `prisma/schema.prisma`, create migration, and configure `tests/setup/globalSetup.ts`**
 
 Add to `prisma/schema.prisma`:
 
@@ -138,7 +138,7 @@ Run:
 
 Create `tests/setup/globalSetup.ts` (connecting explicitly to `?schema=test`—overriding `.env` if needed—to clean up stale `RateLimiterFlexible` rows and legacy leftover `Quiz` rows at suite start so repeated local `npm test` runs never hit the 50-quiz cap) and register `globalSetup: ["./tests/setup/globalSetup.ts"]` in `vitest.config.ts`.
 
-- [ ] **Step 5: Update `prisma/seed.ts` to export `resolveSeedAdminToken` and guard CLI `main()` execution**
+- [x] **Step 5: Update `prisma/seed.ts` to export `resolveSeedAdminToken` and guard CLI `main()` execution**
 
 In `prisma/seed.ts`:
 
@@ -146,7 +146,7 @@ In `prisma/seed.ts`:
 - Use `resolveSeedAdminToken()` inside `main()`, logging `/auth/join?token=<token>` once when `!isDefaultDevToken`.
 - Guard `main()` execution with `if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] || "")).href)` so importing `prisma/seed.ts` in Vitest never executes `main()`.
 
-- [ ] **Step 6: Run test to verify it passes**
+- [x] **Step 6: Run test to verify it passes**
 
 Run: `npx vitest run tests/integration/seedSafety.test.ts`
 Expected: PASS
@@ -178,7 +178,7 @@ Expected: PASS
   - `resetRateLimit(policy: RateLimitPolicyName, key: string): Promise<void>` in `src/lib/rateLimit.ts`.
   - `resetRateLimitersForTest(): Promise<void>` and `getRateLimiterRegistryForTest()` in `tests/helpers/rateLimitTestHelpers.ts` (never exported from `src/`).
 
-- [ ] **Step 1: Write failing tests in `tests/unit/clientIp.test.ts`, `tests/unit/imageValidation.test.ts`, and `tests/unit/rateLimit.test.ts`**
+- [x] **Step 1: Write failing tests in `tests/unit/clientIp.test.ts`, `tests/unit/imageValidation.test.ts`, and `tests/unit/rateLimit.test.ts`**
 
 `tests/unit/clientIp.test.ts`:
 
@@ -320,17 +320,17 @@ describe("rateLimit (RateLimiterPrisma + globalThis)", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx vitest run tests/unit/clientIp.test.ts tests/unit/imageValidation.test.ts tests/unit/rateLimit.test.ts`
 Expected: FAIL (modules not found).
 
-- [ ] **Step 3: Implement `src/lib/clientIp.ts` and `src/lib/imageValidation.ts`**
+- [x] **Step 3: Implement `src/lib/clientIp.ts` and `src/lib/imageValidation.ts`**
 
 - `src/lib/clientIp.ts`: inspect `reqHeaders ?? await headers()` inside `try { ... } catch {}`; parse `x-forwarded-for` splitting by `,`, trimming, and taking the first non-empty entry; fall back to `x-real-ip` then `cf-connecting-ip`; strip `^::ffff:` prefix; fall back to `UNIDENTIFIED_IP = "unidentified-ip"`.
 - `src/lib/imageValidation.ts`: strict JPEG (`0xff 0xd8 0xff`), PNG (`0x89 0x50 0x4e 0x47`), WEBP (`RIFF` at 0..4 and `WEBP` at 8..12) magic-byte check.
 
-- [ ] **Step 4: Implement `src/lib/rateLimit.ts` and `tests/helpers/rateLimitTestHelpers.ts`**
+- [x] **Step 4: Implement `src/lib/rateLimit.ts` and `tests/helpers/rateLimitTestHelpers.ts`**
 
 In `src/lib/rateLimit.ts`:
 
@@ -349,7 +349,7 @@ In `src/lib/rateLimit.ts`:
 - Schedule opportunistic `prisma.rateLimiterFlexible.deleteMany({ where: { expire: { lt: new Date(Date.now() - 3600_000) } } })` once per hour via dynamic `import("next/server")` `after()` with safe unblocked promise fallback in Vitest.
 - In `tests/helpers/rateLimitTestHelpers.ts`: export `resetRateLimitersForTest()` (deletes DB rows + clears `__beQuizRateLimiters__`, `__beQuizPinBlocks__`, and `__beQuizRateLimitPrunedAt__`) and `getRateLimiterRegistryForTest()`.
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `npx vitest run tests/unit/clientIp.test.ts tests/unit/imageValidation.test.ts tests/unit/rateLimit.test.ts`
 Expected: PASS
@@ -389,7 +389,7 @@ Expected: PASS
   - `adminResetMemberPinAction(memberId: string): Promise<{ success: boolean; resetUrl?: string; error?: string }>` in `src/actions/authActions.ts` (re-exported in `src/actions/adminActions.ts`).
   - `resetMemberPin(memberId: string, db?: Pick<typeof prisma, "member">): Promise<void>` and `resetMemberPinAndIssueResetInvite(memberId: string, tokenHash: string): Promise<void>` in `src/lib/auth.ts`.
 
-- [ ] **Step 1: Write failing tests in `tests/integration/authHardening.test.ts` and update `tests/ui/memberRoster.test.ts`**
+- [x] **Step 1: Write failing tests in `tests/integration/authHardening.test.ts` and update `tests/ui/memberRoster.test.ts`**
 
 `tests/integration/authHardening.test.ts` mocks `next/headers` (`cookies` returning `{ set: vi.fn(), get: vi.fn() }` and `headers` returning configurable `Headers`) and `next/navigation` (`redirect` throwing a sentinel error to assert target URLs), and tests:
 
@@ -401,12 +401,12 @@ Expected: PASS
 6. `renderToStaticMarkup` verifies: `LoginPinClient` shows `"Wacht op uitnodigingslink"` without PIN input when `hasPin: false` is pre-selected or listed; `SetPinClient` renders PIN + confirmation inputs; all 5 app entry points (`/quizzes`, `/quizzes/[id]`, `/quizzes/new`, `/quizzes/[id]/edit`, `/admin/layout.tsx`) redirect `pinHash === null` sessions to `/auth/set-pin` (with `/admin/layout.tsx` and `/quizzes/[id]/edit` checking `!pinHash` before `role !== "ADMIN"`).
 7. `tests/ui/memberRoster.test.ts` & `tests/ui/adminLayout.test.ts`: verify `ConfirmDialog` `disabled` attribute and `MemberRosterClient` updated reset copy + inline `resetUrl` banner via optional `initialPinResetMember` / `initialResetUrl` props (defaulting to `null`), and update `tests/ui/adminLayout.test.ts` `USER` / `ADMIN` session mock fixtures to include `pinHash: "hashed-pin"` (plus assert `pinHash: null` redirects to `/auth/set-pin`).
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx vitest run tests/integration/authHardening.test.ts tests/ui/memberRoster.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: Implement backend auth hardening (`src/lib/auth.ts`, `src/services/memberService.ts`, `src/actions/authActions.ts`, `src/app/auth/join/route.ts`)**
+- [x] **Step 3: Implement backend auth hardening (`src/lib/auth.ts`, `src/services/memberService.ts`, `src/actions/authActions.ts`, `src/app/auth/join/route.ts`)**
 
 - `src/lib/auth.ts`: update `resetMemberPin(memberId: string, db: Pick<typeof prisma, "member"> = prisma)` and implement `resetMemberPinAndIssueResetInvite(memberId: string, tokenHash: string)` inside `prisma.$transaction` (calling `resetMemberPin(memberId, tx)`, `tx.session.deleteMany({ where: { memberId } })`, and `tx.invite.upsert(...)`).
 - `src/services/memberService.ts`: add `getLoginMembers()` selecting `{ id: true, name: true, pinHash: true }` (no `role`!).
@@ -416,7 +416,7 @@ Expected: FAIL
   - `adminResetMemberPinAction(memberId)`: check `ADMIN`, generate token + hash, call `resetMemberPinAndIssueResetInvite(memberId, tokenHash)`, return `{ success: true, resetUrl: `${appUrl}/auth/join?token=${rawToken}` }`.
 - `src/app/auth/join/route.ts`: `const isDevMasterToken = process.env.NODE_ENV === "development" && token === "admin-marc-login";`; redirect to `/auth/set-pin` when `!invite.member.pinHash`.
 
-- [ ] **Step 4: Implement UI & page guards (`/auth/login`, `/auth/set-pin`, `LoginPinClient`, `SetPinClient`, `ConfirmDialog`, `MemberRosterClient`, `/quizzes*`, `/admin/layout.tsx`)**
+- [x] **Step 4: Implement UI & page guards (`/auth/login`, `/auth/set-pin`, `LoginPinClient`, `SetPinClient`, `ConfirmDialog`, `MemberRosterClient`, `/quizzes*`, `/admin/layout.tsx`)**
 
 - `src/app/auth/login/page.tsx`: call `getLoginMembers()` from `@/services/memberService` (zero extra exports on `page.tsx`), pass to `<LoginPinClient />`.
 - `src/app/auth/set-pin/page.tsx` + `src/components/SetPinClient.tsx`: enforce `getSessionMember()` (no session → `/auth/login`, `pinHash !== null` → `/quizzes`), submit `setupInitialPinAction(pin)` → `router.push("/quizzes")`.
@@ -425,7 +425,7 @@ Expected: FAIL
 - `src/components/MemberRosterClient.tsx`: add `isResettingPin` state reset in `finally`, keep `pinResetMember` open until `adminResetMemberPinAction` resolves while passing `disabled={isResettingPin}` to `ConfirmDialog`, update `ConfirmDialog` copy, display inline emerald `resetUrl` banner with copy button, and if `memberId === currentMemberId` on success or `"Niet geautoriseerd."` after self-reset redirect to `/auth/login` (preserving `/quizzes` redirect for demoted admins).
 - `/quizzes/page.tsx`, `/quizzes/[id]/page.tsx`, `/quizzes/new/page.tsx`, `/quizzes/[id]/edit/page.tsx`, `/admin/layout.tsx`: check `getSessionMember()` and redirect `!currentMember.pinHash` to `/auth/set-pin` **before** checking `role !== "ADMIN"` on `/quizzes/[id]/edit` and `/admin/layout.tsx`.
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `npx vitest run tests/integration/authHardening.test.ts tests/ui/memberRoster.test.ts tests/auth/pinAuth.test.ts`
 Expected: PASS
@@ -447,7 +447,7 @@ Expected: PASS
 
 - Consumes: `getClientIp`, `UNIDENTIFIED_IP` (`src/lib/clientIp.ts`); `consumeRateLimit` (`src/lib/rateLimit.ts`); `detectImageMimeType`, `AllowedImageMimeType` (`src/lib/imageValidation.ts`); `getSessionMember` (`src/lib/auth.ts`).
 
-- [ ] **Step 1: Write failing feedback abuse & validation tests in `tests/integration/antiAbuseQuotas.test.ts` and update `tests/services/feedbackActions.test.ts`**
+- [x] **Step 1: Write failing feedback abuse & validation tests in `tests/integration/antiAbuseQuotas.test.ts` and update `tests/services/feedbackActions.test.ts`**
 
 Test assertions:
 
@@ -458,12 +458,12 @@ Test assertions:
 5. `FeedbackWidget` `renderToStaticMarkup` with `defaultOpen={true}` renders `"Bezoeker (niet aangemeld)"` when `currentMemberName` is omitted, `"Marc"` when provided, and renders `disabled` on close/cancel buttons when `isSubmitting` state/prop is active (or via `initialSubmitting` / pure prop test).
 6. Update `tests/services/feedbackActions.test.ts` `beforeEach` to call `await resetRateLimitersForTest()`.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx vitest run tests/integration/antiAbuseQuotas.test.ts tests/services/feedbackActions.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: Implement tiered rate limits, magic-byte check, and UI context in `src/app/layout.tsx`, `src/actions/feedbackActions.ts`, `src/lib/feedbackStorage.ts`, and `src/components/FeedbackWidget.tsx`**
+- [x] **Step 3: Implement tiered rate limits, magic-byte check, and UI context in `src/app/layout.tsx`, `src/actions/feedbackActions.ts`, `src/lib/feedbackStorage.ts`, and `src/components/FeedbackWidget.tsx`**
 
 - `src/app/layout.tsx`: make `RootLayout` `async`, safely resolve `let sessionMember = null; try { sessionMember = await getSessionMember(); } catch {}` (preserving DB-free `/_not-found` Docker builds), and pass `currentMemberName={sessionMember?.name}` to `<FeedbackWidget />`.
 - `src/actions/feedbackActions.ts`:
@@ -476,7 +476,7 @@ Expected: FAIL
 - `src/lib/feedbackStorage.ts`: narrow `mimeType: AllowedImageMimeType` and assert valid mapping instead of silently defaulting to `".jpg"`.
 - `src/components/FeedbackWidget.tsx`: add optional `defaultOpen?: boolean` (`useState(defaultOpen ?? false)`), render `currentMemberName || "Bezoeker (niet aangemeld)"`, and add `disabled={isSubmitting}` to modal close (`X`) and `"Annuleren"` buttons.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npx vitest run tests/integration/antiAbuseQuotas.test.ts tests/services/feedbackActions.test.ts`
 Expected: PASS
@@ -508,7 +508,7 @@ Expected: PASS
   - `createQuizAction(data: CreateQuizInput, _creatorId?: string)` deriving `creatorId` strictly from `getSessionMember()`.
   - `createQuiz(data: CreateQuizInput, creatorId: string, options?: { maxOpenQuizzes?: number })` (defaulting `maxOpenQuizzes` to `50`).
 
-- [ ] **Step 1: Write failing tests in `tests/integration/antiAbuseQuotas.test.ts` and update `tests/api/upload-flyer.test.ts` + `tests/api/guardrails.test.ts`**
+- [x] **Step 1: Write failing tests in `tests/integration/antiAbuseQuotas.test.ts` and update `tests/api/upload-flyer.test.ts` + `tests/api/guardrails.test.ts`**
 
 Test assertions:
 
@@ -521,19 +521,19 @@ Test assertions:
    - With `ENABLE_AI_VISION="true"` and `saveUploadedFlyer` + `extractQuizDetailsFromImage` mocked, share unified `flyer_member` `15/hr` budget (10 `/extract` + 5 `/upload-flyer` = 15 allowed, 16th on either returns `429`).
 4. Update `tests/api/upload-flyer.test.ts` to mock `getSessionMember()` and call `resetRateLimitersForTest()` in `beforeEach`.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx vitest run tests/integration/antiAbuseQuotas.test.ts tests/api/upload-flyer.test.ts tests/api/guardrails.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: Implement backend quotas and route hardening**
+- [x] **Step 3: Implement backend quotas and route hardening**
 
 - `src/actions/quizActions.ts`, `src/components/QuizEntryForm.tsx`, `src/app/quizzes/new/page.tsx`, and existing form tests: derive `sessionMember = await getSessionMember()` (`"Niet ingelogd."` if null), check `consumeRateLimit("quiz_member", sessionMember.id)`, call `createQuiz(data, sessionMember.id)`, and cleanly remove `currentMemberId` from `QuizEntryFormProps` and its callers so `no-unused-vars` passes.
 - `src/services/quizService.ts`: inside `createQuiz` `$transaction`, check `openCount = await tx.quiz.count({ where: { status: "OPEN", startsAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } })` and throw if `openCount >= (options?.maxOpenQuizzes ?? 50)`.
 - `src/actions/guestActions.ts` + `src/services/rsvpService.ts`: check `consumeRateLimit("guest_member", sessionMember.id)` in `addGuestAction` after `isQuizLockedForUser`; check `guestCount = await tx.rsvp.count({ where: { teamId, memberId: null } })` inside `addGuestRsvp` transaction and throw if `guestCount >= 10`.
 - `src/app/api/quizzes/upload-flyer/route.ts` + `src/app/api/quizzes/extract/route.ts`: check `getSessionMember()` first (`401`), capability check on `/extract` (`501`), `consumeRateLimit("flyer_member", sessionMember.id)` (`429`), and `detectImageMimeType(buffer)` (`400`, ignoring `file.type`).
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npx vitest run tests/integration/antiAbuseQuotas.test.ts tests/api/upload-flyer.test.ts tests/api/guardrails.test.ts`
 Expected: PASS
@@ -553,12 +553,12 @@ Expected: PASS
 - Modify: `CHANGELOG.md`
 - Modify: `docs/roadmap.md`
 
-- [ ] **Step 1: Update `tests/api/openapi-sync.test.ts` to assert `401` and `429` responses inside each of `/api/quizzes/upload-flyer` and `/api/quizzes/extract` sections**
+- [x] **Step 1: Update `tests/api/openapi-sync.test.ts` to assert `401` and `429` responses inside each of `/api/quizzes/upload-flyer` and `/api/quizzes/extract` sections**
 
 Run: `npx vitest run tests/api/openapi-sync.test.ts`
 Expected: FAIL (`401` / `429` missing in `openapi.yaml`).
 
-- [ ] **Step 2: Update `docs/api/openapi.yaml`, `docs/database/schema.md`, `docs/architecture/roles-and-permissions.md`, `docs/adr/0013-rate-limiting-and-pin-abuse-architecture.md`, `DEPLOYMENT.md`, `CHANGELOG.md`, and `docs/roadmap.md`**
+- [x] **Step 2: Update `docs/api/openapi.yaml`, `docs/database/schema.md`, `docs/architecture/roles-and-permissions.md`, `docs/adr/0013-rate-limiting-and-pin-abuse-architecture.md`, `DEPLOYMENT.md`, `CHANGELOG.md`, and `docs/roadmap.md`**
 
 - `docs/api/openapi.yaml`: add `"401"` and `"429"` response definitions to `/api/quizzes/upload-flyer` and `/api/quizzes/extract`, and update `/auth/join`'s `"307"` description to note redirecting to `/auth/set-pin` when `pinHash === null`.
 - `docs/database/schema.md`: document `RateLimiterFlexible` model.
@@ -567,7 +567,7 @@ Expected: FAIL (`401` / `429` missing in `openapi.yaml`).
 - `DEPLOYMENT.md`: add **Edge Rate Limiting (Dokploy Traefik / Cloudflare)** section with the exact `be-quiz-ratelimit` Traefik YAML (`average: 120`, `period: 1m`, `burst: 60`), optional `/auth` & `/api` rule (`average: 30`, `period: 1m`, `burst: 15`), and `sourceCriterion.ipStrategy.depth: 1` note for Cloudflare, plus update initial seed instructions for non-dev random token output.
 - `CHANGELOG.md` & `docs/roadmap.md`: document release entry (`documenting-feature-release` workflow at closeout) and link this plan under `#C.6`.
 
-- [ ] **Step 3: Run OpenAPI sync test and full repository quality gates**
+- [x] **Step 3: Run OpenAPI sync test and full repository quality gates**
 
 Run: `npx vitest run tests/api/openapi-sync.test.ts && npm run check:all`
 Expected: `openapi-sync.test.ts` PASS and `npm run check:all` (`typecheck`, `test`, `lint`, `format:check`, `audit:check`, `scan:secrets`, `knip`, `knip:prod`) exits `0`.
