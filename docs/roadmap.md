@@ -50,18 +50,19 @@ To maximize development impact, enforce uncompromising architectural quality, an
 | **13** | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
 | **14** | **[#13 Responsive Tablet & Rotation Layout](#13-responsive-tablet--smartphone-rotation-layout-optimization-pwa-landscape)** | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
 | **15** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**                                      | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
-| **16** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history                 |
-| **17** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                              |
-| **18** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                          |
-| **19** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `v2.10.0`)   |
-| **20** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
-| **21** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
-| **22** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                      |
-| **23** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                                            | CI / CD            | Coordinated migration path (Dependabot guards active)            |
-| **24** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**                                         | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
-| **25** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp                 |
-| **26** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                        |
-| **27** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**                                     | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
+| **16** | **[#E.8 Sonar-Equivalent Quality, Coverage & Complexity Gates](#e-infrastructure-backups--cicd)**                           | Quality / CI       | Adds test coverage %, cognitive complexity & duplication gates   |
+| **17** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history                 |
+| **18** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                              |
+| **19** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                          |
+| **20** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `v2.10.0`)   |
+| **21** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
+| **22** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
+| **23** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                      |
+| **24** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                                            | CI / CD            | Coordinated migration path (Dependabot guards active)            |
+| **25** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**                                         | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
+| **26** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp                 |
+| **27** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                        |
+| **28** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**                                     | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
 
 ### Tier Breakdown
 
@@ -71,9 +72,9 @@ To maximize development impact, enforce uncompromising architectural quality, an
   - Core Playwright E2E smoke suite (`#E.4`), fixing placeholder PWA icons (`#14`), 1-tap WhatsApp invite sharing (`#4`), and spec-ready fractional stars (`#10`).
 - **Tier 3: Coordination, Conflicts & Game-Night Navigation (Ranks 10–13)**
   - Shared same-date collision & duplicate guards (`#7`, `#6`, `#B.2`) and venue navigation (`#3`).
-- **Tier 4: Responsive UX, Accessibility, Roster Admin & Low-Priority Hygiene (Ranks 14–19)**
-  - Tablet/landscape layouts (`#13`), automated `axe`/viewport checks (`#E.5`), member lifecycle (`#C.2/C.3`), visual polish (`#2`, `#11`), and offline salted PIN storage hygiene (`#C.1`).
-- **Tier 5: Heavy v2 Architecture, Scheduled Tooling & Speculative / Deferred (Ranks 20–27)**
+- **Tier 4: Responsive UX, Accessibility, Quality Metrics, Roster Admin & Hygiene (Ranks 14–20)**
+  - Tablet/landscape layouts (`#13`), automated `axe`/viewport checks (`#E.5`), Sonar-equivalent coverage/complexity/duplication gates (`#E.8`), member lifecycle (`#C.2/C.3`), visual polish (`#2`, `#11`), and offline salted PIN storage hygiene (`#C.1`).
+- **Tier 5: Heavy v2 Architecture, Scheduled Tooling & Speculative / Deferred (Ranks 21–28)**
   - Multi-team schema/UI overhaul (`#B.1`), public previews (`#A.2`), hard delete (`#C.4`), deferred Prisma 7 / TS 7 upgrades (`#E.1`), on-demand AI exploratory testing (`#E.7`, after `#E.4`), speculative/deferred features (`#A.1`, `#D.1`), and exploratory multi-instance Dokploy routing (`#E.6`).
   - _(Note: Visual screenshot regression, live AI Vision CI tests, and load/stress testing were evaluated and explicitly excluded at current scale per [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md).)_
 
@@ -290,3 +291,12 @@ To maximize development impact, enforce uncompromising architectural quality, an
    - **Target Environment (Full Write Access):** Run against a **dedicated isolated test instance with its own database** (disposable seed data), allowing full write/mutation testing (quiz creation, RSVPs, lineup management, admin actions) without risking production data.
    - **Deferred Architectural Decisions (At Spec Time):** Decide whether `#E.7` lives in a standalone repository or an isolated workspace (e.g., `tools/ai-explorer/`) and complete the required ADR evaluation for new runtime dependencies (`openai`, `better-sqlite3`, etc.).
    - **Scope:** TBD (`standalone repo` vs. `tools/ai-explorer/`, isolated test Compose/DB config).
+8. **Sonar-Equivalent Code Quality, Coverage & Complexity Gates (`#E.8`):**
+   - **Status:** `[ ] Open (Needs Spec)` (Aligned with [ADR 0004](adr/0004-code-quality-and-security-tooling.md) & [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md))
+   - **Existing Baseline:** SAST (`CodeQL`), secret scanning (`Gitleaks`, `secretlint`), CVE auditing (`audit-ci`), dead-code analysis (`knip`, `knip:prod`), type checking (`tsc --noEmit`), and Next.js/TS ESLint + Prettier are already active.
+   - **Remaining Gaps vs. SonarQube:** No automated **test coverage %** reporting/thresholds (`vitest.config.ts`), no **cognitive complexity / code-smell rules** (`eslint.config.mjs`), and no **copy-paste duplication %** check.
+   - **Options to Evaluate at Spec Time:**
+     - **Option A (Node-Native "Sonar in CI" — Fits `ADR 0004` / `ADR 0011`):** Add `@vitest/coverage-v8` (`lcov` + thresholds), `eslint-plugin-sonarjs` (SonarSource's cognitive complexity & maintainability rules inside ESLint), `jscpd` (copy-paste duplication threshold), and optionally tighten `eslint.config.mjs` to `tseslint.configs.recommendedTypeChecked`. Zero extra servers or recurring cost.
+     - **Option B (SonarQube Cloud / Self-Hosted Community Build):** Connect `SonarSource/sonarqube-scan-action` in `.github/workflows/ci.yml` ingesting Vitest `lcov.info` for PR decoration and Quality Gates (free on SonarQube Cloud for public repos; self-hosted `sonarqube:community` requires 2–4 GB RAM and should not be co-located on the small Dokploy app VPS).
+   - **ADR Note (At Spec Time):** Evaluate whether new quality gates/tooling require amending `ADR 0004` and/or `ADR 0011`.
+   - **Scope:** `package.json`, `vitest.config.ts`, `eslint.config.mjs`, `.github/workflows/ci.yml`.
