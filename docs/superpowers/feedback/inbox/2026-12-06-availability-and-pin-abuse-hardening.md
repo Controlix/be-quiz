@@ -3,7 +3,7 @@
 - **Date:** 2026-12-06
 - **Source:** Security & threat-model discussion
 - **Reporter:** Marc
-- **Status:** Triaged into [`docs/roadmap.md`](../../roadmap.md) (`#C.6 Availability, PIN Brute-Force & Anti-Abuse Hardening` at Rank 1, with cross-links to `#C.5`, `#C.1`, and `#E.2`)
+- **Status:** Completed in `v2.10.0` (archived in [`archive-v2.10.0-completed.md`](../archive-v2.10.0-completed.md))
 
 ---
 

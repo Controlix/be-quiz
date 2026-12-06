@@ -1,6 +1,6 @@
 # Pub Quiz App (BE-Quiz) — Roadmap & Feature Backlog
 
-**Current App Version:** `v2.9.1` (Dependency Hygiene, Security Audit Overrides & Dependabot Grouping)  
+**Current App Version:** `v2.10.0` (Availability, PIN Brute-Force, Anti-Abuse & Endpoint Authorization Hardening)  
 This document is the **single source of truth for active and planned roadmap items**. For past releases and completed milestone notes, see [CHANGELOG.md](../CHANGELOG.md) and [Feedback Archives](superpowers/feedback/).
 
 ---
@@ -33,49 +33,47 @@ To maximize development impact, enforce uncompromising architectural quality, an
 
 ### Value Ranking Summary
 
-| Rank   | Item                                                                                                                        | Category           | Key Benefit                                                            |
-| :----- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------- | :--------------------------------------------------------------------- |
-| **1**  | **[#C.6 Availability, PIN Brute-Force & Anti-Abuse Hardening](#c-member-management--security)**                             | Security / Abuse   | Implemented on branch (`ADR 0013` Accepted; release closeout pending)  |
-| **2**  | **[#C.5 Server Action & Route Authorization Hardening](#c-member-management--security)**                                    | Security           | Implemented on branch (closed `createQuizAction` & flyer `401` guards) |
-| **3**  | **[#E.2 Automated PostgreSQL & Uploads Backup](#e-infrastructure-backups--cicd)**                                           | Resilience         | Protects self-hosted Dokploy DB & `/uploads` volume off-site           |
-| **4**  | **[#E.3 CI Parity & Docker Compose Smoke Test](#e-infrastructure-backups--cicd)**                                           | CI / Resilience    | Catches broken Docker builds/uploads before Dokploy deploy             |
-| **5**  | **[#15 Flexible Registration Channels](#15-flexible-quiz-registration-channels-website-forms-facebook-qr-codes--other)**    | Core Admin         | Supports website, form, Facebook, QR & other signup methods            |
-| **6**  | **[#5 Date & Time Input Picker](#5-date--time-input-flexibility-calendar-picker--time-selector)**                           | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile                      |
-| **7**  | **[#9 Admin Unread Feedback Indicator](#9-admin-unread-feedback-indicator-badge--alert)**                                   | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed             |
-| **8**  | **[#E.4 Playwright E2E Browser Smoke Suite](#e-infrastructure-backups--cicd)**                                              | Quality / E2E      | Automates 5–8 core browser/cookie flows (~80% less manual QA)          |
-| **9**  | **[#14 Valid PWA App Icons](#14-valid-pwa-app-icons-icon-192png--icon-512png)**                                             | Quick Win / PWA    | Fixes manifest console error with real 192x192 / 512x512 icons         |
-| **10** | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                                 |
-| **11** | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                                 |
-| **12** | **[#7 Quiz Schedule Conflict Indicator](#7-quiz-schedule--date-conflict-indicator)**                                        | Event Coordination | Ambient warning for overlapping events on the calendar                 |
-| **13** | **[#6 Duplicate Quiz Detection](#6-duplicate-quiz-detection-on-entry)**                                                     | Data Hygiene       | Prevents split RSVPs and duplicate events                              |
-| **14** | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                                            | Team Operations    | Visual warning for double-booked players on registered quizzes         |
-| **15** | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night (needs address spec)              |
-| **16** | **[#13 Responsive Tablet & Rotation Layout](#13-responsive-tablet--smartphone-rotation-layout-optimization-pwa-landscape)** | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones              |
-| **17** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**                                      | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright          |
-| **18** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history                       |
-| **19** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                                    |
-| **20** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                                |
-| **21** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `#C.6`)            |
-| **22** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up       |
-| **23** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                        |
-| **24** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                            |
-| **25** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                                            | CI / CD            | Coordinated migration path (Dependabot guards active)                  |
-| **26** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**                                         | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance          |
-| **27** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp                       |
-| **28** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                              |
-| **29** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**                                     | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)           |
+| Rank   | Item                                                                                                                        | Category           | Key Benefit                                                      |
+| :----- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------- | :--------------------------------------------------------------- |
+| **1**  | **[#E.2 Automated PostgreSQL & Uploads Backup](#e-infrastructure-backups--cicd)**                                           | Resilience         | Protects self-hosted Dokploy DB & `/uploads` volume off-site     |
+| **2**  | **[#E.3 CI Parity & Docker Compose Smoke Test](#e-infrastructure-backups--cicd)**                                           | CI / Resilience    | Catches broken Docker builds/uploads before Dokploy deploy       |
+| **3**  | **[#15 Flexible Registration Channels](#15-flexible-quiz-registration-channels-website-forms-facebook-qr-codes--other)**    | Core Admin         | Supports website, form, Facebook, QR & other signup methods      |
+| **4**  | **[#5 Date & Time Input Picker](#5-date--time-input-flexibility-calendar-picker--time-selector)**                           | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile                |
+| **5**  | **[#9 Admin Unread Feedback Indicator](#9-admin-unread-feedback-indicator-badge--alert)**                                   | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed       |
+| **6**  | **[#E.4 Playwright E2E Browser Smoke Suite](#e-infrastructure-backups--cicd)**                                              | Quality / E2E      | Automates 5–8 core browser/cookie flows (~80% less manual QA)    |
+| **7**  | **[#14 Valid PWA App Icons](#14-valid-pwa-app-icons-icon-192png--icon-512png)**                                             | Quick Win / PWA    | Fixes manifest console error with real 192x192 / 512x512 icons   |
+| **8**  | **[#4 WhatsApp Share for Invites](#4-whatsapp-share-for-member-invites)**                                                   | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                           |
+| **9**  | **[#10 Fractional Star Rating](#10-read-only-fractional-star-rating-component)**                                            | Visual Polish      | Clipped SVG decimal stars (Spec ready)                           |
+| **10** | **[#7 Quiz Schedule Conflict Indicator](#7-quiz-schedule--date-conflict-indicator)**                                        | Event Coordination | Ambient warning for overlapping events on the calendar           |
+| **11** | **[#6 Duplicate Quiz Detection](#6-duplicate-quiz-detection-on-entry)**                                                     | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
+| **12** | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                                            | Team Operations    | Visual warning for double-booked players on registered quizzes   |
+| **13** | **[#3 Venue Maps Integration](#3-venue-maps-integration--navigation)**                                                      | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
+| **14** | **[#13 Responsive Tablet & Rotation Layout](#13-responsive-tablet--smartphone-rotation-layout-optimization-pwa-landscape)** | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
+| **15** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**                                      | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
+| **16** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                                               | Admin Management   | Clean roster management without breaking history                 |
+| **17** | **[#2 Dynamic Capacity Icon](#2-dynamic-capacity-icon-for-player-count)**                                                   | Visual Polish      | Dynamic icon alongside player ratio                              |
+| **18** | **[#11 Custom Team Logo & Branding](#11-custom-team-logo-upload--header-branding)**                                         | Visual Polish      | Custom logo upload in settings & header                          |
+| **19** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                                                       | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `v2.10.0`)   |
+| **20** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                                                     | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
+| **21** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                                                 | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
+| **22** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                                                    | Admin Utility      | Permanent removal of test/erroneous entries                      |
+| **23** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                                            | CI / CD            | Coordinated migration path (Dependabot guards active)            |
+| **24** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**                                         | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
+| **25** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                                            | Feature            | Complex; already handled organically in WhatsApp                 |
+| **26** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**                                        | Insights           | Suggests past ratings on entry (Deferred)                        |
+| **27** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**                                     | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
 
 ### Tier Breakdown
 
-- **Tier 1: Security, Availability, Resilience & Core Workflow (Ranks 1–7)**
-  - Stopping PIN brute-forcing, login hijacks, and resource flooding (`#C.6`), closing unauthenticated upload/AI endpoints & BOLA `creatorId` (`#C.5`), protecting Dokploy DB & uploads (`#E.2`), CI/Docker build smoke verification (`#E.3`), flexible registration channels (`#15`), date/time pickers (`#5`), and admin feedback visibility (`#9`).
-- **Tier 2: E2E Browser Safety & Quick Wins (Ranks 8–11)**
+- **Tier 1: Resilience & Core Workflow (Ranks 1–5)**
+  - Protecting Dokploy DB & uploads (`#E.2`), CI/Docker build smoke verification (`#E.3`), flexible registration channels (`#15`), date/time pickers (`#5`), and admin feedback visibility (`#9`).
+- **Tier 2: E2E Browser Safety & Quick Wins (Ranks 6–9)**
   - Core Playwright E2E smoke suite (`#E.4`), fixing placeholder PWA icons (`#14`), 1-tap WhatsApp invite sharing (`#4`), and spec-ready fractional stars (`#10`).
-- **Tier 3: Coordination, Conflicts & Game-Night Navigation (Ranks 12–15)**
+- **Tier 3: Coordination, Conflicts & Game-Night Navigation (Ranks 10–13)**
   - Shared same-date collision & duplicate guards (`#7`, `#6`, `#B.2`) and venue navigation (`#3`).
-- **Tier 4: Responsive UX, Accessibility, Roster Admin & Low-Priority Hygiene (Ranks 16–21)**
+- **Tier 4: Responsive UX, Accessibility, Roster Admin & Low-Priority Hygiene (Ranks 14–19)**
   - Tablet/landscape layouts (`#13`), automated `axe`/viewport checks (`#E.5`), member lifecycle (`#C.2/C.3`), visual polish (`#2`, `#11`), and offline salted PIN storage hygiene (`#C.1`).
-- **Tier 5: Heavy v2 Architecture, Scheduled Tooling & Speculative / Deferred (Ranks 22–29)**
+- **Tier 5: Heavy v2 Architecture, Scheduled Tooling & Speculative / Deferred (Ranks 20–27)**
   - Multi-team schema/UI overhaul (`#B.1`), public previews (`#A.2`), hard delete (`#C.4`), deferred Prisma 7 / TS 7 upgrades (`#E.1`), on-demand AI exploratory testing (`#E.7`, after `#E.4`), speculative/deferred features (`#A.1`, `#D.1`), and exploratory multi-instance Dokploy routing (`#E.6`).
   - _(Note: Visual screenshot regression, live AI Vision CI tests, and load/stress testing were evaluated and explicitly excluded at current scale per [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md).)_
 
@@ -229,16 +227,10 @@ To maximize development impact, enforce uncompromising architectural quality, an
 1. **Secure PIN Storage Upgrade & Seamless Migration (`#C.1`):**
    - Upgrade PIN hashing from unsalted SHA-256 to a secure, brute-force-resistant mechanism (e.g. `bcrypt` or per-user salted hashing) so that 4-digit PINs cannot be precomputed or looked up via rainbow tables if database access is ever compromised.
    - Provide a seamless migration (precomputing existing hashes or migrating on login) so no PINs are invalidated and zero users are disrupted.
-   - _Relation to `#C.6`:_ `#C.1` hardens offline database dumps; online PIN guessing and login hijacks are addressed at higher priority in `#C.6`.
+   - _Relation to `v2.10.0` (`#C.6`):_ `#C.1` hardens offline database dumps; online PIN guessing and login hijacks shipped in `v2.10.0`.
 2. **Member Deactivation / Soft-Delete:** Ability for an admin to deactivate or archive departed members without corrupting historical quiz records.
 3. **Member Contact Details & Editing:** Ability to add email addresses, phone numbers, and edit member names post-creation.
 4. **Hard Delete with Confirmation:** A permanent deletion action for quizzes created entirely by mistake (as opposed to cancelling/archiving).
-5. **Server Action & Route Handler Authorization Hardening (`#C.5`):**
-   - **Status:** `[x] Implemented on feat/c6-availability-pin-hardening (ready for release archive)` (Source: [docs/superpowers/feedback/inbox/2026-11-22-authorization-and-role-guard-audit.md](superpowers/feedback/inbox/2026-11-22-authorization-and-role-guard-audit.md))
-   - **Resolved Scope:** `createQuizAction` derives `createdById` strictly from `getSessionMember()`, and `POST /api/quizzes/upload-flyer` and `POST /api/quizzes/extract` enforce `401` session authentication prior to `501` capability checks (with `docs/api/openapi.yaml` and `tests/api/openapi-sync.test.ts` updated).
-6. **Availability, PIN Brute-Force & Anti-Abuse Hardening (`#C.6`):**
-   - **Status:** `[x] Implemented on feat/c6-availability-pin-hardening (ready for release archive)` (Plan: [docs/superpowers/plans/2026-12-06-availability-and-pin-abuse-hardening.md](superpowers/plans/2026-12-06-availability-and-pin-abuse-hardening.md), Spec: [docs/superpowers/specs/2026-12-06-availability-and-pin-abuse-hardening-design.md](superpowers/specs/2026-12-06-availability-and-pin-abuse-hardening-design.md), ADR: [ADR 0013](adr/0013-rate-limiting-and-pin-abuse-architecture.md), Source: [docs/superpowers/feedback/inbox/2026-12-06-availability-and-pin-abuse-hardening.md](superpowers/feedback/inbox/2026-12-06-availability-and-pin-abuse-hardening.md))
-   - **Implemented Guardrails:** `RateLimiterPrisma` (`RateLimiterFlexible`) + `globalThis` registry + `inMemoryBlockOnConsumed`; `loginWithPinAction` temporary cooldowns (`5` member / `15` IP / `30` unidentified-IP fails per 15m); `role`-free `/auth/login` + invite-bound `/auth/set-pin` + session revocation on PIN reset + dev-only `"admin-marc-login"` + random non-dev seed tokens; tiered feedback throttling & magic-byte validation (`3/hr` IP `<= 2 MB` vs. `15/hr` member `<= 5 MB`); post-auth quotas (`10/hr` & `50` active `OPEN` quizzes, `15/hr` & `10` guests/team, shared `15/hr` `flyer_member`); and Dokploy Traefik / Cloudflare edge rate-limiting guidance in `DEPLOYMENT.md`.
 
 ### D. Post-Quiz Evaluation & Historical Insights
 
@@ -259,7 +251,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
      2. **TypeScript 7 Ecosystem Alignment:** Defer upgrading to TypeScript 7 until `@typescript-eslint` and Next.js release official peer support.
 2. **Automated PostgreSQL & Uploads Backup (+ Restore Verification):**
    - **Status:** `[ ] Open (Needs Spec)`
-   - **Problem / Risk:** Following the move to Dokploy (`ADR 0010`), both the PostgreSQL database (`postgres_data`) and local uploaded assets (`uploads_data` at `/app/public/uploads`) reside on a single VPS with only manual `pg_dump` instructions in `DEPLOYMENT.md`. A VPS disk failure or accidental/malicious destructive change would risk permanent data/asset loss (complements the preventive anti-abuse guardrails in `#C.6` and `#C.5`).
+   - **Problem / Risk:** Following the move to Dokploy (`ADR 0010`), both the PostgreSQL database (`postgres_data`) and local uploaded assets (`uploads_data` at `/app/public/uploads`) reside on a single VPS with only manual `pg_dump` instructions in `DEPLOYMENT.md`. A VPS disk failure or accidental/malicious destructive change would risk permanent data/asset loss (complements the preventive anti-abuse guardrails shipped in `v2.10.0`).
    - **Requirement:**
      - Establish automated, scheduled off-box backups covering **both** PostgreSQL (`pg_dump --format=custom`) and `/app/public/uploads` (flyers and feedback screenshots) with retention cleanup.
      - Evaluate Dokploy-native scheduled backups (e.g., to S3-compatible/R2/Backblaze or remote storage) vs. a lightweight Compose backup script/service, and document a tested restore drill in `DEPLOYMENT.md` / `docs/deployment/`.
