@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { getCapabilities, CapabilitiesProvider } from "@/features/capabilities";
+import { getSessionMember } from "@/lib/auth";
 import { getConfiguredTeamName } from "@/services/quizService";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,12 +34,18 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const capabilities = getCapabilities();
+  let sessionMember = null;
+  try {
+    sessionMember = await getSessionMember();
+  } catch {
+    // Allow static prerender (/_not-found) during DB-free builds
+  }
 
   return (
     <html lang="nl">
@@ -46,7 +53,7 @@ export default function RootLayout({
         <main className="relative flex min-h-screen w-full max-w-md flex-col border-x border-slate-200 bg-white shadow-sm">
           <CapabilitiesProvider capabilities={capabilities}>
             {children}
-            <FeedbackWidget />
+            <FeedbackWidget currentMemberName={sessionMember?.name} />
           </CapabilitiesProvider>
         </main>
       </body>

@@ -3,20 +3,24 @@ import path from "path";
 import crypto from "crypto";
 import { put, del } from "@vercel/blob";
 import { domainEvents } from "@/lib/events";
+import type { AllowedImageMimeType } from "@/lib/imageValidation";
 
 const FEEDBACK_UPLOADS_DIR = path.join(process.cwd(), "public", "uploads", "feedback");
 
 export async function saveUploadedFeedbackImage(
   fileBuffer: Buffer,
-  mimeType: string
+  mimeType: AllowedImageMimeType
 ): Promise<string> {
-  const allowedMimes: Record<string, string> = {
+  const allowedMimes: Record<AllowedImageMimeType, string> = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
     "image/webp": ".webp",
   };
 
-  const extension = allowedMimes[mimeType] || ".jpg";
+  const extension = allowedMimes[mimeType];
+  if (!extension) {
+    throw new Error(`Ongeldig afbeeldingsformaat: ${String(mimeType)}`);
+  }
   const filename = `${crypto.randomUUID()}${extension}`;
 
   let feedbackUrl: string;

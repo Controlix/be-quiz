@@ -2,9 +2,23 @@
 
 import { prisma } from "@/lib/db";
 import { getSessionMember } from "@/lib/auth";
+import { getClientIp, UNIDENTIFIED_IP } from "@/lib/clientIp";
+import { consumeRateLimit } from "@/lib/rateLimit";
+import { detectImageMimeType } from "@/lib/imageValidation";
 import { saveUploadedFeedbackImage, deleteFeedbackImage } from "@/lib/feedbackStorage";
 import { FeedbackCategory } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+
+const MAX_MESSAGE_LENGTH = 2000;
+const MAX_METADATA_LENGTH = 500;
+const ANONYMOUS_MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
+const AUTHENTICATED_MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024;
+
+function formatFeedbackCooldownError(retryAfterSeconds: number): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  const unit = minutes === 1 ? "minuut" : "minuten";
+  return `Te veel feedbackmeldingen verstuurd. Probeer het over ${minutes} ${unit} opnieuw.`;
+}
 
 export async function submitFeedbackAction(formData: FormData) {
   try {
@@ -15,6 +29,13 @@ export async function submitFeedbackAction(formData: FormData) {
       return { success: false, error: "Bericht is te kort (minimaal 3 tekens)." };
     }
 
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      return {
+        success: false,
+        error: `Bericht is te lang (maximaal ${MAX_MESSAGE_LENGTH} tekens).`,
+      };
+    }
+
     const rawCategory = (formData.get("category") as string) || "BUG";
     let category: FeedbackCategory = FeedbackCategory.BUG;
     if (rawCategory === "IDEA") {
@@ -23,26 +44,49 @@ export async function submitFeedbackAction(formData: FormData) {
       category = FeedbackCategory.QUESTION;
     }
 
-    const pageUrl = (formData.get("pageUrl") as string) || "/";
-    const userAgent = (formData.get("userAgent") as string) || null;
+    const pageUrl = ((formData.get("pageUrl") as string) || "/").slice(0, MAX_METADATA_LENGTH);
+    const rawUserAgent = (formData.get("userAgent") as string) || null;
+    const userAgent = rawUserAgent ? rawUserAgent.slice(0, MAX_METADATA_LENGTH) : null;
 
-    let memberId: string | null = null;
-    try {
-      const currentMember = await getSessionMember();
-      if (currentMember) {
-        memberId = currentMember.id;
-      }
-    } catch {}
+    const sessionMember = await getSessionMember().catch(() => null);
+    const memberId = sessionMember?.id ?? null;
+
+    const maxBytes = sessionMember
+      ? AUTHENTICATED_MAX_SCREENSHOT_BYTES
+      : ANONYMOUS_MAX_SCREENSHOT_BYTES;
+    const maxMbLabel = sessionMember ? "5MB" : "2MB";
+
+    const file = formData.get("screenshot") as File | null;
+    if (file && file.size > maxBytes) {
+      return { success: false, error: `Afbeelding is te groot (maximaal ${maxMbLabel}).` };
+    }
+
+    const limitResult = sessionMember
+      ? await consumeRateLimit("feedback_member", sessionMember.id)
+      : await (async () => {
+          const clientIp = await getClientIp();
+          const policy = clientIp === UNIDENTIFIED_IP ? "feedback_ip_unidentified" : "feedback_ip";
+          return consumeRateLimit(policy, clientIp);
+        })();
+
+    if (!limitResult.allowed) {
+      return {
+        success: false,
+        error: formatFeedbackCooldownError(limitResult.retryAfterSeconds),
+      };
+    }
 
     let screenshotUrl: string | null = null;
-    const file = formData.get("screenshot") as File | null;
     if (file && file.size > 0) {
-      if (file.size > 5 * 1024 * 1024) {
-        return { success: false, error: "Afbeelding is te groot (maximaal 5MB)." };
-      }
       const buffer = Buffer.from(await file.arrayBuffer());
-      const mimeType = file.type || "image/jpeg";
-      screenshotUrl = await saveUploadedFeedbackImage(buffer, mimeType);
+      const detectedMime = detectImageMimeType(buffer);
+      if (!detectedMime) {
+        return {
+          success: false,
+          error: "Ongeldig afbeeldingsformaat (alleen JPEG, PNG of WebP toegestaan).",
+        };
+      }
+      screenshotUrl = await saveUploadedFeedbackImage(buffer, detectedMime);
     }
 
     const feedback = await prisma.feedback.create({

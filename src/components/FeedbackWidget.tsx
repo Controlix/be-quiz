@@ -19,17 +19,23 @@ import { submitFeedbackAction } from "@/actions/feedbackActions";
 
 interface FeedbackWidgetProps {
   currentMemberName?: string;
+  defaultOpen?: boolean;
+  initialSubmitting?: boolean;
 }
 
-export function FeedbackWidget({ currentMemberName }: FeedbackWidgetProps) {
+export function FeedbackWidget({
+  currentMemberName,
+  defaultOpen = false,
+  initialSubmitting = false,
+}: FeedbackWidgetProps) {
   const pathname = usePathname();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [category, setCategory] = useState<"BUG" | "IDEA" | "QUESTION">("BUG");
   const [message, setMessage] = useState("");
   const [screenshotBlob, setScreenshotBlob] = useState<Blob | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(initialSubmitting);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -87,6 +93,17 @@ export function FeedbackWidget({ currentMemberName }: FeedbackWidgetProps) {
     setScreenshotPreview(null);
   };
 
+  const handleClose = () => {
+    if (isSubmitting) {
+      return;
+    }
+    setIsOpen(false);
+    setSubmitSuccess(false);
+    setError(null);
+    setMessage("");
+    handleRemoveScreenshot();
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -103,6 +120,10 @@ export function FeedbackWidget({ currentMemberName }: FeedbackWidgetProps) {
     e.preventDefault();
     if (message.trim().length < 3) {
       setError("Beschrijf in minimaal 3 tekens wat er misgaat of beter kan.");
+      return;
+    }
+    if (message.trim().length > 2000) {
+      setError("Bericht is te lang (maximaal 2000 tekens).");
       return;
     }
 
@@ -134,6 +155,7 @@ export function FeedbackWidget({ currentMemberName }: FeedbackWidgetProps) {
       setTimeout(() => {
         setIsOpen(false);
         setSubmitSuccess(false);
+        setError(null);
         setMessage("");
         handleRemoveScreenshot();
       }, 2000);
@@ -171,8 +193,10 @@ export function FeedbackWidget({ currentMemberName }: FeedbackWidgetProps) {
               </div>
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-600"
+                onClick={handleClose}
+                disabled={isSubmitting}
+                aria-label="Sluiten"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-600 disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -250,6 +274,7 @@ export function FeedbackWidget({ currentMemberName }: FeedbackWidgetProps) {
                   </label>
                   <textarea
                     rows={3}
+                    maxLength={2000}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Beschrijf wat je ziet of wat er gebeurt..."
@@ -315,7 +340,7 @@ export function FeedbackWidget({ currentMemberName }: FeedbackWidgetProps) {
 
                 {/* Context Diagnostics Pill */}
                 <div className="flex flex-wrap items-center justify-between gap-1 rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 text-[11px] text-slate-500">
-                  <span>👤 {currentMemberName || "Aangemeld lid"}</span>
+                  <span>👤 {currentMemberName || "Bezoeker (niet aangemeld)"}</span>
                   <span className="max-w-[150px] truncate font-mono text-[10px] text-slate-400">
                     {pathname || "/"}
                   </span>
@@ -325,8 +350,9 @@ export function FeedbackWidget({ currentMemberName }: FeedbackWidgetProps) {
                 <div className="flex gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => setIsOpen(false)}
-                    className="flex-1 rounded-xl bg-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200"
+                    onClick={handleClose}
+                    disabled={isSubmitting}
+                    className="flex-1 rounded-xl bg-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 disabled:opacity-50"
                   >
                     Annuleren
                   </button>

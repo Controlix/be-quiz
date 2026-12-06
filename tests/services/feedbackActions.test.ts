@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { prisma } from "@/lib/db";
+import { resetRateLimitersForTest } from "../helpers/rateLimitTestHelpers";
 
 // Mock getSessionMember
 let mockSessionMember: any = null;
@@ -19,6 +20,7 @@ describe("Feedback Actions", () => {
 
   beforeEach(async () => {
     mockSessionMember = null;
+    await resetRateLimitersForTest();
     if (createdId) {
       await prisma.feedback.deleteMany({ where: { id: createdId } });
       createdId = null;
