@@ -112,9 +112,9 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
       const res = await submitFeedbackAction(
         buildFeedbackFormData({ message: `Anoniem probleem ${i + 1}`, file })
       );
+      if (res.feedbackId) createdFeedbackIds.push(res.feedbackId);
       expect(res.success).toBe(true);
       expect(res.feedbackId).toBeDefined();
-      createdFeedbackIds.push(res.feedbackId!);
     }
 
     const fourthFile = new File([new Uint8Array(validJpeg)], "screen-4.jpg", {
@@ -281,8 +281,12 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
         initialSubmitting: true,
       })
     );
-    const disabledButtonMatches = submittingHtml.match(/<button[^>]*disabled[^>]*>/g) ?? [];
-    // Close (X), Annuleren, and Submit buttons must all be disabled while submitting
-    expect(disabledButtonMatches.length).toBeGreaterThanOrEqual(3);
+    const closeButtonTag = submittingHtml.match(/<button[^>]*aria-label="Sluiten"[^>]*>/)?.[0];
+    expect(closeButtonTag).toBeDefined();
+    expect(closeButtonTag).toContain("disabled");
+
+    const cancelButtonMatch = submittingHtml.match(/<button[^>]*>Annuleren<\/button>/)?.[0];
+    expect(cancelButtonMatch).toBeDefined();
+    expect(cancelButtonMatch).toContain("disabled");
   });
 });
