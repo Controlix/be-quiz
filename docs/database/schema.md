@@ -131,6 +131,12 @@ erDiagram
         datetime createdAt
         datetime updatedAt
     }
+
+    RateLimiterFlexible {
+        string key PK
+        int points
+        datetime expire "nullable"
+    }
 ```
 
 ---
@@ -344,3 +350,16 @@ Stores post-quiz evaluations (1 to 5 stars) submitted by confirmed active team p
 - **Relations:**
   - `quiz`: `Quiz` (Cascade delete).
   - `member`: `Member` (Cascade delete).
+
+---
+
+### 3.10 `RateLimiterFlexible` (Security & Anti-Abuse Model)
+
+Stores persisted rate-limit counters and temporary lockout windows managed by `rate-limiter-flexible` (`RateLimiterPrisma` in `src/lib/rateLimit.ts`) so cooldowns and quotas survive container restarts and serverless invocations without Redis.
+
+- **Attributes:**
+  - `key` (`String`, PK): Policy-prefixed rate-limit bucket key (e.g. `pin_member:<id>`, `pin_ip:<ip>`, `feedback_ip:<ip>`, `flyer_member:<id>`).
+  - `points` (`Int`): Consumed points in the active window.
+  - `expire` (`DateTime?`): Window or block expiration timestamp.
+- **Indexes:**
+  - `@@index([expire])` (supports fast `after()`-scheduled opportunistic cleanup of expired entries).

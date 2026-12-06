@@ -1,7 +1,7 @@
 # ADR 0013: Rate-Limiting & PIN Abuse Protection Architecture
 
 **Date:** 2026-12-06  
-**Status:** Proposed  
+**Status:** Accepted  
 **Deciders:** Marc, Core Engineering Team
 
 ---
@@ -64,7 +64,7 @@ We chose **Option 4 (`rate-limiter-flexible` `RateLimiterPrisma` + Domain Quotas
 
 ## Validation & Confirmation
 
-- To be validated upon `#C.6` implementation via:
-  - Vitest (`environment: "node"`) unit and PostgreSQL integration suites covering `RateLimiterPrisma` limits, `clientIp.ts`, `imageValidation.ts`, PIN brute-force cooldowns, invite-bound `/auth/set-pin` redirects, PIN reset session revocation, tiered feedback limits, and unified flyer/quiz/guest quotas.
-  - `npm run check:all` (including `audit-ci` empty-allowlist check on `rate-limiter-flexible`, `knip`, and `knip:prod`).
+- Validated during `#C.6` (and `#C.5`) implementation via:
+  - Vitest (`environment: "node"`) unit and `?schema=test` PostgreSQL integration suites (`tests/unit/rateLimit.test.ts`, `tests/unit/clientIp.test.ts`, `tests/unit/imageValidation.test.ts`, `tests/integration/seedSafety.test.ts`, `tests/integration/authHardening.test.ts`, `tests/integration/antiAbuseQuotas.test.ts`, `tests/api/upload-flyer.test.ts`, `tests/api/guardrails.test.ts`, and `tests/api/openapi-sync.test.ts`).
+  - `npm run check:all` (`typecheck`, `test`, `lint`, `format:check`, `audit:check` with empty `allowlist: []`, `scan:secrets`, `knip`, `knip:prod`) and `VERCEL_ENV=preview npm run build`.
   - Full design specification tracked in [`docs/superpowers/specs/2026-12-06-availability-and-pin-abuse-hardening-design.md`](../superpowers/specs/2026-12-06-availability-and-pin-abuse-hardening-design.md).

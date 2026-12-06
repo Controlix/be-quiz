@@ -30,7 +30,8 @@ paths:
       description: >
         Uploads and persists a flyer image using the active storage adapter
         (Vercel Blob in serverless or local filesystem in development).
-        Core capability requiring zero AI keys.
+        Requires an authenticated session, validates image magic bytes (JPEG, PNG, WEBP, max 4MB),
+        and counts toward the shared per-member `flyer_member` rate limit (15 calls/hour).
       requestBody:
         required: true
         content:
@@ -59,7 +60,24 @@ paths:
                     description: Public or served URL of the stored flyer image
                     example: "/uploads/flyers/1730371200000-flyer.webp"
         "400":
-          description: Missing or invalid file (format not supported or size > 4MB)
+          description: Missing or invalid file (magic-byte format not supported or size > 4MB)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized (active session cookie required)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too Many Requests (shared per-member flyer upload/extraction limit of 15/hour exceeded)
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until the rate-limit window resets
           content:
             application/json:
               schema:
@@ -78,7 +96,8 @@ paths:
       summary: Redeem invite onboarding link
       description: >
         Validates a single-use onboarding invite token, creates a persistent session,
-        sets the secure HTTP-only session cookie, and redirects the user to the quiz dashboard.
+        sets the secure HTTP-only session cookie, and redirects the user to `/auth/set-pin`
+        when `pinHash === null` or to `/quizzes` when a PIN is already configured.
       parameters:
         - name: token
           in: query
@@ -88,7 +107,9 @@ paths:
             type: string
       responses:
         "307":
-          description: Invite successfully redeemed; redirects to /quizzes with session cookie set.
+          description: >
+            Invite successfully redeemed with session cookie set; redirects to `/auth/set-pin`
+            when `pinHash === null`, otherwise to `/quizzes` (or `/auth/login?error=...` on invalid/missing token).
           headers:
             Set-Cookie:
               schema:
@@ -97,7 +118,7 @@ paths:
             Location:
               schema:
                 type: string
-                example: /quizzes
+                example: /auth/set-pin
         "400":
           description: Invalid or expired invite token
         "404":
@@ -171,7 +192,9 @@ paths:
         - Integrations - Vision
       summary: Extract quiz details from flyer image using AI Vision
       description: >
-        Uploads flyer image to storage (local filesystem or Vercel Blob) and uses multi-modal AI
+        Requires an authenticated session (`401` checked prior to `501`), validates image magic bytes
+        (JPEG, PNG, WEBP, max 4MB), consumes the shared per-member `flyer_member` rate limit (15 calls/hour),
+        uploads the flyer image to storage (local filesystem or Vercel Blob), and uses multi-modal AI
         (Google Gemini / OpenAI Vision) to parse title, date, time, venue, team size, fee, and organizer info.
         Only active when `vision` capability is enabled (`ENABLE_AI_VISION === "true"` or AI key configured).
       requestBody:
@@ -195,7 +218,24 @@ paths:
               schema:
                 $ref: "#/components/schemas/VisionExtractionResponse"
         "400":
-          description: Invalid file format, missing file, or file too large (>4MB)
+          description: Invalid file format (magic-byte check failed), missing file, or file too large (>4MB)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized (active session cookie required; enforced before capability checks)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too Many Requests (shared per-member flyer upload/extraction limit of 15/hour exceeded)
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until the rate-limit window resets
           content:
             application/json:
               schema:

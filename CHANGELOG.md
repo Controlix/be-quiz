@@ -5,6 +5,29 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Rate-Limiting Engine & Schema (`src/lib/rateLimit.ts`, `src/lib/clientIp.ts`, `prisma/schema.prisma`, `prisma/migrations/20261206103604_add_rate_limiter_flexible/`):** Added `RateLimiterFlexible` table and `rate-limiter-flexible` (`RateLimiterPrisma` with `globalThis` registry, `inMemoryBlockOnConsumed` hot-blocking, and `after()`-scheduled opportunistic cleanup) alongside proxy header extraction (`clientIp.ts`).
+- **Invite-Bound PIN Setup Page (`/auth/set-pin`, `src/app/auth/set-pin/page.tsx`, `src/components/SetPinClient.tsx`):** Added dedicated onboarding page reached after claiming an invite or reset link when `pinHash === null`, enforced across authenticated RSC entry points (`quizzes`, `admin`).
+- **Magic-Byte Image Validator (`src/lib/imageValidation.ts`):** Added strict JPEG, PNG, and WEBP magic-byte signature validation ignoring spoofed client `Content-Type` headers across flyer uploads, AI extraction, and feedback screenshots.
+- **Architecture Decision Record (`docs/adr/0013-rate-limiting-and-pin-abuse-architecture.md`):** Documented and accepted the three-layer defense-in-depth rate-limiting and PIN abuse protection architecture.
+
+### Changed
+
+- **Feedback Protection & Visitor Context (`src/actions/feedbackActions.ts`, `src/components/FeedbackWidget.tsx`, `src/app/layout.tsx`):** Applied tiered feedback limits (Anonymous: `3/hr` per IP / `10/hr` unidentified, `2 MB` screenshot cap; Authenticated: `15/hr` per member, `5 MB` cap), enforced `2000`-char message and `500`-char metadata bounds, and displayed `"Bezoeker (niet aangemeld)"` for unauthenticated visitors.
+- **Admin PIN Reset UX (`src/components/MemberRosterClient.tsx`):** Replaced plain `AlertDialog` copy with explicit session-revocation confirmation, `isResettingPin` in-flight guard, and a 1-tap copyable emerald reset-link banner.
+- **Deployment & API Documentation (`DEPLOYMENT.md`, `docs/api/openapi.yaml`, `docs/database/schema.md`, `docs/architecture/roles-and-permissions.md`):** Documented Dokploy Traefik / Cloudflare edge rate-limiting YAML, random non-dev seed onboarding tokens, `RateLimiterFlexible`, and OpenAPI `401`/`429`/`/auth/set-pin` contracts.
+
+### Security
+
+- **PIN Brute-Force Cooldowns & `/auth/login` Hardening (`src/actions/authActions.ts`, `src/services/memberService.ts`, `src/components/LoginPinClient.tsx`):** Enforced temporary 15-minute cooldowns on `loginWithPinAction` (`5` member fails / `15` IP fails / `30` unidentified-IP fails in 15 min), stripped member `role` from public `/auth/login` props (`getLoginMembers()`), and replaced unauthenticated `"Nieuw (kies PIN)"` claiming with `"Wacht op uitnodigingslink"`.
+- **Invite-Bound PIN Onboarding, Session Revocation & Seed Hardening (`src/actions/authActions.ts`, `src/lib/auth.ts`, `src/app/auth/join/route.ts`, `prisma/seed.ts`):** Bound `setupInitialPinAction` strictly to `getSessionMember()`, revoked all active `Session` rows upon `adminResetMemberPinAction`, gated `"admin-marc-login"` strictly to `NODE_ENV === "development"`, purged any legacy `"admin-marc-login"` invite hash in SQL migration, and generated random one-time admin seed tokens outside development.
+- **Post-Auth Quotas & `#C.5` Route/Action Authorization (`src/actions/quizActions.ts`, `src/services/quizService.ts`, `src/actions/guestActions.ts`, `src/services/rsvpService.ts`, `src/app/api/quizzes/upload-flyer/route.ts`, `src/app/api/quizzes/extract/route.ts`):** Derived `createdById` strictly from `getSessionMember()` in `createQuizAction` (`10/hr`, max `50` active `OPEN` quizzes), enforced `15/hr` and `10` guests/team in `addGuestAction`, enforced `401` session checks before `501` capability checks on flyer routes, and applied a shared `15/hr` `flyer_member` quota (`429`).
+
+---
+
 ## [v2.9.1] - 2026-12-05
 
 ### Changed

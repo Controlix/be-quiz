@@ -5,9 +5,29 @@ import * as path from "path";
 describe("OpenAPI Synchronization", () => {
   const openApiContent = fs.readFileSync(path.join(process.cwd(), "docs/api/openapi.yaml"), "utf8");
 
-  it("documents /auth/join and /auth/logout", () => {
+  function getPathBlock(pathKey: string, nextPathKey: string): string {
+    const start = openApiContent.indexOf(pathKey);
+    const end = openApiContent.indexOf(nextPathKey, start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    return openApiContent.slice(start, end);
+  }
+
+  it("documents /auth/join and /auth/logout, including /auth/set-pin redirect", () => {
     expect(openApiContent).toContain("/auth/join:");
     expect(openApiContent).toContain("/auth/logout:");
+    const joinBlock = getPathBlock("/auth/join:", "/auth/logout:");
+    expect(joinBlock).toContain('"307":');
+    expect(joinBlock).toContain("/auth/set-pin");
+  });
+
+  it("documents /api/quizzes/upload-flyer with 200, 400, 401, 429, and 500 responses", () => {
+    const uploadBlock = getPathBlock("/api/quizzes/upload-flyer:", "/auth/join:");
+    expect(uploadBlock).toContain('"200":');
+    expect(uploadBlock).toContain('"400":');
+    expect(uploadBlock).toContain('"401":');
+    expect(uploadBlock).toContain('"429":');
+    expect(uploadBlock).toContain('"500":');
   });
 
   it("documents /api/quizzes/{id}/calendar.ics with 200, 404, and 501 responses", () => {
@@ -15,9 +35,14 @@ describe("OpenAPI Synchronization", () => {
     expect(openApiContent).toContain('"501":');
   });
 
-  it("documents /api/quizzes/extract with 200, 400, 500, and 501 responses", () => {
-    expect(openApiContent).toContain("/api/quizzes/extract:");
-    expect(openApiContent).toContain('"501":');
+  it("documents /api/quizzes/extract with 200, 400, 401, 429, 500, and 501 responses", () => {
+    const extractBlock = getPathBlock("/api/quizzes/extract:", "/uploads/{path}:");
+    expect(extractBlock).toContain('"200":');
+    expect(extractBlock).toContain('"400":');
+    expect(extractBlock).toContain('"401":');
+    expect(extractBlock).toContain('"429":');
+    expect(extractBlock).toContain('"500":');
+    expect(extractBlock).toContain('"501":');
   });
 
   it("ensures every route handler in src/app/api and src/app/auth is present in openapi.yaml", () => {

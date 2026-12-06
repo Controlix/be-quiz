@@ -67,6 +67,8 @@ APP_URL="https://quiz.example.com"
    DATABASE_URL="postgresql://quiz:PASSWORD@<postgres-host>:5432/be_quiz?schema=public" npx tsx prisma/seed.ts
    ```
 
+   Outside `NODE_ENV=development`, `prisma/seed.ts` generates a random one-time onboarding URL (`/auth/join?token=...`) and logs it once to stdout (or uses `SEED_ADMIN_INVITE_TOKEN` if explicitly provided). The convenience `"admin-marc-login"` token is strictly restricted to `NODE_ENV=development`. Open the printed `/auth/join?token=...` link to claim Marc's initial session and set your 4-digit PIN on `/auth/set-pin`.
+
 ---
 
 ## Option B: Deploy Standalone Containers or Dokploy Native UI Services
@@ -94,6 +96,33 @@ If you manage PostgreSQL as a separate Dokploy Database service (or run Docker d
      -v be_quiz_uploads:/app/public/uploads \
      be-quiz:latest
    ```
+
+---
+
+## Edge Rate Limiting (Dokploy Traefik / Cloudflare)
+
+In addition to application-level PostgreSQL/in-memory rate limiting (`ADR 0013`), add edge IP rate limiting in Dokploy's **Advanced → Traefik** panel so high-volume HTTP floods are dropped before reaching Node.js. (`docker-compose.prod.yml` intentionally omits Traefik router labels so it never conflicts with Dokploy's **Compose → Domains** routing.)
+
+1. Open your Dokploy Compose service → **Advanced → Traefik** (dynamic file config) and attach the `be-quiz-ratelimit` middleware to your Dokploy-generated `websecure` router:
+
+   ```yaml
+   http:
+     middlewares:
+       be-quiz-ratelimit:
+         rateLimit:
+           average: 120
+           period: 1m
+           burst: 60
+     routers:
+       <dokploy-generated-websecure-router>:
+         middlewares:
+           - be-quiz-ratelimit
+   ```
+
+   > **Note:** `average: 120` / `burst: 60` ensures parallel `/_next/static/*` assets and normal browsing never hit `429`.
+
+2. **Optional stricter `/auth` & `/api` rule:** If you want tighter edge throttling on login, invite redemption, and upload endpoints, configure a separate path-matched router/middleware with `average: 30`, `period: 1m`, and `burst: 15`.
+3. **Using Cloudflare in front of Dokploy:** If traffic is proxied through Cloudflare, add `sourceCriterion.ipStrategy.depth: 1` inside the `rateLimit` block so Traefik reads the client IP from `X-Forwarded-For` instead of rate-limiting Cloudflare's edge node IP (and optionally enable a Cloudflare WAF rate-limiting rule).
 
 ---
 
