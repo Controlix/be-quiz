@@ -56,7 +56,11 @@ export async function submitFeedbackAction(formData: FormData) {
       : ANONYMOUS_MAX_SCREENSHOT_BYTES;
     const maxMbLabel = sessionMember ? "5MB" : "2MB";
 
-    const file = formData.get("screenshot") as File | null;
+    const rawScreenshot = formData.get("screenshot");
+    if (rawScreenshot !== null && !(rawScreenshot instanceof File)) {
+      return { success: false, error: "Ongeldig bestand ontvangen." };
+    }
+    const file = rawScreenshot;
     if (file && file.size > maxBytes) {
       return { success: false, error: `Afbeelding is te groot (maximaal ${maxMbLabel}).` };
     }

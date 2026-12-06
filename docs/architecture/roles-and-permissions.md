@@ -69,15 +69,15 @@ An administrator's personal interactions with a quiz (submitting their personal 
 |                          | Adjust maximum team size (1–10)  |    ❌     |        ❌        |         ✅         | Server Action           | `adminUpdateTeamCapacityAction` (`role === "ADMIN"`)                                                                   |
 |                          | Cancel quiz (move to archive)    |    ❌     |        ❌        |         ✅         | Server Action           | `adminCancelQuizAction` (`role === "ADMIN"`)                                                                           |
 | **Post-Quiz Evaluation** | Submit / update star rating      |    ❌     | ✅ _(eligible)_  |  ✅ _(eligible)_   | Server Action           | `rateQuizAction` (Must be concluded & starting lineup)                                                                 |
-| **Member Management**    | Access `/admin/members`          |    ❌     |        ❌        |         ✅         | RSC Layout Guard        | `src/app/admin/layout.tsx` (`requireAdminSession`)                                                                     |
+| **Member Management**    | Access `/admin/members`          |    ❌     |        ❌        |         ✅         | RSC Layout Guard        | `src/app/admin/layout.tsx` (`getSessionMember()`, redirects `!pinHash` to `/auth/set-pin` before `role === "ADMIN"`)   |
 |                          | Add new member & generate invite |    ❌     |        ❌        |         ✅         | Server Action           | `adminAddMemberAction` (`role === "ADMIN"`)                                                                            |
 |                          | Reset member PIN                 |    ❌     |        ❌        |         ✅         | Server Action           | `adminResetMemberPinAction` (revokes all sessions, clears `pinHash`, issues reset link)                                |
 |                          | Promote member to `ADMIN`        |    ❌     |        ❌        |         ✅         | Server Action & Service | `adminUpdateMemberRoleAction` (`role === "ADMIN"`)                                                                     |
 |                          | Demote `ADMIN` to `USER`         |    ❌     |        ❌        | ✅ _(safeguarded)_ | Server Action & Service | `adminUpdateMemberRoleAction` (Cannot demote self/last admin)                                                          |
-| **Team Settings**        | Access `/admin/settings`         |    ❌     |        ❌        |         ✅         | RSC Layout Guard        | `src/app/admin/layout.tsx` (`requireAdminSession`)                                                                     |
+| **Team Settings**        | Access `/admin/settings`         |    ❌     |        ❌        |         ✅         | RSC Layout Guard        | `src/app/admin/layout.tsx` (`getSessionMember()`, redirects `!pinHash` to `/auth/set-pin` before `role === "ADMIN"`)   |
 |                          | Update default team name         |    ❌     |        ❌        |         ✅         | Server Action           | `adminUpdateDefaultTeamNameAction` (`role === "ADMIN"`)                                                                |
 | **Feedback & Triage**    | Submit feedback & screenshot     |    ✅     |        ✅        |         ✅         | Server Action           | `submitFeedbackAction` (Anonymous: `3/hr` IP, `<= 2 MB`; Member: `15/hr`, `<= 5 MB`)                                   |
-|                          | Access `/admin/feedback`         |    ❌     |        ❌        |         ✅         | RSC Layout Guard        | `src/app/admin/layout.tsx` (`requireAdminSession`)                                                                     |
+|                          | Access `/admin/feedback`         |    ❌     |        ❌        |         ✅         | RSC Layout Guard        | `src/app/admin/layout.tsx` (`getSessionMember()`, redirects `!pinHash` to `/auth/set-pin` before `role === "ADMIN"`)   |
 |                          | Toggle feedback resolved status  |    ❌     |        ❌        |         ✅         | Server Action           | `toggleFeedbackResolvedAction` (`role === "ADMIN"`)                                                                    |
 |                          | Permanently delete feedback      |    ❌     |        ❌        |         ✅         | Server Action           | `deleteFeedbackAction` (`role === "ADMIN"`)                                                                            |
 
@@ -129,7 +129,7 @@ Role promotions and demotions (`/admin/members`) are enforced with database-leve
 ## 4. Enforcement Layers
 
 1. **Next.js Layout Boundaries:**
-   - `src/app/admin/layout.tsx` wraps all `/admin/*` routes with `requireAdminSession()`. If the active session is absent or does not have `role === "ADMIN"`, the application renders `AdminUnauthorizedDialog` preventing navigation.
+   - `src/app/admin/layout.tsx` wraps all `/admin/*` routes using `getSessionMember()`. If an authenticated member has `!currentMember.pinHash`, it redirects to `/auth/set-pin` before enforcing role authorization; if the active session is absent or does not have `role === "ADMIN"`, the application renders `AdminUnauthorizedDialog` preventing navigation.
 2. **Server Action Authorization Guards:**
    - Privileged Server Actions (`adminActions.ts`, `reorderActions.ts`, etc.) start with session validation:
      ```ts

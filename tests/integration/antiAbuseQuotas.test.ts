@@ -239,6 +239,18 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
     }
   });
 
+  it("rejects non-file string 'screenshot' in submitFeedbackAction without throwing", async () => {
+    const formData = new FormData();
+    formData.append("message", "Feedback met ongeldige string bijlage");
+    formData.append("category", "BUG");
+    formData.append("pageUrl", "/auth/login");
+    formData.append("screenshot", "not-a-file");
+
+    const res = await submitFeedbackAction(formData);
+    expect(res.success).toBe(false);
+    expect(res.error).toMatch(/ongeldig bestand/i);
+  });
+
   it("rejects message > 2000 chars and truncates pageUrl and userAgent to 500 chars", async () => {
     const tooLong = "a".repeat(2001);
     const rejected = await submitFeedbackAction(buildFeedbackFormData({ message: tooLong }));
@@ -561,6 +573,31 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
 
     expect(saveSpy).not.toHaveBeenCalled();
     expect(extractSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-file string 'file' fields with 400 on both flyer endpoints", async () => {
+    const member = await createTestMember("FlyerNonFileMember");
+    mockState.sessionMember = { id: member.id, name: member.name, role: "USER" };
+    process.env.ENABLE_AI_VISION = "true";
+
+    const buildStringFileReq = (url: string) => {
+      const formData = new FormData();
+      formData.append("file", "not-a-file");
+      return new NextRequest(url, {
+        method: "POST",
+        body: formData,
+      });
+    };
+
+    const uploadRes = await uploadFlyerPost(
+      buildStringFileReq("http://localhost:3000/api/quizzes/upload-flyer")
+    );
+    expect(uploadRes.status).toBe(400);
+
+    const extractRes = await extractFlyerPost(
+      buildStringFileReq("http://localhost:3000/api/quizzes/extract")
+    );
+    expect(extractRes.status).toBe(400);
   });
 
   it("enforces unified 15/hr flyer_member budget across /extract and /upload-flyer", async () => {

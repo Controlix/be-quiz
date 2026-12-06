@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Rate-Limiting Engine & Schema (`src/lib/rateLimit.ts`, `src/lib/clientIp.ts`, `prisma/schema.prisma`, `prisma/migrations/20261206103604_add_rate_limiter_flexible/`):** Added `RateLimiterFlexible` table and `rate-limiter-flexible` (`RateLimiterPrisma` with `globalThis` registry, `inMemoryBlockOnConsumed` hot-blocking, and `after()`-scheduled opportunistic cleanup) alongside proxy header extraction (`clientIp.ts`).
+- **Rate-Limiting Engine & Schema (`src/lib/rateLimit.ts`, `src/lib/clientIp.ts`, `prisma/schema.prisma`, `prisma/migrations/20261206103816_add_rate_limiter_and_revoke_seed_invite/`):** Added `RateLimiterFlexible` table and `rate-limiter-flexible` (`RateLimiterPrisma` with `globalThis` registry, `inMemoryBlockOnConsumed` hot-blocking, and `after()`-scheduled opportunistic cleanup) alongside proxy header extraction (`clientIp.ts`).
 - **Invite-Bound PIN Setup Page (`/auth/set-pin`, `src/app/auth/set-pin/page.tsx`, `src/components/SetPinClient.tsx`):** Added dedicated onboarding page reached after claiming an invite or reset link when `pinHash === null`, enforced across authenticated RSC entry points (`quizzes`, `admin`).
 - **Magic-Byte Image Validator (`src/lib/imageValidation.ts`):** Added strict JPEG, PNG, and WEBP magic-byte signature validation ignoring spoofed client `Content-Type` headers across flyer uploads, AI extraction, and feedback screenshots.
 - **Architecture Decision Record (`docs/adr/0013-rate-limiting-and-pin-abuse-architecture.md`):** Documented and accepted the three-layer defense-in-depth rate-limiting and PIN abuse protection architecture.

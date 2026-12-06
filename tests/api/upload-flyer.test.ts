@@ -51,6 +51,20 @@ describe("POST /api/quizzes/upload-flyer", () => {
     expect(json.error).toBeDefined();
   });
 
+  it("returns 400 when multipart 'file' field is a non-file string", async () => {
+    const formData = new FormData();
+    formData.append("file", "not-a-file");
+    const req = new NextRequest("http://localhost:3000/api/quizzes/upload-flyer", {
+      method: "POST",
+      body: formData,
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.error).toBeDefined();
+  });
+
   it("saves the uploaded flyer and returns flyerImageUrl", async () => {
     vi.spyOn(storage, "saveUploadedFlyer").mockResolvedValue("/uploads/test-flyer.jpg");
 

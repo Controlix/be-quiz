@@ -47,7 +47,7 @@ vi.mock("next/navigation", () => ({
 
 import { prisma } from "@/lib/db";
 import { hashToken } from "@/lib/crypto";
-import { createSession, setMemberPin, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { createSession, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { getLoginMembers } from "@/services/memberService";
 import { createQuiz } from "@/services/quizService";
 import {
@@ -360,6 +360,15 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       const denied = await adminResetMemberPinAction(target.id);
       expect(denied).toEqual({ success: false, error: "Niet geautoriseerd." });
 
+      // Trigger a stale pin_member cooldown on target before reset
+      mockState.headers = new Headers({ "x-forwarded-for": "198.51.100.99" });
+      for (let i = 0; i < 5; i++) {
+        await loginWithPinAction(target.id, "0000");
+      }
+      const lockedAttempt = await loginWithPinAction(target.id, "2222");
+      expect(lockedAttempt.success).toBe(false);
+      expect(lockedAttempt.error).toMatch(/Te veel mislukte pogingen/i);
+
       // Create multiple active sessions for target
       const targetSess1 = await createSession(target.id);
       const targetSess2 = await createSession(target.id);
@@ -367,7 +376,11 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       // Execute reset as admin
       const adminSession = await createSession(admin.id);
       mockState.cookies.set(SESSION_COOKIE_NAME, adminSession.token);
-      mockState.headers = new Headers({ host: "quiz.example.com", "x-forwarded-proto": "https" });
+      mockState.headers = new Headers({
+        host: "quiz.example.com",
+        "x-forwarded-proto": "https",
+        "x-forwarded-for": "198.51.100.99",
+      });
 
       const res = await adminResetMemberPinAction(target.id);
       expect(res.success).toBe(true);
@@ -397,13 +410,18 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       expect(redeemRes2.status).toBe(307);
       expect(redeemRes2.headers.get("location")).toContain("/auth/login?error=invalid_token");
 
-      // Completing /auth/set-pin works with the redeemed session
+      // Completing /auth/set-pin via setupInitialPinAction works with the redeemed session
+      // and clears the stale pin_member cooldown so logging in with the new PIN succeeds immediately
       const newSessionCookie = redeemRes1.cookies.get(SESSION_COOKIE_NAME)?.value;
       expect(newSessionCookie).toBeTruthy();
       mockState.cookies.set(SESSION_COOKIE_NAME, newSessionCookie!);
-      await setMemberPin(target.id, "4321");
+      const setupRes = await setupInitialPinAction("4321");
+      expect(setupRes).toEqual({ success: true });
       const updated = await prisma.member.findUnique({ where: { id: target.id } });
       expect(updated?.pinHash).toBe(hashToken("4321"));
+
+      const loginRes = await loginWithPinAction(target.id, "4321");
+      expect(loginRes).toEqual({ success: true });
     });
   });
 

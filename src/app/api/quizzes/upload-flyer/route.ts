@@ -29,11 +29,16 @@ export async function POST(req: NextRequest) {
     }
 
     const formData = await req.formData();
-    const file = formData.get("file") as File | null;
+    const rawFile = formData.get("file");
 
-    if (!file) {
-      return NextResponse.json({ error: "Geen bestand ontvangen" }, { status: 400 });
+    if (!rawFile || !(rawFile instanceof File)) {
+      return NextResponse.json(
+        { error: !rawFile ? "Geen bestand ontvangen" : "Ongeldig bestand ontvangen." },
+        { status: 400 }
+      );
     }
+
+    const file = rawFile;
 
     if (file.size > 4 * 1024 * 1024) {
       return NextResponse.json(

@@ -139,6 +139,14 @@ export function MemberRosterClient({
           });
         }
       }
+    } catch (err: any) {
+      setPinResetMember(null);
+      setAlertState({
+        isOpen: true,
+        title: "Actie Mislukt",
+        message: err?.message || "Kon PIN niet resetten.",
+        variant: "error",
+      });
     } finally {
       setIsResettingPin(false);
     }

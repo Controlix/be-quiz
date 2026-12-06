@@ -90,6 +90,7 @@ export async function setupInitialPinAction(
     }
 
     await setMemberPin(sessionMember.id, pin);
+    await resetRateLimit("pin_member", sessionMember.id);
 
     return { success: true };
   } catch (err: any) {

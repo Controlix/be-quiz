@@ -42,6 +42,7 @@ export function LoginPinClient({ members, initialSelectedMemberId = "" }: LoginP
       const res = await loginWithPinAction(selectedMember.id, pin);
       if (res.success) {
         router.push("/quizzes");
+        router.refresh();
       } else {
         setError(res.error || "Ongeldige PIN.");
       }
