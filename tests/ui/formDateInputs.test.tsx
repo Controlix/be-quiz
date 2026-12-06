@@ -24,7 +24,7 @@ describe("QuizEntryForm European Date and Time Inputs", () => {
     (vision) => {
       const html = renderToStaticMarkup(
         <CapabilitiesProvider capabilities={{ ...baseCaps, vision }}>
-          <QuizEntryForm currentMemberId="member-1" />
+          <QuizEntryForm />
         </CapabilitiesProvider>
       );
 

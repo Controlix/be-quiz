@@ -27,9 +27,18 @@ vi.mock("@/lib/auth", async (importOriginal) => {
 
 import { prisma } from "@/lib/db";
 import { submitFeedbackAction } from "@/actions/feedbackActions";
+import { createQuizAction } from "@/actions/quizActions";
+import { addGuestAction } from "@/actions/guestActions";
+import { createQuiz } from "@/services/quizService";
+import { addGuestRsvp } from "@/services/rsvpService";
 import { saveUploadedFeedbackImage, deleteFeedbackImage } from "@/lib/feedbackStorage";
 import type { AllowedImageMimeType } from "@/lib/imageValidation";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
+import { POST as uploadFlyerPost } from "@/app/api/quizzes/upload-flyer/route";
+import { POST as extractFlyerPost } from "@/app/api/quizzes/extract/route";
+import * as storage from "@/lib/storage";
+import * as visionService from "@/services/visionService";
+import { NextRequest } from "next/server";
 import { resetRateLimitersForTest } from "../helpers/rateLimitTestHelpers";
 
 function makeJpegBuffer(size = 16): Buffer {
@@ -288,5 +297,324 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
     const cancelButtonMatch = submittingHtml.match(/<button[^>]*>Annuleren<\/button>/)?.[0];
     expect(cancelButtonMatch).toBeDefined();
     expect(cancelButtonMatch).toContain("disabled");
+  });
+});
+
+function buildFlyerRequest(url: string, file: File): NextRequest {
+  const formData = new FormData();
+  formData.append("file", file);
+  return new NextRequest(url, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", () => {
+  const createdQuizIds: string[] = [];
+  const createdMemberIds: string[] = [];
+  const originalEnv = { ...process.env };
+
+  async function createTestMember(prefix: string, role: "USER" | "ADMIN" = "USER") {
+    const member = await prisma.member.create({
+      data: {
+        name: `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        role,
+      },
+    });
+    createdMemberIds.push(member.id);
+    return member;
+  }
+
+  async function cleanupCreatedQuizzes() {
+    if (createdQuizIds.length > 0) {
+      await prisma.quiz.deleteMany({
+        where: { id: { in: createdQuizIds } },
+      });
+      createdQuizIds.length = 0;
+    }
+  }
+
+  beforeEach(async () => {
+    vi.restoreAllMocks();
+    process.env = { ...originalEnv };
+    delete process.env.ENABLE_AI_VISION;
+    mockState.headers = new Headers({ "x-forwarded-for": "203.0.113.20" });
+    mockState.sessionMember = null;
+    await resetRateLimitersForTest();
+  });
+
+  afterEach(async () => {
+    process.env = originalEnv;
+    await cleanupCreatedQuizzes();
+  });
+
+  afterAll(async () => {
+    await cleanupCreatedQuizzes();
+    if (createdMemberIds.length > 0) {
+      await prisma.quiz.deleteMany({ where: { createdById: { in: createdMemberIds } } });
+      await prisma.member.deleteMany({ where: { id: { in: createdMemberIds } } });
+      createdMemberIds.length = 0;
+    }
+    await resetRateLimitersForTest();
+  });
+
+  it("createQuizAction rejects unauthenticated calls, ignores spoofed _creatorId, and enforces 10/hr quiz_member quota", async () => {
+    const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const unauthRes = await createQuizAction(
+      {
+        title: "Unauth Quiz",
+        startsAt: futureDate,
+        location: "Gent",
+        maxTeamSize: 4,
+      },
+      "spoofed-member-id"
+    );
+    expect(unauthRes.success).toBe(false);
+    expect(unauthRes.error).toBe("Niet ingelogd.");
+
+    const member = await createTestMember("QuizCreator");
+    const otherMember = await createTestMember("SpoofTarget");
+    mockState.sessionMember = { id: member.id, name: member.name, role: "USER" };
+
+    for (let i = 0; i < 10; i++) {
+      const res = await createQuizAction(
+        {
+          title: `Quota Quiz ${i + 1}`,
+          startsAt: futureDate,
+          location: "Gent",
+          maxTeamSize: 4,
+        },
+        otherMember.id
+      );
+      expect(res.success).toBe(true);
+      expect(res.quizId).toBeDefined();
+      if (res.quizId) createdQuizIds.push(res.quizId);
+
+      if (i === 0 && res.quizId) {
+        const stored = await prisma.quiz.findUnique({ where: { id: res.quizId } });
+        expect(stored?.createdById).toBe(member.id);
+        expect(stored?.createdById).not.toBe(otherMember.id);
+      }
+    }
+
+    const eleventh = await createQuizAction({
+      title: "Quota Quiz 11",
+      startsAt: futureDate,
+      location: "Gent",
+      maxTeamSize: 4,
+    });
+    expect(eleventh.success).toBe(false);
+    expect(eleventh.error).toMatch(/te veel/i);
+  });
+
+  it("createQuiz enforces maxOpenQuizzes cap for OPEN future quizzes", async () => {
+    const member = await createTestMember("OpenCapCreator");
+    const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    const baselineOpenCount = await prisma.quiz.count({
+      where: {
+        status: "OPEN",
+        startsAt: { gte: cutoff },
+      },
+    });
+    const cap = baselineOpenCount + 2;
+
+    const q1 = await createQuiz(
+      {
+        title: "Open Cap Quiz 1",
+        startsAt: futureDate,
+        location: "Gent",
+        maxTeamSize: 4,
+      },
+      member.id,
+      { maxOpenQuizzes: cap }
+    );
+    createdQuizIds.push(q1.id);
+
+    const q2 = await createQuiz(
+      {
+        title: "Open Cap Quiz 2",
+        startsAt: futureDate,
+        location: "Gent",
+        maxTeamSize: 4,
+      },
+      member.id,
+      { maxOpenQuizzes: cap }
+    );
+    createdQuizIds.push(q2.id);
+
+    await expect(
+      createQuiz(
+        {
+          title: "Open Cap Quiz 3",
+          startsAt: futureDate,
+          location: "Gent",
+          maxTeamSize: 4,
+        },
+        member.id,
+        { maxOpenQuizzes: cap }
+      )
+    ).rejects.toThrow(/maximum|actieve quizzen/i);
+  });
+
+  it("addGuestAction enforces 15/hr guest_member quota across teams and rsvpService enforces 10 guests/team", async () => {
+    const memberA = await createTestMember("GuestInviterA");
+    const memberB = await createTestMember("GuestInviterB");
+    const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+    const quizA = await createQuiz(
+      { title: "Guest Quota Quiz A", startsAt: futureDate, location: "Gent", maxTeamSize: 4 },
+      memberA.id
+    );
+    createdQuizIds.push(quizA.id);
+
+    const quizB = await createQuiz(
+      { title: "Guest Quota Quiz B", startsAt: futureDate, location: "Antwerpen", maxTeamSize: 4 },
+      memberA.id
+    );
+    createdQuizIds.push(quizB.id);
+
+    mockState.sessionMember = { id: memberA.id, name: memberA.name, role: "USER" };
+
+    // 10 guests on Team A
+    for (let i = 1; i <= 10; i++) {
+      const res = await addGuestAction(quizA.team.id, `Gast A${i}`);
+      expect(res.success).toBe(true);
+    }
+
+    // Team A now has 10 guests -> another member trying to add an 11th guest on Team A must fail via rsvpService cap
+    await expect(addGuestRsvp(quizA.team.id, "Gast A11", memberB.id)).rejects.toThrow(
+      /10|maximaal/i
+    );
+
+    // 5 more guests on Team B (total 15 for memberA)
+    for (let i = 1; i <= 5; i++) {
+      const res = await addGuestAction(quizB.team.id, `Gast B${i}`);
+      expect(res.success).toBe(true);
+    }
+
+    // 16th call for memberA on Team B triggers 15/hr guest_member rate limit
+    const sixteenth = await addGuestAction(quizB.team.id, "Gast B6");
+    expect(sixteenth.success).toBe(false);
+    if (!sixteenth.success) {
+      expect(sixteenth.error).toMatch(/te veel/i);
+    }
+  });
+
+  it("POST /api/quizzes/upload-flyer and /api/quizzes/extract require 401 auth before 501 capability check", async () => {
+    mockState.sessionMember = null;
+    delete process.env.ENABLE_AI_VISION;
+
+    const validJpeg = makeJpegBuffer(64);
+    const file1 = new File([new Uint8Array(validJpeg)], "flyer.jpg", { type: "image/jpeg" });
+    const file2 = new File([new Uint8Array(validJpeg)], "flyer.jpg", { type: "image/jpeg" });
+
+    const uploadRes = await uploadFlyerPost(
+      buildFlyerRequest("http://localhost:3000/api/quizzes/upload-flyer", file1)
+    );
+    expect(uploadRes.status).toBe(401);
+
+    const extractRes = await extractFlyerPost(
+      buildFlyerRequest("http://localhost:3000/api/quizzes/extract", file2)
+    );
+    expect(extractRes.status).toBe(401);
+
+    const member = await createTestMember("FlyerCapMember");
+    mockState.sessionMember = { id: member.id, name: member.name, role: "USER" };
+
+    const file3 = new File([new Uint8Array(validJpeg)], "flyer.jpg", { type: "image/jpeg" });
+    const extractDisabledRes = await extractFlyerPost(
+      buildFlyerRequest("http://localhost:3000/api/quizzes/extract", file3)
+    );
+    expect(extractDisabledRes.status).toBe(501);
+  });
+
+  it("rejects spoofed image mime types with 400 on both flyer endpoints", async () => {
+    const member = await createTestMember("FlyerMimeMember");
+    mockState.sessionMember = { id: member.id, name: member.name, role: "USER" };
+    process.env.ENABLE_AI_VISION = "true";
+
+    const saveSpy = vi.spyOn(storage, "saveUploadedFlyer").mockResolvedValue("/uploads/mock.jpg");
+    const extractSpy = vi.spyOn(visionService, "extractQuizDetailsFromImage").mockResolvedValue({
+      isValid: true,
+      missingFields: [],
+      data: { title: "Mock Quiz" },
+    });
+
+    const spoofed1 = new File([Buffer.from("not-an-image")], "fake.jpg", {
+      type: "image/jpeg",
+    });
+    const spoofed2 = new File([Buffer.from("not-an-image")], "fake.jpg", {
+      type: "image/jpeg",
+    });
+
+    const uploadRes = await uploadFlyerPost(
+      buildFlyerRequest("http://localhost:3000/api/quizzes/upload-flyer", spoofed1)
+    );
+    expect(uploadRes.status).toBe(400);
+
+    const extractRes = await extractFlyerPost(
+      buildFlyerRequest("http://localhost:3000/api/quizzes/extract", spoofed2)
+    );
+    expect(extractRes.status).toBe(400);
+
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(extractSpy).not.toHaveBeenCalled();
+  });
+
+  it("enforces unified 15/hr flyer_member budget across /extract and /upload-flyer", async () => {
+    const member = await createTestMember("FlyerQuotaMember");
+    mockState.sessionMember = { id: member.id, name: member.name, role: "USER" };
+    process.env.ENABLE_AI_VISION = "true";
+
+    vi.spyOn(storage, "saveUploadedFlyer").mockResolvedValue("/uploads/mock.jpg");
+    vi.spyOn(visionService, "extractQuizDetailsFromImage").mockResolvedValue({
+      isValid: true,
+      missingFields: [],
+      data: { title: "Mock Quiz" },
+    });
+
+    const validJpeg = makeJpegBuffer(64);
+
+    // 10 calls to /extract
+    for (let i = 0; i < 10; i++) {
+      const file = new File([new Uint8Array(validJpeg)], `extract-${i}.jpg`, {
+        type: "image/jpeg",
+      });
+      const res = await extractFlyerPost(
+        buildFlyerRequest("http://localhost:3000/api/quizzes/extract", file)
+      );
+      expect(res.status).toBe(200);
+    }
+
+    // 5 calls to /upload-flyer (15 total)
+    for (let i = 0; i < 5; i++) {
+      const file = new File([new Uint8Array(validJpeg)], `upload-${i}.jpg`, {
+        type: "image/jpeg",
+      });
+      const res = await uploadFlyerPost(
+        buildFlyerRequest("http://localhost:3000/api/quizzes/upload-flyer", file)
+      );
+      expect(res.status).toBe(200);
+    }
+
+    // 16th call on /extract -> 429
+    const sixteenthExtract = await extractFlyerPost(
+      buildFlyerRequest(
+        "http://localhost:3000/api/quizzes/extract",
+        new File([new Uint8Array(validJpeg)], "extract-16.jpg", { type: "image/jpeg" })
+      )
+    );
+    expect(sixteenthExtract.status).toBe(429);
+
+    // 16th/17th call on /upload-flyer -> 429
+    const blockedUpload = await uploadFlyerPost(
+      buildFlyerRequest(
+        "http://localhost:3000/api/quizzes/upload-flyer",
+        new File([new Uint8Array(validJpeg)], "upload-17.jpg", { type: "image/jpeg" })
+      )
+    );
+    expect(blockedUpload.status).toBe(429);
   });
 });

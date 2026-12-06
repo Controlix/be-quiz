@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prisma } from "../../src/lib/db";
 import { addGuestAction, removeGuestAction } from "../../src/actions/guestActions";
 import * as auth from "../../src/lib/auth";
@@ -60,6 +60,13 @@ describe("guestActions Server Actions", () => {
         maxTeamSize: 4,
       },
     });
+  });
+
+  afterEach(async () => {
+    const ids = [futureQuiz?.id, pastQuiz?.id].filter((id): id is string => Boolean(id));
+    if (ids.length > 0) {
+      await prisma.quiz.deleteMany({ where: { id: { in: ids } } });
+    }
   });
 
   it("returns error when unauthenticated", async () => {

@@ -28,7 +28,7 @@ export default async function NewQuizPage() {
         <span className="text-xs font-medium text-slate-400">Nieuwe Quiz</span>
       </div>
 
-      <QuizEntryForm currentMemberId={currentMember.id} />
+      <QuizEntryForm />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prisma } from "../../src/lib/db";
 import * as auth from "../../src/lib/auth";
 import { joinQuizRsvpAction, declineQuizRsvpAction } from "../../src/actions/rsvpActions";
@@ -79,6 +79,18 @@ describe("Quiz Start Lockdown Server Enforcement", () => {
       },
       include: { team: true },
     })) as any;
+  });
+
+  afterEach(async () => {
+    const ids = [
+      futureQuiz?.id,
+      startedQuiz?.id,
+      cancelledFutureQuiz?.id,
+      archivedFutureQuiz?.id,
+    ].filter((id): id is string => Boolean(id));
+    if (ids.length > 0) {
+      await prisma.quiz.deleteMany({ where: { id: { in: ids } } });
+    }
   });
 
   // Review Focus #4: Unauthenticated RPC rejection

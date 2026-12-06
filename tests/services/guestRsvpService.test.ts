@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { prisma } from "../../src/lib/db";
 import { addGuestRsvp, removeGuestRsvp } from "../../src/services/rsvpService";
 import { getRsvpLineup } from "../helpers/rsvpLineup";
@@ -40,6 +40,12 @@ describe("Guest Players Domain Service (guestRsvpService)", () => {
         maxTeamSize: 2, // Small cap to easily test waitlists
       },
     });
+  });
+
+  afterEach(async () => {
+    if (quiz?.id) {
+      await prisma.quiz.deleteMany({ where: { id: quiz.id } });
+    }
   });
 
   it("adds a guest with status ATTENDING and includes inviter details", async () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prisma } from "../../src/lib/db";
 import * as auth from "../../src/lib/auth";
 import { updateQuizDetailsAction } from "../../src/actions/quizActions";
@@ -75,6 +75,15 @@ describe("updateQuizDetailsAction", () => {
         team: { create: { name: "Ploeg", maxTeamSize: 4 } },
       },
     });
+  });
+
+  afterEach(async () => {
+    const ids = [futureQuiz?.id, startedQuiz?.id, cancelledQuiz?.id, archivedQuiz?.id].filter(
+      (id): id is string => Boolean(id)
+    );
+    if (ids.length > 0) {
+      await prisma.quiz.deleteMany({ where: { id: { in: ids } } });
+    }
   });
 
   it("rejects unauthenticated callers without modifying the database", async () => {

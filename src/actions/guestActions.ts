@@ -3,8 +3,15 @@
 import { getSessionMember } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isQuizLockedForUser, QUIZ_LOCKED_MUTATION_ERROR } from "@/lib/quizLock";
+import { consumeRateLimit } from "@/lib/rateLimit";
 import { addGuestRsvp, removeGuestRsvp } from "@/services/rsvpService";
 import { revalidatePath } from "next/cache";
+
+function formatGuestCooldownError(retryAfterSeconds: number): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  const unit = minutes === 1 ? "minuut" : "minuten";
+  return `Te veel gastspelers toegevoegd. Probeer het over ${minutes} ${unit} opnieuw.`;
+}
 
 export type GuestActionResult =
   | {
@@ -45,6 +52,14 @@ export async function addGuestAction(
       return {
         success: false,
         error: QUIZ_LOCKED_MUTATION_ERROR,
+      };
+    }
+
+    const limit = await consumeRateLimit("guest_member", sessionMember.id);
+    if (!limit.allowed) {
+      return {
+        success: false,
+        error: formatGuestCooldownError(limit.retryAfterSeconds),
       };
     }
 

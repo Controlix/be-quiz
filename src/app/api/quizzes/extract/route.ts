@@ -1,16 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
 import { saveUploadedFlyer, extractQuizDetailsFromImage } from "@/features/vision";
 import { getCapabilities } from "@/features/capabilities/capabilities";
+import { getSessionMember } from "@/lib/auth";
+import { consumeRateLimit } from "@/lib/rateLimit";
+import { detectImageMimeType } from "@/lib/imageValidation";
+
+function formatFlyerCooldownError(retryAfterSeconds: number): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  const unit = minutes === 1 ? "minuut" : "minuten";
+  return `Te veel flyers geüpload. Probeer het over ${minutes} ${unit} opnieuw.`;
+}
 
 export async function POST(req: NextRequest) {
-  if (!getCapabilities().vision) {
-    return NextResponse.json(
-      { error: "AI vision extraction is disabled in this deployment." },
-      { status: 501 }
-    );
-  }
-
   try {
+    const sessionMember = await getSessionMember();
+    if (!sessionMember) {
+      return NextResponse.json({ error: "Niet aangemeld" }, { status: 401 });
+    }
+
+    if (!getCapabilities().vision) {
+      return NextResponse.json(
+        { error: "AI vision extraction is disabled in this deployment." },
+        { status: 501 }
+      );
+    }
+
+    const limit = await consumeRateLimit("flyer_member", sessionMember.id);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: formatFlyerCooldownError(limit.retryAfterSeconds) },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
 
@@ -26,33 +51,12 @@ export async function POST(req: NextRequest) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const allowedMimes = ["image/jpeg", "image/png", "image/webp"];
-
-    // Normalize mime type from header or magic bytes
-    let mimeType = file.type;
-    if (!allowedMimes.includes(mimeType)) {
-      if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-        mimeType = "image/jpeg";
-      } else if (
-        buffer.length >= 4 &&
-        buffer[0] === 0x89 &&
-        buffer[1] === 0x50 &&
-        buffer[2] === 0x4e &&
-        buffer[3] === 0x47
-      ) {
-        mimeType = "image/png";
-      } else if (
-        buffer.length >= 12 &&
-        buffer.toString("ascii", 0, 4) === "RIFF" &&
-        buffer.toString("ascii", 8, 12) === "WEBP"
-      ) {
-        mimeType = "image/webp";
-      } else {
-        return NextResponse.json(
-          { error: "Ongeldig bestandsformaat. Enkel JPG, PNG of WEBP toegestaan." },
-          { status: 400 }
-        );
-      }
+    const mimeType = detectImageMimeType(buffer);
+    if (!mimeType) {
+      return NextResponse.json(
+        { error: "Ongeldig bestandsformaat. Enkel JPG, PNG of WEBP toegestaan." },
+        { status: 400 }
+      );
     }
 
     const flyerImageUrl = await saveUploadedFlyer(buffer, mimeType);

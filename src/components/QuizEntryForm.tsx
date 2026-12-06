@@ -17,11 +17,7 @@ import {
 } from "@/lib/formatters";
 import { AlertCircle } from "lucide-react";
 
-interface QuizEntryFormProps {
-  currentMemberId: string;
-}
-
-export function QuizEntryForm({ currentMemberId }: QuizEntryFormProps) {
+export function QuizEntryForm() {
   const router = useRouter();
   const { vision } = useCapabilities();
   const [tab, setTab] = useState<"SCAN" | "MANUAL">("SCAN");
@@ -109,20 +105,17 @@ export function QuizEntryForm({ currentMemberId }: QuizEntryFormProps) {
       const startsAt = parsedDate;
       const formattedEntryFee = formatStructuredEntryFee(entryFeeAmount, entryFeeUnit);
 
-      const res = await createQuizAction(
-        {
-          title,
-          startsAt,
-          location,
-          maxTeamSize: Number(maxTeamSize),
-          organizerEmail: organizerEmail || undefined,
-          registrationUrl: registrationUrl || undefined,
-          entryFee: formattedEntryFee,
-          notes: undefined,
-          flyerImageUrl,
-        },
-        currentMemberId
-      );
+      const res = await createQuizAction({
+        title,
+        startsAt,
+        location,
+        maxTeamSize: Number(maxTeamSize),
+        organizerEmail: organizerEmail || undefined,
+        registrationUrl: registrationUrl || undefined,
+        entryFee: formattedEntryFee,
+        notes: undefined,
+        flyerImageUrl,
+      });
 
       if (res.success && res.quizId) {
         router.push(`/quizzes/${res.quizId}`);

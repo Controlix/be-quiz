@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { POST as extractPost } from "@/app/api/quizzes/extract/route";
 import { GET as calendarGet } from "@/app/api/quizzes/[id]/calendar.ics/route";
+import * as auth from "@/lib/auth";
 
 describe("Capability Guardrails (HTTP 501)", () => {
   const originalEnv = { ...process.env };
@@ -17,7 +18,31 @@ describe("Capability Guardrails (HTTP 501)", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns 501 for /api/quizzes/extract when ENABLE_AI_VISION is not enabled", async () => {
+  it("returns 401 for /api/quizzes/extract when unauthenticated even if ENABLE_AI_VISION is unset", async () => {
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(null);
+
+    const formData = new FormData();
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], "test.jpg", {
+      type: "image/jpeg",
+    });
+    formData.append("file", file);
+
+    const req = new NextRequest("http://localhost:3000/api/quizzes/extract", {
+      method: "POST",
+      body: formData,
+    });
+
+    const res = await extractPost(req);
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 501 for /api/quizzes/extract when authenticated and ENABLE_AI_VISION is not enabled", async () => {
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue({
+      id: "member-guardrail-test",
+      name: "Test Member",
+      role: "USER",
+    } as any);
+
     const formData = new FormData();
     const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], "test.jpg", {
       type: "image/jpeg",

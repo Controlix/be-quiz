@@ -236,6 +236,16 @@ export async function addGuestRsvp(
       throw new Error("Gast met deze naam is al toegevoegd door jou.");
     }
 
+    const guestCount = await tx.rsvp.count({
+      where: {
+        teamId,
+        memberId: null,
+      },
+    });
+    if (guestCount >= 10) {
+      throw new Error("Maximaal 10 gastspelers per ploeg toegestaan.");
+    }
+
     const created = await tx.rsvp.create({
       data: {
         teamId,

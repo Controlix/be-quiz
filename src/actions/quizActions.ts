@@ -9,10 +9,22 @@ import {
 } from "@/services/quizService";
 import { getSessionMember } from "@/lib/auth";
 import { isQuizLockedForUser, QUIZ_LOCKED_MUTATION_ERROR } from "@/lib/quizLock";
+import { consumeRateLimit } from "@/lib/rateLimit";
 import { revalidatePath } from "next/cache";
 
-export async function createQuizAction(data: CreateQuizInput, creatorId: string) {
+function formatQuizCooldownError(retryAfterSeconds: number): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  const unit = minutes === 1 ? "minuut" : "minuten";
+  return `Te veel quizzen aangemaakt. Probeer het over ${minutes} ${unit} opnieuw.`;
+}
+
+export async function createQuizAction(data: CreateQuizInput, _creatorId?: string) {
   try {
+    const sessionMember = await getSessionMember();
+    if (!sessionMember) {
+      return { success: false, error: "Niet ingelogd." };
+    }
+
     const validation = validateQuizFields({
       title: data.title,
       location: data.location,
@@ -24,7 +36,15 @@ export async function createQuizAction(data: CreateQuizInput, creatorId: string)
       return { success: false, error: firstError };
     }
 
-    const quiz = await createQuiz(data, creatorId);
+    const limit = await consumeRateLimit("quiz_member", sessionMember.id);
+    if (!limit.allowed) {
+      return {
+        success: false,
+        error: formatQuizCooldownError(limit.retryAfterSeconds),
+      };
+    }
+
+    const quiz = await createQuiz(data, sessionMember.id);
     try {
       revalidatePath("/quizzes");
     } catch {

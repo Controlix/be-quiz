@@ -23,7 +23,7 @@ describe("Adaptive Quiz Creation Form", () => {
           sharedGoogleCalendar: false,
         }}
       >
-        <QuizEntryForm currentMemberId="member-123" />
+        <QuizEntryForm />
       </CapabilitiesProvider>
     );
 
@@ -48,7 +48,7 @@ describe("Adaptive Quiz Creation Form", () => {
           sharedGoogleCalendar: false,
         }}
       >
-        <QuizEntryForm currentMemberId="member-123" />
+        <QuizEntryForm />
       </CapabilitiesProvider>
     );
 

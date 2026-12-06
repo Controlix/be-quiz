@@ -98,15 +98,27 @@ export function validateQuizFields(data: {
 
 export async function createQuiz(
   data: CreateQuizInput,
-  creatorId: string
+  creatorId: string,
+  options?: { maxOpenQuizzes?: number }
 ): Promise<Quiz & { team: Team }> {
   // Fetch default team name from singleton
   const settings = await prisma.teamSetting.findUnique({
     where: { id: "singleton" },
   });
   const defaultTeamName = settings?.defaultTeamName || "De Quizvrienden";
+  const maxOpenQuizzes = options?.maxOpenQuizzes ?? 50;
 
   return prisma.$transaction(async (tx) => {
+    const openCount = await tx.quiz.count({
+      where: {
+        status: "OPEN",
+        startsAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+    });
+    if (openCount >= maxOpenQuizzes) {
+      throw new Error(`Maximum aantal actieve quizzen (${maxOpenQuizzes}) bereikt.`);
+    }
+
     const quiz = await tx.quiz.create({
       data: {
         title: data.title,
