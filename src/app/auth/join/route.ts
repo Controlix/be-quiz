@@ -18,10 +18,11 @@ export async function GET(req: NextRequest) {
     include: { member: true },
   });
 
-  const isDevMasterToken = token === "admin-marc-login";
+  const isDevMasterToken = process.env.NODE_ENV === "development" && token === "admin-marc-login";
 
-  // Enforce valid, unused, unexpired invite (allow master token in dev)
+  // Enforce valid, unused, unexpired invite (allow master token strictly in development)
   if (
+    (token === "admin-marc-login" && !isDevMasterToken) ||
     !invite ||
     (!isDevMasterToken && invite.usedAt !== null) ||
     (invite.expiresAt && invite.expiresAt < new Date())
@@ -39,7 +40,8 @@ export async function GET(req: NextRequest) {
 
   const { token: sessionToken } = await createSession(invite.memberId);
 
-  const response = NextResponse.redirect(new URL("/quizzes", origin));
+  const redirectPath = invite.member.pinHash === null ? "/auth/set-pin" : "/quizzes";
+  const response = NextResponse.redirect(new URL(redirectPath, origin));
   response.cookies.set({
     name: SESSION_COOKIE_NAME,
     value: sessionToken,

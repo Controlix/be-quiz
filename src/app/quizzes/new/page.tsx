@@ -11,6 +11,9 @@ export default async function NewQuizPage() {
   if (!currentMember) {
     redirect("/auth/login");
   }
+  if (!currentMember.pinHash) {
+    redirect("/auth/set-pin");
+  }
 
   return (
     <div className="flex flex-1 flex-col p-4 pb-20">

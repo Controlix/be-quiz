@@ -13,21 +13,33 @@ import { AlertDialog } from "@/components/AlertDialog";
 interface MemberRosterClientProps {
   initialMembers: any[];
   currentMemberId?: string;
+  initialPinResetMember?: { id: string; name: string } | null;
+  initialResetUrl?: string | null;
 }
 
-export function MemberRosterClient({ initialMembers, currentMemberId }: MemberRosterClientProps) {
+export function MemberRosterClient({
+  initialMembers,
+  currentMemberId,
+  initialPinResetMember = null,
+  initialResetUrl = null,
+}: MemberRosterClientProps) {
   const [members, setMembers] = useState(initialMembers);
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [newInviteUrl, setNewInviteUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<"invite" | "reset" | null>(null);
 
   const [selectedRoleChange, setSelectedRoleChange] = useState<{
     member: any;
     targetRole: "USER" | "ADMIN";
   } | null>(null);
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
-  const [pinResetMember, setPinResetMember] = useState<{ id: string; name: string } | null>(null);
+  const [pinResetMember, setPinResetMember] = useState<{ id: string; name: string } | null>(
+    initialPinResetMember
+  );
+  const [isResettingPin, setIsResettingPin] = useState(false);
+  const [resetUrl, setResetUrl] = useState<string | null>(initialResetUrl);
+  const [resetMemberName, setResetMemberName] = useState<string | null>(null);
 
   const [alertState, setAlertState] = useState<{
     isOpen: boolean;
@@ -57,14 +69,14 @@ export function MemberRosterClient({ initialMembers, currentMemberId }: MemberRo
     }
   };
 
-  const copyToClipboard = (text: string) => {
+  const copyToClipboard = (text: string, key: "invite" | "reset") => {
     if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).catch(() => copyFallback(text));
     } else {
       copyFallback(text);
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2000);
   };
 
   const copyFallback = (text: string) => {
@@ -85,41 +97,50 @@ export function MemberRosterClient({ initialMembers, currentMemberId }: MemberRo
   };
 
   const handleConfirmResetPin = async () => {
-    if (!pinResetMember) return;
+    if (!pinResetMember || isResettingPin) return;
     const { id: memberId, name: memberName } = pinResetMember;
-    setPinResetMember(null);
+    setIsResettingPin(true);
 
-    const res = await adminResetMemberPinAction(memberId);
-    if (res.success) {
-      setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, pinHash: null } : m)));
-      setAlertState({
-        isOpen: true,
-        title: "PIN Gereset",
-        message: `PIN van ${memberName} is gereset. Bij de volgende aanmelding kan een nieuwe PIN worden gekozen.`,
-        variant: "success",
-        actionLabel: "Begrepen",
-      });
-    } else {
-      if (res.error === "Niet geautoriseerd.") {
-        setAlertState({
-          isOpen: true,
-          title: "Toegang Gewijzigd",
-          message:
-            "Je beheerdersrechten zijn gewijzigd of ingetrokken door een andere beheerder. Je kunt deze actie niet meer uitvoeren.",
-          actionLabel: "Naar Quizzen",
-          variant: "warning",
-          onAction: () => {
-            window.location.href = "/quizzes";
-          },
-        });
+    try {
+      const res = await adminResetMemberPinAction(memberId);
+      setPinResetMember(null);
+
+      if (res.success) {
+        setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, pinHash: null } : m)));
+        if (memberId === currentMemberId) {
+          window.location.href = "/auth/login";
+          return;
+        }
+        if (res.resetUrl) {
+          setResetUrl(res.resetUrl);
+          setResetMemberName(memberName);
+        }
       } else {
-        setAlertState({
-          isOpen: true,
-          title: "Actie Mislukt",
-          message: res.error || "Kon PIN niet resetten.",
-          variant: "error",
-        });
+        if (res.error === "Niet geautoriseerd.") {
+          const isSelfReset = memberId === currentMemberId;
+          setAlertState({
+            isOpen: true,
+            title: "Toegang Gewijzigd",
+            message: isSelfReset
+              ? "Je sessie is beëindigd of je PIN is gereset. Meld je opnieuw aan."
+              : "Je beheerdersrechten zijn gewijzigd of ingetrokken door een andere beheerder. Je kunt deze actie niet meer uitvoeren.",
+            actionLabel: isSelfReset ? "Opnieuw Aanmelden" : "Naar Quizzen",
+            variant: "warning",
+            onAction: () => {
+              window.location.href = isSelfReset ? "/auth/login" : "/quizzes";
+            },
+          });
+        } else {
+          setAlertState({
+            isOpen: true,
+            title: "Actie Mislukt",
+            message: res.error || "Kon PIN niet resetten.",
+            variant: "error",
+          });
+        }
       }
+    } finally {
+      setIsResettingPin(false);
     }
   };
 
@@ -195,15 +216,40 @@ export function MemberRosterClient({ initialMembers, currentMemberId }: MemberRo
               <span className="flex-1 truncate text-slate-600">{newInviteUrl}</span>
               <button
                 type="button"
-                onClick={() => copyToClipboard(newInviteUrl)}
+                onClick={() => copyToClipboard(newInviteUrl, "invite")}
                 className="rounded p-1 text-emerald-700 hover:bg-emerald-50"
               >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copiedKey === "invite" ? (
+                  <Check className="h-4 w-4" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
               </button>
             </div>
           </div>
         )}
       </div>
+
+      {resetUrl && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+          <p className="mb-1 text-xs font-semibold text-emerald-800">
+            {resetMemberName
+              ? `Persoonlijke PIN reset-link voor ${resetMemberName}:`
+              : "Persoonlijke PIN reset-link gegenereerd:"}
+          </p>
+          <div className="flex items-center gap-1 rounded-lg border border-emerald-200 bg-white p-1.5 text-xs">
+            <span className="flex-1 truncate text-slate-600">{resetUrl}</span>
+            <button
+              type="button"
+              onClick={() => copyToClipboard(resetUrl, "reset")}
+              aria-label="Kopieer reset-link"
+              className="rounded p-1 text-emerald-700 hover:bg-emerald-50"
+            >
+              {copiedKey === "reset" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Section 1: Beheerders */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -326,11 +372,16 @@ export function MemberRosterClient({ initialMembers, currentMemberId }: MemberRo
       <ConfirmDialog
         isOpen={pinResetMember !== null}
         title={`PIN van ${pinResetMember?.name} Resetten?`}
-        message={`Weet je zeker dat je de PIN van ${pinResetMember?.name} wilt resetten? Bij de volgende aanmelding kan deze persoon een nieuwe 4-cijferige PIN instellen.`}
-        confirmLabel="Ja, Reset PIN"
+        message={`Weet je zeker dat je de PIN van ${pinResetMember?.name} wilt resetten? Alle actieve sessies worden beëindigd en er wordt een persoonlijke reset-link gegenereerd.`}
+        confirmLabel={isResettingPin ? "Bezig..." : "Ja, Reset PIN"}
         cancelLabel="Annuleren"
+        disabled={isResettingPin}
         onConfirm={handleConfirmResetPin}
-        onCancel={() => setPinResetMember(null)}
+        onCancel={() => {
+          if (!isResettingPin) {
+            setPinResetMember(null);
+          }
+        }}
       />
 
       {/* Alert / Warning / Error Dialog */}

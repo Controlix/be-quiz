@@ -10,6 +10,12 @@ vi.mock("next/headers", () => ({
   cookies: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  }),
+}));
+
 vi.mock("@/lib/db", () => ({
   prisma: {
     session: {
@@ -68,7 +74,7 @@ describe("AdminLayout Access Guard", () => {
     vi.mocked(prisma.session.findUnique).mockResolvedValue({
       id: "sess-expired",
       expiresAt: new Date(Date.now() - 60_000),
-      member: { id: "admin-1", name: "Marc", role: "ADMIN" },
+      member: { id: "admin-1", name: "Marc", role: "ADMIN", pinHash: "hashed-pin" },
     } as any);
 
     const element = await AdminLayout({
@@ -81,6 +87,23 @@ describe("AdminLayout Access Guard", () => {
     expect(html).not.toContain("Protected Admin Content");
   });
 
+  it("redirects to /auth/set-pin when authenticated member has pinHash: null before role check", async () => {
+    vi.mocked(cookies).mockResolvedValue({
+      get: () => ({ name: "session_token", value: "raw-nopin-token" }),
+    } as any);
+    vi.mocked(prisma.session.findUnique).mockResolvedValue({
+      id: "sess-nopin",
+      expiresAt: new Date(Date.now() + 60_000),
+      member: { id: "user-nopin", name: "NoPin", role: "USER", pinHash: null },
+    } as any);
+
+    await expect(
+      AdminLayout({
+        children: React.createElement("div", null, "Protected Admin Content"),
+      })
+    ).rejects.toThrow("NEXT_REDIRECT:/auth/set-pin");
+  });
+
   it("renders AdminUnauthorizedDialog when user has role USER", async () => {
     vi.mocked(cookies).mockResolvedValue({
       get: () => ({ name: "session_token", value: "raw-user-token" }),
@@ -88,7 +111,7 @@ describe("AdminLayout Access Guard", () => {
     vi.mocked(prisma.session.findUnique).mockResolvedValue({
       id: "sess-user",
       expiresAt: new Date(Date.now() + 60_000),
-      member: { id: "user-1", name: "Regular", role: "USER" },
+      member: { id: "user-1", name: "Regular", role: "USER", pinHash: "hashed-pin" },
     } as any);
 
     const element = await AdminLayout({
@@ -112,7 +135,7 @@ describe("AdminLayout Access Guard", () => {
     vi.mocked(prisma.session.findUnique).mockResolvedValue({
       id: "sess-admin",
       expiresAt: new Date(Date.now() + 60_000),
-      member: { id: "admin-1", name: "Marc", role: "ADMIN" },
+      member: { id: "admin-1", name: "Marc", role: "ADMIN", pinHash: "hashed-pin" },
     } as any);
 
     const element = await AdminLayout({

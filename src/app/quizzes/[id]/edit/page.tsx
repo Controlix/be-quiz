@@ -17,9 +17,15 @@ export default async function EditQuizPage({ params }: EditQuizPageProps) {
     notFound();
   }
 
-  // Server-side admin role check
+  // Server-side PIN setup & admin role check
   const currentMember = await getSessionMember();
-  if (!currentMember || currentMember.role !== "ADMIN") {
+  if (!currentMember) {
+    redirect(`/quizzes/${id}`);
+  }
+  if (!currentMember.pinHash) {
+    redirect("/auth/set-pin");
+  }
+  if (currentMember.role !== "ADMIN") {
     redirect(`/quizzes/${id}`);
   }
 

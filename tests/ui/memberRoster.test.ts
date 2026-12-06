@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemberRosterClient } from "@/components/MemberRosterClient";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 describe("MemberRosterClient - Partitioned Roles UI", () => {
   const mockMembers = [
@@ -56,5 +57,49 @@ describe("MemberRosterClient - Partitioned Roles UI", () => {
     );
 
     expect(html).toContain("Maak Beheerder");
+  });
+
+  it("renders updated PIN reset ConfirmDialog copy when initialPinResetMember is set", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(MemberRosterClient, {
+        initialMembers: mockMembers,
+        currentMemberId: "admin-1",
+        initialPinResetMember: { id: "user-1", name: "Thomas (User)" },
+      })
+    );
+
+    expect(html).toContain("PIN van Thomas (User) Resetten?");
+    expect(html).toContain("actieve sessies");
+    expect(html).toContain("reset-link");
+  });
+
+  it("renders inline emerald resetUrl copy banner when initialResetUrl is provided", () => {
+    const resetUrl = "https://quiz.example.com/auth/join?token=reset-abc-123";
+    const html = renderToStaticMarkup(
+      React.createElement(MemberRosterClient, {
+        initialMembers: mockMembers,
+        currentMemberId: "admin-1",
+        initialResetUrl: resetUrl,
+      })
+    );
+
+    expect(html).toContain("bg-emerald-50");
+    expect(html).toContain(resetUrl);
+    expect(html).toContain("Kopieer reset-link");
+  });
+
+  it("renders disabled attribute on ConfirmDialog buttons when disabled is true", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(ConfirmDialog, {
+        isOpen: true,
+        title: "Resetten?",
+        message: "Bevestig actie",
+        disabled: true,
+        onConfirm: () => {},
+        onCancel: () => {},
+      })
+    );
+
+    expect(html.match(/disabled=""/g)).toHaveLength(2);
   });
 });

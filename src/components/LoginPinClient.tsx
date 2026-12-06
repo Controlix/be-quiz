@@ -2,25 +2,24 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { loginWithPinAction, setupInitialPinAction } from "@/actions/authActions";
-import { User, Lock, AlertCircle, ArrowRight } from "lucide-react";
+import { loginWithPinAction } from "@/actions/authActions";
+import { User, Lock, AlertCircle, ArrowRight, Link2 } from "lucide-react";
 
 interface LoginMember {
   id: string;
   name: string;
-  role: string;
   hasPin: boolean;
 }
 
 interface LoginPinClientProps {
   members: LoginMember[];
+  initialSelectedMemberId?: string;
 }
 
-export function LoginPinClient({ members }: LoginPinClientProps) {
+export function LoginPinClient({ members, initialSelectedMemberId = "" }: LoginPinClientProps) {
   const router = useRouter();
-  const [selectedMemberId, setSelectedMemberId] = useState<string>("");
+  const [selectedMemberId, setSelectedMemberId] = useState<string>(initialSelectedMemberId);
   const [pin, setPin] = useState("");
-  const [confirmPin, setConfirmPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showInviteOption, setShowInviteOption] = useState(false);
@@ -30,7 +29,7 @@ export function LoginPinClient({ members }: LoginPinClientProps) {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedMember) return;
+    if (!selectedMember || !selectedMember.hasPin) return;
     setError(null);
 
     if (pin.length !== 4 || !/^\d{4}$/.test(pin)) {
@@ -39,28 +38,15 @@ export function LoginPinClient({ members }: LoginPinClientProps) {
     }
 
     setLoading(true);
-
-    if (selectedMember.hasPin) {
+    try {
       const res = await loginWithPinAction(selectedMember.id, pin);
       if (res.success) {
         router.push("/quizzes");
       } else {
         setError(res.error || "Ongeldige PIN.");
-        setLoading(false);
       }
-    } else {
-      if (confirmPin && pin !== confirmPin) {
-        setError("De pincodes komen niet overeen.");
-        setLoading(false);
-        return;
-      }
-      const res = await setupInitialPinAction(selectedMember.id, pin);
-      if (res.success) {
-        router.push("/quizzes");
-      } else {
-        setError(res.error || "Kon PIN niet instellen.");
-        setLoading(false);
-      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -93,7 +79,7 @@ export function LoginPinClient({ members }: LoginPinClientProps) {
       {!selectedMember ? (
         <div className="space-y-4">
           <div>
-            <label className="mb-2 block flex items-center gap-1.5 text-xs font-bold text-slate-700">
+            <label className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700">
               <User className="h-4 w-4 text-blue-600" />
               <span>Wie ben jij?</span>
             </label>
@@ -108,19 +94,55 @@ export function LoginPinClient({ members }: LoginPinClientProps) {
                   onClick={() => {
                     setSelectedMemberId(m.id);
                     setPin("");
-                    setConfirmPin("");
                     setError(null);
                   }}
                   className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-left transition-all hover:border-blue-500 hover:bg-blue-50/50 active:scale-[0.99]"
                 >
                   <span className="text-sm font-semibold text-slate-900">{m.name}</span>
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 uppercase">
-                    {m.hasPin ? "PIN ingesteld" : "Nieuw (kies PIN)"}
+                    {m.hasPin ? "PIN ingesteld" : "Wacht op uitnodigingslink"}
                   </span>
                 </button>
               ))}
             </div>
           </div>
+        </div>
+      ) : !selectedMember.hasPin ? (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <p className="text-xs text-slate-500">Aanmelden als:</p>
+              <h3 className="text-base font-bold text-slate-900">{selectedMember.name}</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedMemberId("");
+                setPin("");
+                setError(null);
+              }}
+              className="text-xs font-medium text-blue-600 hover:underline"
+            >
+              Wijzig
+            </button>
+          </div>
+
+          <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
+            <p className="font-bold">Uitnodigings- of reset-link vereist</p>
+            <p>
+              Je hebt nog geen actieve PIN. Open de persoonlijke uitnodigingslink of PIN reset-link
+              die een beheerder je heeft gestuurd, of plak de link hieronder.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowInviteOption(true)}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-black active:scale-[0.99]"
+          >
+            <Link2 className="h-4 w-4" />
+            <span>Plak uitnodigingslink of code</span>
+          </button>
         </div>
       ) : (
         <form onSubmit={handleLogin} className="space-y-4">
@@ -134,7 +156,6 @@ export function LoginPinClient({ members }: LoginPinClientProps) {
               onClick={() => {
                 setSelectedMemberId("");
                 setPin("");
-                setConfirmPin("");
                 setError(null);
               }}
               className="text-xs font-medium text-blue-600 hover:underline"
@@ -144,17 +165,10 @@ export function LoginPinClient({ members }: LoginPinClientProps) {
           </div>
 
           <div>
-            <label className="mb-1 block flex items-center gap-1.5 text-xs font-bold text-slate-700">
+            <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700">
               <Lock className="h-3.5 w-3.5 text-blue-600" />
-              <span>
-                {selectedMember.hasPin ? "Voer je 4-cijferige PIN in" : "Kies een 4-cijferige PIN"}
-              </span>
+              <span>Voer je 4-cijferige PIN in</span>
             </label>
-            {!selectedMember.hasPin && (
-              <p className="mb-2 text-[11px] text-slate-500">
-                Dit is je eerste keer. Kies een 4-cijferige pincode om voortaan snel aan te melden.
-              </p>
-            )}
             <input
               type="password"
               inputMode="numeric"
@@ -168,38 +182,12 @@ export function LoginPinClient({ members }: LoginPinClientProps) {
             />
           </div>
 
-          {!selectedMember.hasPin && (
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                Bevestig je 4-cijferige PIN
-              </label>
-              <input
-                type="password"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={4}
-                value={confirmPin}
-                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ""))}
-                placeholder="••••"
-                className="w-full rounded-xl border border-slate-200 p-3 text-center font-mono text-2xl tracking-[0.5em] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-hidden"
-              />
-            </div>
-          )}
-
           <button
             type="submit"
-            disabled={
-              loading || pin.length !== 4 || (!selectedMember.hasPin && confirmPin.length !== 4)
-            }
+            disabled={loading || pin.length !== 4}
             className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-black active:scale-[0.99] disabled:opacity-50"
           >
-            <span>
-              {loading
-                ? "Bezig..."
-                : selectedMember.hasPin
-                  ? "Aanmelden"
-                  : "PIN Instellen & Aanmelden"}
-            </span>
+            <span>{loading ? "Bezig..." : "Aanmelden"}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>

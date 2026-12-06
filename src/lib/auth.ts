@@ -27,10 +27,37 @@ export async function verifyMemberPin(memberId: string, pin: string): Promise<bo
   return member.pinHash === hashToken(pin);
 }
 
-export async function resetMemberPin(memberId: string): Promise<void> {
-  await prisma.member.update({
+export async function resetMemberPin(
+  memberId: string,
+  db: Pick<typeof prisma, "member"> = prisma
+): Promise<void> {
+  await db.member.update({
     where: { id: memberId },
     data: { pinHash: null },
+  });
+}
+
+export async function resetMemberPinAndIssueResetInvite(
+  memberId: string,
+  tokenHash: string
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await resetMemberPin(memberId, tx);
+    await tx.session.deleteMany({ where: { memberId } });
+    await tx.invite.upsert({
+      where: { memberId },
+      update: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: null,
+      },
+      create: {
+        memberId,
+        tokenHash,
+        usedAt: null,
+        expiresAt: null,
+      },
+    });
   });
 }
 

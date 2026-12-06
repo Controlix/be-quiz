@@ -1,28 +1,11 @@
-import { prisma } from "@/lib/db";
+import { getLoginMembers } from "@/services/memberService";
 import { LoginPinClient } from "@/components/LoginPinClient";
 import { Trophy } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
-  const members = await prisma.member.findMany({
-    select: {
-      id: true,
-      name: true,
-      role: true,
-      pinHash: true,
-    },
-    orderBy: {
-      name: "asc",
-    },
-  });
-
-  const loginMembers = members.map((m) => ({
-    id: m.id,
-    name: m.name,
-    role: m.role,
-    hasPin: m.pinHash !== null,
-  }));
+  const loginMembers = await getLoginMembers();
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-6">

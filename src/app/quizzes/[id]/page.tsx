@@ -23,6 +23,9 @@ export default async function QuizDetailPage({ params }: QuizPageProps) {
   if (!currentMember) {
     redirect("/auth/login");
   }
+  if (!currentMember.pinHash) {
+    redirect("/auth/set-pin");
+  }
 
   const ratingSummary = await getQuizRatingSummary(quiz.id, currentMember.id);
   const allMembers = currentMember.role === "ADMIN" ? await getAllMembers() : [];

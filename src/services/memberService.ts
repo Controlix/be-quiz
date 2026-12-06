@@ -13,6 +13,27 @@ export async function getAllMembers(): Promise<Array<{ id: string; name: string 
   });
 }
 
+export async function getLoginMembers(): Promise<
+  Array<{ id: string; name: string; hasPin: boolean }>
+> {
+  const members = await prisma.member.findMany({
+    select: {
+      id: true,
+      name: true,
+      pinHash: true,
+    },
+    orderBy: {
+      name: "asc",
+    },
+  });
+
+  return members.map((m) => ({
+    id: m.id,
+    name: m.name,
+    hasPin: m.pinHash !== null,
+  }));
+}
+
 export async function updateMemberRole(
   targetMemberId: string,
   newRole: "USER" | "ADMIN",

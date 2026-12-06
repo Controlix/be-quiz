@@ -11,6 +11,9 @@ export default async function QuizzesPage() {
   if (!currentMember) {
     redirect("/auth/login");
   }
+  if (!currentMember.pinHash) {
+    redirect("/auth/set-pin");
+  }
 
   const [quizzes, teamName] = await Promise.all([getAllQuizzes(), getDefaultTeamName()]);
   const quizIds = quizzes.map((q) => q.id);
