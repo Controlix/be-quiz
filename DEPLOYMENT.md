@@ -5,7 +5,7 @@
 - **Compute & Storage Deep Dive:** [docs/deployment/overview.md](docs/deployment/overview.md) & [docs/infrastructure/overview.md](docs/infrastructure/overview.md)
 - **Software Boundaries:** [docs/architecture/overview.md](docs/architecture/overview.md)
 - **Migrating an Existing Vercel Instance:** [docs/deployment/migration-vercel-to-dokploy.md](docs/deployment/migration-vercel-to-dokploy.md)
-- **Archived Vercel Hosting Guide:** [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md) _(legacy reference; Vercel Preview builds remain active for PR previews)_
+- **Archived Vercel Hosting Guide:** [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md) _(legacy reference; Vercel GitHub integration is disconnected)_
 
 ---
 
@@ -164,7 +164,7 @@ npm run db:migrate -- --name describe_your_change
 
 On Dokploy Compose deployments, the `migrate` init service runs `./node_modules/.bin/prisma migrate deploy` automatically before `app` starts.
 
-_(Note for active Vercel Preview builds: `npm run build` runs `npx prisma migrate deploy` on `VERCEL_ENV=production` and skips migrations on `VERCEL_ENV=preview` so PR previews do not mutate a shared database. Use `[vercel skip]` in commit messages for docs-only or Docker-only changes that should skip Vercel builds.)_
+_(Note: Vercel GitHub integration is disconnected; `package.json` `"build"` retains a `VERCEL_ENV !== 'preview'` guard only for manual/local preview-safe builds.)_
 
 ### Check Migration Status & Backups
 

@@ -155,7 +155,7 @@ docker run -d \
 
 ## 3. Model B: Vercel Serverless PaaS (Archived / PR Previews)
 
-> **Note:** Dokploy / Docker is the preferred production hosting model. See [Archived Vercel Guide](archive/vercel.md) for full legacy Vercel setup instructions. Vercel Preview builds remain active for pull requests (`npm run build` skips `prisma migrate deploy` when `VERCEL_ENV=preview`).
+> **Note:** Dokploy / Docker is the preferred production hosting model. See [Archived Vercel Guide](archive/vercel.md) for full legacy Vercel setup instructions (Vercel GitHub integration is disconnected; `npm run build` retains a `VERCEL_ENV !== 'preview'` guard for compatibility).
 
 ### 3.1 How Serverless Mode Operates
 

@@ -350,6 +350,10 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
     vi.restoreAllMocks();
     process.env = { ...originalEnv };
     delete process.env.ENABLE_AI_VISION;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    delete process.env.AI_API_KEY;
     mockState.headers = new Headers({ "x-forwarded-for": "203.0.113.20" });
     mockState.sessionMember = null;
     await resetRateLimitersForTest();
@@ -546,6 +550,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
     const member = await createTestMember("FlyerMimeMember");
     mockState.sessionMember = { id: member.id, name: member.name, role: "USER" };
     process.env.ENABLE_AI_VISION = "true";
+    process.env.GEMINI_API_KEY = "ci-test-vision-key";
 
     const saveSpy = vi.spyOn(storage, "saveUploadedFlyer").mockResolvedValue("/uploads/mock.jpg");
     const extractSpy = vi.spyOn(visionService, "extractQuizDetailsFromImage").mockResolvedValue({
@@ -579,6 +584,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
     const member = await createTestMember("FlyerNonFileMember");
     mockState.sessionMember = { id: member.id, name: member.name, role: "USER" };
     process.env.ENABLE_AI_VISION = "true";
+    process.env.GEMINI_API_KEY = "ci-test-vision-key";
 
     const buildStringFileReq = (url: string) => {
       const formData = new FormData();
@@ -604,6 +610,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
     const member = await createTestMember("FlyerQuotaMember");
     mockState.sessionMember = { id: member.id, name: member.name, role: "USER" };
     process.env.ENABLE_AI_VISION = "true";
+    process.env.GEMINI_API_KEY = "ci-test-vision-key";
 
     vi.spyOn(storage, "saveUploadedFlyer").mockResolvedValue("/uploads/mock.jpg");
     vi.spyOn(visionService, "extractQuizDetailsFromImage").mockResolvedValue({
