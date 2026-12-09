@@ -158,7 +158,7 @@ BE-Quiz supports deployment on **Vercel** (Serverless PaaS) as well as self-host
 
 - **Architecture & Runtime Boundaries:** [docs/architecture/overview.md](docs/architecture/overview.md)
 - **Compute & Deployment Models:** [docs/deployment/overview.md](docs/deployment/overview.md) (step-by-step Dokploy / Docker Compose guide in [DEPLOYMENT.md](./DEPLOYMENT.md); archived Vercel hosting guide in [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md))
-- **Infrastructure & Backing Services:** [docs/infrastructure/overview.md](docs/infrastructure/overview.md)
+- **Infrastructure & Backing Services:** [docs/infrastructure/overview.md](docs/infrastructure/overview.md) & [docs/infrastructure/backing-services.md](docs/infrastructure/backing-services.md)
 - **Database Schema & ERD:** [docs/database/schema.md](docs/database/schema.md)
 - **API Specification (OpenAPI):** [docs/api/openapi.yaml](docs/api/openapi.yaml)
 

@@ -1,6 +1,6 @@
 ---
 name: documenting-feature-release
-description: "Use when finishing any implementation plan, feature, bugfix, or milestone release before claiming work is complete or ready to merge — enforces strict synchronization of CHANGELOG.md, docs/roadmap.md, DEPLOYMENT.md, .env.example, database schema, and API contracts."
+description: "Use when finishing any implementation plan, feature, bugfix, or milestone release before claiming work is complete or ready to merge — enforces strict synchronization of CHANGELOG.md, docs/roadmap.md, DEPLOYMENT.md, docs/deployment/, docs/infrastructure/, docs/architecture/, .env.example, database schema, API contracts, and ADRs."
 ---
 
 # Documenting Feature Releases & Plan Closeout
@@ -23,8 +23,8 @@ Before declaring work finished, run `git diff --stat HEAD` (or diff against your
 ├─────────────────────────────────────────────────────────────┤
 │ 1. CHANGELOG.md              → Version, date, categories    │
 │ 2. docs/roadmap.md & Archive → Archive finished items       │
-│ 3. DEPLOYMENT.md & Env       → .env.example, setup guides   │
-│ 4. Schema, OpenAPI & ADRs    → schema.md, openapi, docs/adr │
+│ 3. DEPLOYMENT.md, Env & Infra→ .env, deploy/, infrastructure│
+│ 4. Arch, Schema, API & ADRs  → arch, schema, openapi, adrs  │
 │ 5. Plan Tracking             → All plan checkboxes marked   │
 │ 6. Git Release Tagging       → Annotated tag vX.Y.Z pushed  │
 └─────────────────────────────────────────────────────────────┘
@@ -53,7 +53,7 @@ Before declaring work finished, run `git diff --stat HEAD` (or diff against your
 
 ---
 
-### Gate 3: Deployment Documentation & Environment Variables
+### Gate 3: Deployment, Infrastructure Documentation & Environment Variables
 
 - **Audit New Environment Variables:**
   ```bash
@@ -62,11 +62,14 @@ Before declaring work finished, run `git diff --stat HEAD` (or diff against your
 - **Sync `.env.example`:** Every new variable or capability flag (`ENABLE_*`) must be present in `.env.example` with clear comments explaining purpose, default value, and required external credentials.
 - **Sync Root `DEPLOYMENT.md`:** Update the Environment Variables Reference table and add configuration steps for any new external service, permission grants, or keys.
 - **Sync `docs/deployment/overview.md`:** Document compute model impact (Docker standalone container, background promises, Next.js `after()`, or Vercel serverless preview behavior).
+- **Sync `docs/infrastructure/overview.md` & `docs/infrastructure/backing-services.md`:** Update the live provider/DNS topology schematic (`overview.md`) and backing services, storage behavior, ingress/rate-limiting layers, backup targets, and outbound egress hosts (`backing-services.md`) whenever hosting, networking, storage, or external API dependencies change.
 
 ---
 
-### Gate 4: Database Schema, API Contracts & ADRs
+### Gate 4: Architecture, Database Schema, API Contracts & ADRs
 
+- **Architecture Overview (`docs/architecture/overview.md`):**
+  - If subsystem boundaries, runtime execution splits, domain event flows, or architectural invariants changed, update `docs/architecture/overview.md`.
 - **Database Schema (`docs/database/schema.md`):**
   - If `prisma/schema.prisma` was modified (new models, relations, or fields), update `docs/database/schema.md` to reflect the changes.
   - Verify migration instructions (`prisma migrate`).

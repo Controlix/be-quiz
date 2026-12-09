@@ -2,7 +2,7 @@
 
 This document outlines the deployment models, compute execution environments, build pipelines, and operational procedures for **be-quiz**.
 
-For the logical application architecture and service boundaries, consult [Architecture Overview](../architecture/overview.md). For physical backing services, databases, and storage topologies, consult [Infrastructure Overview](../infrastructure/overview.md). For step-by-step production setup on Dokploy, see root [DEPLOYMENT.md](../../DEPLOYMENT.md). For migrating an existing Vercel deployment to Dokploy, see [Vercel to Dokploy Migration Guide](migration-vercel-to-dokploy.md). For the archived Vercel setup guide, see [Archived Vercel Guide](archive/vercel.md).
+For the logical application architecture and service boundaries, consult [Architecture Overview](../architecture/overview.md). For physical/cloud topology, consult [Infrastructure Overview](../infrastructure/overview.md); for backing services, database pooling, and storage tiers, consult [Backing Services, Storage & Egress](../infrastructure/backing-services.md). For step-by-step production setup on Dokploy, see root [DEPLOYMENT.md](../../DEPLOYMENT.md). For migrating an existing Vercel deployment to Dokploy, see [Vercel to Dokploy Migration Guide](migration-vercel-to-dokploy.md). For the archived Vercel setup guide, see [Archived Vercel Guide](archive/vercel.md).
 
 ---
 

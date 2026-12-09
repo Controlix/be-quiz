@@ -4,16 +4,16 @@ This directory separates **current** documentation from **historical / archived*
 
 ## Current Documentation
 
-| Path                                              | Purpose                                                                                                                            |
-| :------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
-| [`roadmap.md`](./roadmap.md)                      | Active priorities and future backlog only                                                                                          |
-| [`architecture/`](./architecture/overview.md)     | System boundaries, RSVP state model, and roles/permissions                                                                         |
-| [`database/schema.md`](./database/schema.md)      | PostgreSQL / Prisma schema and entity relationships                                                                                |
-| [`api/openapi.yaml`](./api/openapi.yaml)          | OpenAPI 3.1 HTTP route contract (single source of truth)                                                                           |
-| [`infrastructure/`](./infrastructure/overview.md) | Database pooling, dual-mode asset storage, egress integrations, and [production topology](./infrastructure/production-topology.md) |
-| [`deployment/`](./deployment/overview.md)         | Compute models, Dokploy migration runbook, and VPS architectures                                                                   |
-| [`integrations.md`](./integrations.md)            | External integrations matrix and capability guardrails                                                                             |
-| [`adr/`](./adr/template.md)                       | Architecture Decision Records (MADR format)                                                                                        |
+| Path                                              | Purpose                                                                                                                                                    |
+| :------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`roadmap.md`](./roadmap.md)                      | Active priorities and future backlog only                                                                                                                  |
+| [`architecture/`](./architecture/overview.md)     | System boundaries, RSVP state model, and roles/permissions                                                                                                 |
+| [`database/schema.md`](./database/schema.md)      | PostgreSQL / Prisma schema and entity relationships                                                                                                        |
+| [`api/openapi.yaml`](./api/openapi.yaml)          | OpenAPI 3.1 HTTP route contract (single source of truth)                                                                                                   |
+| [`infrastructure/`](./infrastructure/overview.md) | Production provider/DNS topology ([overview](./infrastructure/overview.md)) and [backing services, storage & egress](./infrastructure/backing-services.md) |
+| [`deployment/`](./deployment/overview.md)         | Compute models, Dokploy migration runbook, and VPS architectures                                                                                           |
+| [`integrations.md`](./integrations.md)            | External integrations matrix and capability guardrails                                                                                                     |
+| [`adr/`](./adr/template.md)                       | Architecture Decision Records (MADR format)                                                                                                                |
 
 _(See root [`DEPLOYMENT.md`](../DEPLOYMENT.md) for the step-by-step Dokploy / Docker Compose production guide and [`CHANGELOG.md`](../CHANGELOG.md) for version release notes.)_
 

@@ -3,7 +3,7 @@
 Welcome to the **be-quiz** architecture documentation. This document outlines the high-level application architecture, subsystem boundaries, domain services, and runtime execution split between the browser and the server.
 
 For details on compute models and deployment methods (Vercel vs. Docker), see [Deployment Overview](../deployment/overview.md).  
-For details on backing services, databases, storage tiers, and networking, see [Infrastructure Overview](../infrastructure/overview.md).
+For details on backing services, databases, storage tiers, and networking, see [Infrastructure Overview](../infrastructure/overview.md) and [Backing Services, Storage & Egress](../infrastructure/backing-services.md).
 
 ---
 

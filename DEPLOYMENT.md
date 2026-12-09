@@ -2,7 +2,7 @@
 
 **Dokploy with Docker Compose (`docker-compose.prod.yml`)** is the primary, preferred production deployment strategy for **be-quiz**.
 
-- **Compute & Storage Deep Dive:** [docs/deployment/overview.md](docs/deployment/overview.md) & [docs/infrastructure/overview.md](docs/infrastructure/overview.md)
+- **Compute & Storage Deep Dive:** [docs/deployment/overview.md](docs/deployment/overview.md), [docs/infrastructure/overview.md](docs/infrastructure/overview.md) & [docs/infrastructure/backing-services.md](docs/infrastructure/backing-services.md)
 - **Software Boundaries:** [docs/architecture/overview.md](docs/architecture/overview.md)
 - **Migrating an Existing Vercel Instance:** [docs/deployment/migration-vercel-to-dokploy.md](docs/deployment/migration-vercel-to-dokploy.md)
 - **Archived Vercel Hosting Guide:** [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md) _(legacy reference; Vercel GitHub integration is disconnected)_
