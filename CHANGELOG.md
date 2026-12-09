@@ -5,6 +5,18 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.11.1] - 2026-12-09
+
+### Added
+
+- **Docker Compose Production Smoke Test (`scripts/docker-smoke.sh`, `.github/workflows/ci.yml` `docker-smoke`, `#E.3`):** Added an isolated end-to-end production Compose smoke test (`--env-file /dev/null` against `docker-compose.prod.yml` + ephemeral loopback port override) verifying `migrator` exit `0`, DB-free `next build`, `app` healthcheck, `GET /auth/login` (`200`), `UID 1001` runtime write to `/app/public/uploads/`, and runtime `GET /uploads/smoke-check.png` (`200`, `image/png`, `nosniff`) without container restarts.
+
+### Changed
+
+- **CI Runtime & Database Parity (`.github/workflows/ci.yml`, `docs/adr/0005-ci-postgresql-service-container.md`, `docs/deployment/overview.md`):** Upgraded the GitHub Actions `validate` job from Node `22` / `postgres:16-alpine` to **Node `24`** / **`postgres:17-alpine`** matching `Dockerfile` and `docker-compose.prod.yml` (`ADR 0010`), and amended `ADR 0005`.
+
+---
+
 ## [v2.11.0] - 2026-12-09
 
 ### Added
