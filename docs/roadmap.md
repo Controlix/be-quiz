@@ -185,7 +185,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
      1. **Planned Prisma 7 Migration (When Scheduled):** Upgrade both `prisma` and `@prisma/client` together, migrate `DATABASE_URL` and `seed` config from `prisma/schema.prisma` / `package.json` into `prisma.config.ts`, configure `@prisma/adapter-pg` in `src/lib/db.ts` and `prisma/seed.ts`, refactor `@prisma/client` imports to the generated client output, and update `Dockerfile`.
      2. **TypeScript 7 Ecosystem Alignment:** Defer upgrading to TypeScript 7 until `@typescript-eslint` and Next.js release official peer support.
 2. **Automated PostgreSQL & Uploads Backup (+ Restore Verification):**
-   - **Status:** `[ ] Open (Needs Spec)`
+   - **Status:** `[ ] Spec Ready: [docs/superpowers/specs/2026-12-06-automated-backups-design.md](superpowers/specs/2026-12-06-automated-backups-design.md)` (Aligned with [ADR 0014](adr/0014-automated-dokploy-s3-backups.md))
    - **Problem / Risk:** Following the move to Dokploy (`ADR 0010`), both the PostgreSQL database (`postgres_data`) and local uploaded assets (`uploads_data` at `/app/public/uploads`) reside on a single VPS with only manual `pg_dump` instructions in `DEPLOYMENT.md`. A VPS disk failure or accidental/malicious destructive change would risk permanent data/asset loss (complements the preventive anti-abuse guardrails shipped in `v2.10.0`).
    - **Requirement:**
      - Establish automated, scheduled off-box backups covering **both** PostgreSQL (`pg_dump --format=custom`) and `/app/public/uploads` (flyers and feedback screenshots) with retention cleanup.
