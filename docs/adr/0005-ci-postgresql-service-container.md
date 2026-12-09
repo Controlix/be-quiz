@@ -75,3 +75,8 @@ We chose **Option 3 (GitHub Actions Native Service Container)** because it provi
 - Verified by checking workflow syntax and running `DATABASE_URL="postgresql://quiz:quiz@localhost:5432/be_quiz?schema=test" npm run check:all` locally.
 
 > **Amendment (2026-11-29 — [ADR 0009](0009-versioned-prisma-migrate-workflow.md)):** Historical `npx prisma db push` schema initialization in `.github/workflows/ci.yml` has been superseded by `npx prisma migrate deploy` using checked-in SQL migrations under `prisma/migrations/`.
+
+> **Amendment (2026-12-09 — `#E.3` CI Parity & Docker Compose Smoke Test, [ADR 0010](0010-dokploy-docker-primary-hosting.md) & [ADR 0011](0011-testing-strategy-and-scope-boundaries.md)):**
+>
+> - Upgraded the `validate` service container and runtime in `.github/workflows/ci.yml` from `postgres:16-alpine` and Node `22` to **`postgres:17-alpine`** and **Node `24`** to match `Dockerfile` and `docker-compose.prod.yml`.
+> - Added the `docker-smoke` job (`needs: validate`) executing `./scripts/docker-smoke.sh` to build and boot `docker-compose.prod.yml` (`--env-file /dev/null`), verify DB-free `next build` and `migrator` exit `0`, wait for the `app` healthcheck, verify `GET /auth/login` (`200`), write a runtime PNG asset as `UID 1001` into `/app/public/uploads/`, and assert runtime `GET /uploads/smoke-check.png` (`200`, `image/png`, `nosniff`) without restarting `app`.

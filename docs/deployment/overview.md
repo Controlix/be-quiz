@@ -151,6 +151,12 @@ docker run -d \
   be-quiz:latest
 ```
 
+To run the same isolated Compose production smoke check used in GitHub Actions CI (`.github/workflows/ci.yml` `docker-smoke` job — builds `docker-compose.prod.yml` with `--env-file /dev/null`, verifies `migrator`, `app` healthcheck, `GET /auth/login`, and `UID 1001` runtime `/uploads/` serving):
+
+```bash
+./scripts/docker-smoke.sh
+```
+
 ### 2.4 Automated Off-Site Backups & Disaster Recovery
 
 Production PostgreSQL (`postgres_data`) and uploads (`uploads_data`) are backed up daily to **Backblaze B2** via Dokploy's built-in Compose backup and volume-backup schedules (`03:00` DB keeping `30`, `03:15` uploads keeping `14`, `turnOff: false`; see [ADR 0014](../adr/0014-automated-dokploy-s3-backups.md)).
