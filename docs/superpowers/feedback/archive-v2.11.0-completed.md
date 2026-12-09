@@ -21,6 +21,7 @@
   - **Automated Dokploy Schedules:**
     - PostgreSQL (`Lc99t5NKXI_0xi8Am4f_o`): daily `0 3 * * *`, `be_quiz` / `quiz`, prefix `dokploy/postgres`, `keepLatestCount: 30`.
     - Uploads Volume (`GlOb4pu-puOY2JsPro5KE`): daily `15 3 * * *`, `be-quiz-8c0dsm_uploads_data`, prefix `dokploy/uploads`, `keepLatestCount: 14`, `turnOff: false`.
+  - **Backup Failure Alerting:** Configured `Resend Backup Alerts` (`JfcLx9npdrcilK4c5qm0a`) on Dokploy using verified subdomain `notify.marcbogaerts.be` (`alerts@notify.marcbogaerts.be`) with both `databaseBackup: true` and `volumeBackup: true`.
   - **Empirical Verification (Local Drill + Live Smoke Backups):**
     - Verified isolated `docker-compose.prod.yml` backup/restore drill (`down -v`, `up --no-start`, `gunzip | pg_restore`, `find /target -mindepth 1 -delete && tar -xf ... && chown -R 1001:1001 /target`, `prisma migrate status`, `1|1` `Member`/`Quiz` counts, HTTP `200` on `/uploads/drill-flyer.png` and `/uploads/feedback/drill-shot.png`, and `UID 1001` write/delete checks).
     - Verified live B2 uploads at `be-quiz-8c0dsm_postgres/dokploy/postgres/2026-12-09T12-57-36-407Z.sql.gz` (`17,818` bytes) and `be-quiz-8c0dsm_app/dokploy/uploads/be-quiz-8c0dsm_uploads_data-2026-12-09T12-35-43-592Z.tar` (`2,734,080` bytes).

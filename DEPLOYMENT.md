@@ -200,7 +200,8 @@ Both persistent volumes (`postgres_data` and `uploads_data`) are backed up daily
    - **Uploads Volume (`app`):** Volume `be-quiz-8c0dsm_uploads_data` (`uploads_data` must remain a Compose named volume), cron `15 3 * * *` (daily `03:15`), prefix `dokploy/uploads`, keep latest `14`, **Turn off container:** `No` (`turnOff: false`), enabled.
    - Dokploy automatically nests each service under `<appName>_<serviceName>/` (e.g. `be-quiz-8c0dsm_postgres/dokploy/postgres/...sql.gz` and `be-quiz-8c0dsm_app/dokploy/uploads/be-quiz-8c0dsm_uploads_data-...tar`).
 4. **Configure Backup Failure Notifications (`Settings → Notifications`):**
-   - Dokploy has no built-in alert inbox banner, so attach at least one notification provider (**Email/SMTP**, **Resend**, **Discord**, **Slack**, **Telegram**, or **Ntfy**) to surface S3 credential expirations or failed runs immediately.
+   - Dokploy has no built-in alert inbox banner, so attach at least one notification provider (**Resend**, **Email/SMTP**, **Discord**, **Slack**, **Telegram**, or **Ntfy**) to surface S3 credential expirations or failed runs immediately.
+   - If using **Resend** with a custom domain, verify a dedicated subdomain (e.g., `notify.marcbogaerts.be` with Resend's DKIM `TXT` and SPF `CNAME` records in OVHcloud DNS so root-domain email/SPF records stay untouched), create a Sending-scoped API key, and configure `alerts@notify.marcbogaerts.be` as the sender.
    - Ensure **both** **Database Backup** (`databaseBackup`) and **Volume Backup** (`volumeBackup`) toggles are enabled so neither backup job fails silently.
 
 #### Disaster Recovery & Restore Runbook

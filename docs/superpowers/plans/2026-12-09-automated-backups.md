@@ -208,7 +208,7 @@ Call `tools.dokploy["volumeBackups-create"]` via `execute` with:
 Call `tools.dokploy["backup-manualBackupCompose"]({ backupId })` and `tools.dokploy["volumeBackups-runManually"]({ volumeBackupId })` via `execute`, then call `tools.dokploy["backup-listBackupFiles"]({ destinationId: "KHHv7KfIJHAzrP3xx-YQG", search: "dokploy" })`.
 Expected: Both manual backups succeed (`success: true`) and list both a PostgreSQL `.sql.gz` object under `dokploy/postgres/` and an uploads archive (`.tar` or `.tar.gz`) under `dokploy/uploads/`.
 
-- [ ] **Step 5: Wire Dokploy failure notification channel (optional — operator configuring Resend in Dokploy UI)**
+- [x] **Step 5: Wire Dokploy failure notification channel (`Resend Backup Alerts` via `notify.marcbogaerts.be`)**
 
 Call the chosen `tools.dokploy["notification-create*"]` endpoint via `execute` with **both** `databaseBackup: true` and `volumeBackup: true` (plus `appBuildError: false`, `dokployBackup: false`, `dokployRestart: false`, `appDeploy: false`, `dockerCleanup: false`, `serverThreshold: false` unless user wants more), and confirm via `tools.dokploy["notification-all"]()`.
 Expected: Notification channel appears in `notification-all` with both backup flags enabled (no secrets stored in Git).

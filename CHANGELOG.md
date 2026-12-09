@@ -12,11 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Automated Off-Site Backups & Restore Verification (`#E.2`, Dokploy + Backblaze B2):** Configured daily off-site backups on Dokploy (`be-quiz-8c0dsm`) targeting Backblaze B2 (`backblaze-b2-be-quiz`, `eu-central`):
   - Daily PostgreSQL custom-format dump (`0 3 * * *`, `dokploy/postgres`, keeping `30` snapshots, `be_quiz` / `quiz`) verified with `2026-12-09T12-57-36-407Z.sql.gz`.
   - Daily zero-downtime uploads volume archive (`15 3 * * *`, `dokploy/uploads`, keeping `14` snapshots, `turnOff: false`, `be-quiz-8c0dsm_uploads_data`) verified with `be-quiz-8c0dsm_uploads_data-2026-12-09T12-35-43-592Z.tar`.
+  - Active **Resend** backup-failure notification channel (`Resend Backup Alerts`, verified sender `alerts@notify.marcbogaerts.be`) subscribed to both `databaseBackup` and `volumeBackup` events.
 - **Architecture Decision Record (`docs/adr/0014-automated-dokploy-s3-backups.md`):** Documented and accepted the Dokploy-native S3 backup architecture, named-volume & `turnOff: false` invariants, Backblaze B2 lifecycle/Object Lock requirements, non-root `1001:1001` restore ownership, and prefix-isolated future migration path to a deduplicated `restic` Compose sidecar.
 
 ### Changed
 
-- **Disaster Recovery, Backup & Notification Runbooks (`DEPLOYMENT.md`, `docs/deployment/overview.md`, `docs/infrastructure/overview.md`, `docs/infrastructure/backing-services.md`):** Added Backblaze B2 (and Cloudflare R2 alternative) provisioning instructions, verified Dokploy destination/schedule defaults, backup-failure notification setup (`databaseBackup` + `volumeBackup`), external S3 egress inventory, and tested `gunzip | pg_restore` + `tar` volume restore commands (`up --no-start`, `prisma migrate status`, `chown -R 1001:1001`).
+- **Disaster Recovery, Backup & Notification Runbooks (`DEPLOYMENT.md`, `docs/deployment/overview.md`, `docs/infrastructure/overview.md`, `docs/infrastructure/backing-services.md`):** Added Backblaze B2 (and Cloudflare R2 alternative) provisioning instructions, verified Dokploy destination/schedule defaults, Resend DNS/alerting setup (`notify.marcbogaerts.be`, `databaseBackup` + `volumeBackup`), external S3/Resend egress inventory, and tested `gunzip | pg_restore` + `tar` volume restore commands (`up --no-start`, `prisma migrate status`, `chown -R 1001:1001`).
 
 ---
 

@@ -104,12 +104,13 @@ To prevent orphaned files from accumulating when users abandon forms or replace 
 
 The application communicates outbound with optional external APIs. Network firewalls/security groups must allow outbound HTTPS traffic to any enabled integration below:
 
-| Integration                         | Destination Host                                            | Purpose                                                  | Required?                                       |
-| :---------------------------------- | :---------------------------------------------------------- | :------------------------------------------------------- | :---------------------------------------------- |
-| **Google Gemini API**               | `generativelanguage.googleapis.com`                         | AI Vision flyer OCR extraction (`GEMINI_API_KEY`)        | Optional                                        |
-| **OpenAI API**                      | `api.openai.com`                                            | Alternative AI Vision flyer OCR (`OPENAI_API_KEY`)       | Optional                                        |
-| **Google Calendar API**             | `www.googleapis.com`, `oauth2.googleapis.com`               | Shared team calendar synchronization via Service Account | Optional (`ENABLE_SHARED_GOOGLE_CALENDAR=true`) |
-| **Vercel Blob**                     | `*.blob.vercel-storage.com`                                 | Remote image storage upload and deletion                 | Optional (only if using Blob)                   |
-| **Off-Site Backups (Dokploy → S3)** | `s3.<region>.backblazeb2.com`, `*.r2.cloudflarestorage.com` | Automated daily DB & uploads backup storage (`ADR 0014`) | Optional (Dokploy host backup destination)      |
+| Integration                          | Destination Host                                            | Purpose                                                  | Required?                                       |
+| :----------------------------------- | :---------------------------------------------------------- | :------------------------------------------------------- | :---------------------------------------------- |
+| **Google Gemini API**                | `generativelanguage.googleapis.com`                         | AI Vision flyer OCR extraction (`GEMINI_API_KEY`)        | Optional                                        |
+| **OpenAI API**                       | `api.openai.com`                                            | Alternative AI Vision flyer OCR (`OPENAI_API_KEY`)       | Optional                                        |
+| **Google Calendar API**              | `www.googleapis.com`, `oauth2.googleapis.com`               | Shared team calendar synchronization via Service Account | Optional (`ENABLE_SHARED_GOOGLE_CALENDAR=true`) |
+| **Vercel Blob**                      | `*.blob.vercel-storage.com`                                 | Remote image storage upload and deletion                 | Optional (only if using Blob)                   |
+| **Off-Site Backups (Dokploy → S3)**  | `s3.<region>.backblazeb2.com`, `*.r2.cloudflarestorage.com` | Automated daily DB & uploads backup storage (`ADR 0014`) | Optional (Dokploy host backup destination)      |
+| **Backup Alerts (Dokploy → Resend)** | `api.resend.com`                                            | Automated DB & volume backup failure alerts              | Optional (Dokploy host notification provider)   |
 
 If external keys are omitted, the application uses the **Capability Registry** (`src/features/capabilities/`) to automatically hide disabled features from the UI with zero runtime errors. For Shared Google Calendar GCP provisioning steps, see [Deployment Overview: Shared Google Calendar Setup](../deployment/overview.md#6-shared-google-calendar-integration-setup-guide).
