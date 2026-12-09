@@ -166,15 +166,86 @@ On Dokploy Compose deployments, the `migrate` init service runs `./node_modules/
 
 _(Note: Vercel GitHub integration is disconnected; `package.json` `"build"` retains a `VERCEL_ENV !== 'preview'` guard only for manual/local preview-safe builds.)_
 
-### Check Migration Status & Backups
+### Check Migration Status, Automated Backups & Disaster Recovery
+
+#### Migration Status & Manual Dump
 
 ```bash
 # Check migration history inside the Compose stack
-docker compose -p <compose_project> run --rm migrate ./node_modules/.bin/prisma migrate status
+docker compose -p <compose_project> -f docker-compose.prod.yml run --rm migrate ./node_modules/.bin/prisma migrate status
 
-# Create a compressed PostgreSQL backup from the running Compose postgres container
+# Create an ad-hoc custom-format PostgreSQL backup from the running Compose postgres container
 docker exec <compose_postgres_container> pg_dump -U quiz -d be_quiz --format=custom > be_quiz_backup.dump
 ```
+
+#### Automated Off-Site Backups (Dokploy → Backblaze B2 / Cloudflare R2)
+
+Both persistent volumes (`postgres_data` and `uploads_data`) are backed up daily off-site via **Dokploy** (`ADR 0014`) without modifying `docker-compose.prod.yml`:
+
+1. **Provision S3 Bucket (Backblaze B2 — Selected Primary):**
+   - Create a **Private** bucket (e.g. `be-quiz-backups-mb`) in `eu-central` with **Default Encryption (`SSE-B2`) enabled** and **Object Lock disabled**.
+   - In the bucket's **Lifecycle Settings**, select **"Keep only the last version of the file"** so Dokploy's retention cleanup permanently frees space instead of retaining hidden prior versions.
+   - Create a scoped **Application Key** restricted to that bucket with **Read and Write** access (includes delete permission required by `keepLatestCount`).
+   - _(Drop-in alternative: **Cloudflare R2** with a private bucket, **Object Read & Write** scoped token, `Region: auto`, and endpoint `<account-id>.r2.cloudflarestorage.com`.)_
+2. **Add S3 Destination in Dokploy (`Settings → S3 Destinations`):**
+   - **Name:** `backblaze-b2-be-quiz`
+   - **Provider:** `Other` _(S3-compatible mode)_
+   - **Bucket:** `<your-b2-bucket-name>`
+   - **Region:** `eu-central` _(matching your B2 cluster)_
+   - **Endpoint:** `s3.eu-central-003.backblazeb2.com` _(bare hostname without `https://`)_
+   - **Access Key / Secret Access Key:** B2 `keyID` / `applicationKey`
+   - Click **Test Connection** before saving.
+3. **Configure Daily Schedules (`be-quiz` Compose Service → Backups):**
+   - **PostgreSQL (`postgres`):** Schedule `0 3 * * *` (daily `03:00`), database `be_quiz`, **Database User:** `quiz` _(required on Compose PostgreSQL backups in Dokploy)_, prefix `dokploy/postgres`, keep latest `30`, enabled.
+   - **Uploads Volume (`app`):** Volume `be-quiz-8c0dsm_uploads_data` (`uploads_data` must remain a Compose named volume), cron `15 3 * * *` (daily `03:15`), prefix `dokploy/uploads`, keep latest `14`, **Turn off container:** `No` (`turnOff: false`), enabled.
+   - Dokploy automatically nests each service under `<appName>_<serviceName>/` (e.g. `be-quiz-8c0dsm_postgres/dokploy/postgres/...sql.gz` and `be-quiz-8c0dsm_app/dokploy/uploads/be-quiz-8c0dsm_uploads_data-...tar`).
+4. **Configure Backup Failure Notifications (`Settings → Notifications`):**
+   - Dokploy has no built-in alert inbox banner, so attach at least one notification provider (**Email/SMTP**, **Resend**, **Discord**, **Slack**, **Telegram**, or **Ntfy**) to surface S3 credential expirations or failed runs immediately.
+   - Ensure **both** **Database Backup** (`databaseBackup`) and **Volume Backup** (`volumeBackup`) toggles are enabled so neither backup job fails silently.
+
+#### Disaster Recovery & Restore Runbook
+
+> **Important:** Dokploy PostgreSQL backups use `pg_dump -Fc --no-acl --no-owner | gzip` (`.sql.gz` custom archive), which requires `gunzip | pg_restore`—never `psql`.
+
+1. **Pre-Condition (Stop `app` or Pre-Create Volumes):**
+   - **Existing stack:** Stop `app` first (`docker stop <compose_app_container>`) so active Prisma connections do not conflict with `pg_restore --clean`.
+   - **Brand-new VPS / fresh volumes:** Pre-create Compose-labeled volumes first (`docker compose -p <compose_project> -f docker-compose.prod.yml up --no-start`), then start and wait for healthy PostgreSQL:
+     ```bash
+     docker compose -p <compose_project> -f docker-compose.prod.yml up --no-start
+     docker compose -p <compose_project> -f docker-compose.prod.yml up -d postgres
+     ```
+2. **Restore PostgreSQL (`be_quiz`):**
+   Substitute custom `POSTGRES_USER` / `POSTGRES_DB` values if overridden in Dokploy:
+   ```bash
+   gunzip -c be_quiz-backup.sql.gz | docker exec -i <compose_postgres_container> \
+     pg_restore -U quiz -d be_quiz --clean --if-exists --no-owner --no-privileges
+   ```
+3. **Restore Uploads Volume (`/app/public/uploads`):**
+   - Inspect archive root paths first (`tar -tf uploads-backup.tar | head`) so files extract directly into `/target/` rather than a nested `/target/uploads/` folder (add `--strip-components=N` only if wrapped in a parent folder).
+   - Clear hidden dotfiles cleanly, extract, and enforce non-root `1001:1001` (`nextjs:nodejs`) ownership so uploads and `ADR 0007` orphan pruning do not hit `EACCES`:
+     ```bash
+     docker run --rm \
+       -v <compose_project>_uploads_data:/target \
+       -v "$PWD":/backup:ro \
+       alpine:3.21 sh -c 'find /target -mindepth 1 -delete && tar -xf /backup/uploads-backup.tar -C /target && chown -R 1001:1001 /target'
+     ```
+4. **Verify Migrations, Start `app` & Smoke Check:**
+   ```bash
+   # Always check migration status (and apply pending migrations if restoring an older dump)
+   docker compose -p <compose_project> -f docker-compose.prod.yml run --rm migrate ./node_modules/.bin/prisma migrate status
+   # If pending migrations are reported, run:
+   # docker compose -p <compose_project> -f docker-compose.prod.yml run --rm migrate
+
+   docker compose -p <compose_project> -f docker-compose.prod.yml up -d --wait
+
+   # Verify core table row counts, /auth/login, restored /uploads/<file> serving & UID 1001 writability
+   docker exec -i <compose_postgres_container> psql -U quiz -d be_quiz \
+     -c 'SELECT (SELECT count(*) FROM "Member") AS members, (SELECT count(*) FROM "Quiz") AS quizzes, (SELECT count(*) FROM "Feedback") AS feedbacks;'
+   docker compose -p <compose_project> -f docker-compose.prod.yml exec -T app \
+     node -e "Promise.all(['/auth/login','/uploads/<existing-file>'].map(p=>fetch('http://127.0.0.1:3000'+p).then(r=>r.ok))).then(ok=>process.exit(ok.every(Boolean)?0:1))"
+   docker compose -p <compose_project> -f docker-compose.prod.yml exec -T app \
+     sh -c 'id -u && touch /app/public/uploads/.restore-check && rm /app/public/uploads/.restore-check'
+   ```
 
 ### Storage Garbage Collection & Orphan Pruning
 

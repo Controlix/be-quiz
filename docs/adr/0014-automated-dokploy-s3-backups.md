@@ -1,7 +1,7 @@
 # ADR 0014: Automated Dokploy S3 Backups & Restore Verification Architecture
 
 **Date:** 2026-12-06  
-**Status:** Proposed  
+**Status:** Accepted  
 **Deciders:** Marc, Core Engineering Team
 
 ---
@@ -56,7 +56,8 @@ We chose **Option 1 (Dokploy-Native Scheduled Backups → Backblaze B2 / Cloudfl
 
 ## Validation & Confirmation
 
-- Validated during `#E.2` implementation via:
-  - Isolated end-to-end Docker Compose restore drill (`docker compose --env-file /dev/null -p be-quiz-backup-drill -f docker-compose.prod.yml`) proving `pg_dump -Fc --no-acl --no-owner | gzip` + `tar` volume restore, `prisma migrate status`, row-count parity, and internal `GET http://127.0.0.1:3000/uploads/<test-file>` HTTP `200` with `UID 1001` write verification.
-  - Repository static/security gates (`npm run check:all`, confirming `format:check` and `scan:secrets` pass cleanly).
+- Validated on 2026-12-09 during `#E.2` implementation via:
+  - **Isolated end-to-end Docker Compose restore drill** (`docker compose --env-file /dev/null -p be-quiz-backup-drill -f docker-compose.prod.yml`): produced `pg_dump -Fc --no-acl --no-owner -U quiz -d be_quiz | gzip` and root-relative `tar -cf` archives, wiped volumes (`down -v`), pre-created Compose-labeled volumes (`up --no-start`), restored both DB and uploads (`chown -R 1001:1001`), confirmed `prisma migrate status` (`Database schema is up to date!`), verified `Member`/`Quiz` row-count parity (`1|1`), HTTP `200` on `/uploads/drill-flyer.png` and `/uploads/feedback/drill-shot.png`, and `UID 1001` write/delete checks under `/app/public/uploads` and `/app/public/uploads/feedback`.
+  - **Live Dokploy & Backblaze B2 smoke verification** (`backblaze-b2-be-quiz`, destination `KHHv7KfIJHAzrP3xx-YQG`): configured daily schedules (`0 3 * * *` DB keeping `30`, `15 3 * * *` uploads keeping `14`, `turnOff: false`) and verified manual uploads in B2 at `be-quiz-8c0dsm_postgres/dokploy/postgres/2026-12-09T12-57-36-407Z.sql.gz` (`17,818` bytes) and `be-quiz-8c0dsm_app/dokploy/uploads/be-quiz-8c0dsm_uploads_data-2026-12-09T12-35-43-592Z.tar` (`2,734,080` bytes).
+  - Repository static/security gates (`npm run check:all`, confirming `typecheck`, `test`, `lint`, `format:check`, `audit:check`, `scan:secrets`, `knip`, and `knip:prod` pass cleanly).
   - Full design specification tracked in [`docs/superpowers/specs/2026-12-06-automated-backups-design.md`](../superpowers/specs/2026-12-06-automated-backups-design.md).

@@ -151,6 +151,13 @@ docker run -d \
   be-quiz:latest
 ```
 
+### 2.4 Automated Off-Site Backups & Disaster Recovery
+
+Production PostgreSQL (`postgres_data`) and uploads (`uploads_data`) are backed up daily to **Backblaze B2** via Dokploy's built-in Compose backup and volume-backup schedules (`03:00` DB keeping `30`, `03:15` uploads keeping `14`, `turnOff: false`; see [ADR 0014](../adr/0014-automated-dokploy-s3-backups.md)).
+
+- **Operational Invariants:** `uploads_data` must remain a Compose named volume (never a host bind mount), Dokploy failure notifications must enable **both** `Database Backup` and `Volume Backup` toggles, and volume restores must pre-create Compose-labeled volumes (`up --no-start`) and enforce `chown -R 1001:1001`.
+- **Full Setup & Restore Runbook:** Follow [DEPLOYMENT.md — Check Migration Status, Automated Backups & Disaster Recovery](../../DEPLOYMENT.md#check-migration-status-automated-backups--disaster-recovery) for S3 destination settings, notification setup, `gunzip | pg_restore`, and `tar` volume recovery commands.
+
 ---
 
 ## 3. Model B: Vercel Serverless PaaS (Archived / PR Previews)

@@ -40,12 +40,12 @@
 - Consumes: `docker-compose.prod.yml` (`postgres`, `migrate`, `app`, `postgres_data`, `uploads_data`)
 - Produces: Empirical drill output (row counts, `prisma migrate status`, `/uploads/*.png` HTTP `200`, `UID 1001` write check) for `ADR 0014` validation notes
 
-- [ ] **Step 1: Verify Docker daemon and Compose v2 availability**
+- [x] **Step 1: Verify Docker daemon and Compose v2 availability**
 
 Run: `docker info --format '{{.ServerVersion}}' && docker compose version`
 Expected: Server version and Docker Compose v2 version print with exit code `0`.
 
-- [ ] **Step 2: Boot isolated test stack and wait for healthy services**
+- [x] **Step 2: Boot isolated test stack and wait for healthy services**
 
 Run:
 
@@ -57,7 +57,7 @@ docker compose --env-file /dev/null -p be-quiz-backup-drill -f docker-compose.pr
 
 Expected: `postgres` is `healthy`, `migrate` is `Exited (0)`, and `app` is `healthy`.
 
-- [ ] **Step 3: Seed test `Member` + `Quiz` rows and valid `.png` upload assets**
+- [x] **Step 3: Seed test `Member` + `Quiz` rows and valid `.png` upload assets**
 
 Run:
 
@@ -82,7 +82,7 @@ docker compose --env-file /dev/null -p be-quiz-backup-drill -f docker-compose.pr
 
 Expected: Output prints `1|1` (or exact pre-backup counts) with exit code `0`.
 
-- [ ] **Step 4: Produce Dokploy-compatible PostgreSQL `.sql.gz` and uploads `.tar` artifacts**
+- [x] **Step 4: Produce Dokploy-compatible PostgreSQL `.sql.gz` and uploads `.tar` artifacts**
 
 Run:
 
@@ -98,7 +98,7 @@ tar -tf /tmp/opencode/be-quiz-backup-drill/uploads-backup.tar
 
 Expected: Both backup files are non-empty, and `tar -tf` lists `./drill-flyer.png` and `./feedback/drill-shot.png` at the archive root.
 
-- [ ] **Step 5: Destroy volumes, pre-create Compose-labeled volumes, and run documented restore commands**
+- [x] **Step 5: Destroy volumes, pre-create Compose-labeled volumes, and run documented restore commands**
 
 Run:
 
@@ -123,7 +123,7 @@ docker compose --env-file /dev/null -p be-quiz-backup-drill -f docker-compose.pr
 
 Expected: `pg_restore` exits `0`, `prisma migrate status` reports database schema is up to date, and `app` starts healthy without Compose volume warnings.
 
-- [ ] **Step 6: Verify restored DB counts, HTTP `/uploads/...` serving, and `UID 1001` writability**
+- [x] **Step 6: Verify restored DB counts, HTTP `/uploads/...` serving, and `UID 1001` writability**
 
 Run:
 
@@ -140,7 +140,7 @@ docker compose --env-file /dev/null -p be-quiz-backup-drill -f docker-compose.pr
 
 Expected: DB counts match Step 3 (`1|1`), `node` prints `[ true, true ]` and exits `0`, and `id -u` prints `1001` with touch/rm succeeding.
 
-- [ ] **Step 7: Clean up isolated test stack and temporary artifacts**
+- [x] **Step 7: Clean up isolated test stack and temporary artifacts**
 
 Run:
 
@@ -164,12 +164,12 @@ Expected: All drill containers, volumes, networks, and `/tmp/opencode/be-quiz-ba
 - Consumes: Live Dokploy destination `KHHv7KfIJHAzrP3xx-YQG` (`backblaze-b2-be-quiz`), Compose ID `6uIMpOfqqhN8FLOneUexK`, volume `be-quiz-8c0dsm_uploads_data`
 - Produces: Live `backupId` and `volumeBackupId`, observed B2 object keys/extensions from `backup-listBackupFiles`, and active failure notification channel (if user supplies channel choice)
 
-- [ ] **Step 1: Verify existing Dokploy backups and volume backups are not duplicated**
+- [x] **Step 1: Verify existing Dokploy backups and volume backups are not duplicated**
 
 Call `tools.dokploy["compose-one"]({ composeId: "6uIMpOfqqhN8FLOneUexK" })` and `tools.dokploy["volumeBackups-list"]({ id: "6uIMpOfqqhN8FLOneUexK", volumeBackupType: "compose" })` via `execute`.
 Expected: Confirm whether DB or volume backup schedules already exist before creating new ones.
 
-- [ ] **Step 2: Create the daily PostgreSQL Compose backup schedule**
+- [x] **Step 2: Create the daily PostgreSQL Compose backup schedule**
 
 Call `tools.dokploy["backup-create"]` via `execute` with:
 
@@ -185,7 +185,7 @@ Call `tools.dokploy["backup-create"]` via `execute` with:
 - `enabled: true`
   Expected: Returns created `backupId`.
 
-- [ ] **Step 3: Create the daily Uploads Volume backup schedule**
+- [x] **Step 3: Create the daily Uploads Volume backup schedule**
 
 Call `tools.dokploy["volumeBackups-create"]` via `execute` with:
 
@@ -203,12 +203,12 @@ Call `tools.dokploy["volumeBackups-create"]` via `execute` with:
 - `enabled: true`
   Expected: Returns created `volumeBackupId`.
 
-- [ ] **Step 4: Run manual smoke backups and inspect Backblaze B2 object keys**
+- [x] **Step 4: Run manual smoke backups and inspect Backblaze B2 object keys**
 
 Call `tools.dokploy["backup-manualBackupCompose"]({ backupId })` and `tools.dokploy["volumeBackups-runManually"]({ volumeBackupId })` via `execute`, then call `tools.dokploy["backup-listBackupFiles"]({ destinationId: "KHHv7KfIJHAzrP3xx-YQG", search: "dokploy" })`.
 Expected: Both manual backups succeed (`success: true`) and list both a PostgreSQL `.sql.gz` object under `dokploy/postgres/` and an uploads archive (`.tar` or `.tar.gz`) under `dokploy/uploads/`.
 
-- [ ] **Step 5: Wire Dokploy failure notification channel (if user chooses provider & supplies webhook/SMTP details)**
+- [ ] **Step 5: Wire Dokploy failure notification channel (optional — operator configuring Resend in Dokploy UI)**
 
 Call the chosen `tools.dokploy["notification-create*"]` endpoint via `execute` with **both** `databaseBackup: true` and `volumeBackup: true` (plus `appBuildError: false`, `dokployBackup: false`, `dokployRestart: false`, `appDeploy: false`, `dockerCleanup: false`, `serverThreshold: false` unless user wants more), and confirm via `tools.dokploy["notification-all"]()`.
 Expected: Notification channel appears in `notification-all` with both backup flags enabled (no secrets stored in Git).
@@ -229,7 +229,7 @@ Expected: Notification channel appears in `notification-all` with both backup fl
 - Consumes: Verified drill outputs (Task 1) and observed B2 object prefixes/extensions (Task 2)
 - Produces: Synchronized `DEPLOYMENT.md`, `docs/deployment/overview.md`, `docs/infrastructure/backing-services.md`, `docs/infrastructure/overview.md`, and `Accepted` `ADR 0014`
 
-- [ ] **Step 1: Expand `DEPLOYMENT.md` with Automated Backups & Disaster Recovery runbook**
+- [x] **Step 1: Expand `DEPLOYMENT.md` with Automated Backups & Disaster Recovery runbook**
 
 Rename `### Check Migration Status & Backups` (`DEPLOYMENT.md:169`) to `### Check Migration Status, Automated Backups & Disaster Recovery` and document:
 
@@ -238,15 +238,15 @@ Rename `### Check Migration Status & Backups` (`DEPLOYMENT.md:169`) to `### Chec
 3. PostgreSQL restore commands (including `-f docker-compose.prod.yml` on every `docker compose` command, `docker stop <compose_app_container>` on existing stack or `up -d postgres` on fresh host, `gunzip -c ... | pg_restore -U quiz -d be_quiz --clean --if-exists --no-owner --no-privileges`, `run --rm migrate ./node_modules/.bin/prisma migrate status` and `run --rm migrate` if pending).
 4. Uploads volume restore commands (`docker compose -p <compose_project> -f docker-compose.prod.yml up --no-start` before `docker run` on fresh stacks, `tar -tf` path check, `find /target -mindepth 1 -delete && tar -xf ... && chown -R 1001:1001 /target`, and post-restore `/auth/login` + `/uploads/<file>` verification), matching the exact archive extension observed in Task 2.
 
-- [ ] **Step 2: Cross-link automated backups in `docs/deployment/overview.md`**
+- [x] **Step 2: Cross-link automated backups in `docs/deployment/overview.md`**
 
 Add a concise subsection under Section 2 (`Model A: Docker Standalone Container & Dokploy`) referencing `DEPLOYMENT.md` (`Check Migration Status, Automated Backups & Disaster Recovery`) and [`ADR 0014`](../adr/0014-automated-dokploy-s3-backups.md), noting `uploads_data` named-volume requirement (`turnOff: false`) and the verified Compose restore drill.
 
-- [ ] **Step 3: Update `docs/infrastructure/backing-services.md` & `docs/infrastructure/overview.md` coverage, egress & status**
+- [x] **Step 3: Update `docs/infrastructure/backing-services.md` & `docs/infrastructure/overview.md` coverage, egress & status**
 
 In `docs/infrastructure/backing-services.md` Section 2.1 (`Local Volume Storage`), note automated daily off-site backups via Dokploy (`ADR 0014`) for both PostgreSQL and `/app/public/uploads`. In Section 4 (`External Integrations (Egress)`), add a row for **Off-Site Backups (Dokploy Host → S3)** (`s3.<region>.backblazeb2.com` / `*.r2.cloudflarestorage.com`, Optional — Dokploy host backup destination). In `docs/infrastructure/overview.md`, update the S3 connector label from `backup jobs pending (#E.2)` to reflect the active daily schedules.
 
-- [ ] **Step 4: Promote `docs/adr/0014-automated-dokploy-s3-backups.md` to `Accepted`**
+- [x] **Step 4: Promote `docs/adr/0014-automated-dokploy-s3-backups.md` to `Accepted`**
 
 Change `**Status:** Proposed` to `**Status:** Accepted` and update `## Validation & Confirmation` with the exact verified outcomes from Task 1 (drill row counts, `prisma migrate status`, `/uploads/*.png` HTTP `200`, `UID 1001` write check) and Task 2 (live B2 schedules and smoke backup verification).
 
@@ -265,15 +265,15 @@ Change `**Status:** Proposed` to `**Status:** Accepted` and update `## Validatio
 - Consumes: All changes from Tasks 1–3
 - Produces: Clean `npm run check:all` pass and synced release documentation (`documenting-feature-release`)
 
-- [ ] **Step 1: Run full repository static, test, formatting, and secret-scan gates**
+- [x] **Step 1: Run full repository static, test, formatting, and secret-scan gates**
 
 Run: `npm run check:all`
 Expected: `typecheck`, `test`, `lint`, `format:check`, `audit:check`, `scan:secrets`, `knip`, and `knip:prod` all exit `0`.
 
-- [ ] **Step 2: Dispatch fresh-context implementation review before closeout**
+- [x] **Step 2: Dispatch fresh-context implementation review before closeout**
 
 Dispatch a fresh-context `general` subagent to verify all updated docs (`DEPLOYMENT.md`, `docs/deployment/overview.md`, `docs/infrastructure/backing-services.md`, `docs/infrastructure/overview.md`, `docs/adr/0014-automated-dokploy-s3-backups.md`, `docs/superpowers/specs/2026-12-06-automated-backups-design.md`) and empirical drill/Dokploy evidence against repository invariants.
 
-- [ ] **Step 3: Complete `documenting-feature-release` checklist**
+- [x] **Step 3: Complete `documenting-feature-release` checklist**
 
 Invoke the `documenting-feature-release` skill, archive `#E.2` from `docs/roadmap.md` (re-numbering remaining ranks contiguously `1..N`), add release entry to `CHANGELOG.md`, and archive completion notes in `docs/superpowers/feedback/`. Ask user explicitly before any `git commit` or annotated Git tag.

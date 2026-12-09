@@ -30,8 +30,8 @@ High-level schematic of the production providers, DNS records, hosting stack, an
 │ (main, manual)    │   │   └─ postgres ────▶ [postgres_data]                   │
 ╰───────────────────╯   ╰───────────────────────────┬───────────────────────────╯
                                                     │ S3 (TLS)
-                                                    │ destination configured;
-                                                    │ backup jobs pending (#E.2)
+                                                    │ daily: 03:00 DB (30)
+                                                    │ · 03:15 uploads (14)
                                                     ▼
                         ╭───────────────────────────────────────────────────────╮
                         │               Backblaze B2 (S3 Store)                 │
