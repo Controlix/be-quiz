@@ -78,9 +78,10 @@ To maximize development impact, enforce uncompromising architectural quality, an
 | **22** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                          | Admin Utility      | Permanent removal of test/erroneous entries                      |
 | **23** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                  | CI / CD            | Coordinated migration path (Dependabot guards active)            |
 | **24** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**               | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
-| **25** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                  | Feature            | Complex; already handled organically in WhatsApp                 |
-| **26** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**              | Insights           | Suggests past ratings on entry (Deferred)                        |
-| **27** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**           | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
+| **25** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**                 | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack   |
+| **26** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                  | Feature            | Complex; already handled organically in WhatsApp                 |
+| **27** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**              | Insights           | Suggests past ratings on entry (Deferred)                        |
+| **28** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**           | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
 
 ### Tier Guide
 
@@ -226,6 +227,13 @@ To maximize development impact, enforce uncompromising architectural quality, an
      - **Option B (SonarQube Cloud / Self-Hosted Community Build):** Connect `SonarSource/sonarqube-scan-action` in `.github/workflows/ci.yml` ingesting Vitest `lcov.info` for PR decoration and Quality Gates (free on SonarQube Cloud for public repos; self-hosted `sonarqube:community` requires 2–4 GB RAM and should not be co-located on the small Dokploy app VPS).
    - **ADR Note (At Spec Time):** Evaluate whether new quality gates/tooling require amending `ADR 0004` and/or `ADR 0011`.
    - **Scope:** `package.json`, `vitest.config.ts`, `eslint.config.mjs`, `.github/workflows/ci.yml`.
+8. **On-Demand Penetration Testing (Strix Open Source) (`#E.9`):**
+   - **Status:** `[ ] Open (Needs Spec)` (Source: [docs/superpowers/feedback/inbox/2026-12-09-penetration-testing-strix.md](superpowers/feedback/inbox/2026-12-09-penetration-testing-strix.md); aligned with [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md))
+   - **Complements `v2.10.0` (`#C.5` / `#C.6`) & `#E.7`:** Runs the Apache-2.0 **Strix** (`usestrix/strix`) Dockerized AI penetration testing agent externally against `be-quiz` + `docs/api/openapi.yaml` (using BYO LLM keys or local Ollama) to probe auth boundaries, PIN cooldowns, BOLA/IDOR, file upload validation, SSRF, and injection—without adding npm dependencies to `package.json`.
+   - **Constraints & Safety:**
+     - Excluded from blocking GitHub Actions PR CI per `ADR 0011` (on-demand / pre-release local execution only).
+     - Must target an **isolated disposable test instance** (never live `be-quiz.marcbogaerts.be`) and mount a clean checkout/worktree so writable agent workspaces cannot dirty `main` or trigger production rate-limit lockouts.
+   - **Scope:** Isolated test runbook / Compose profile (`docs/` or `scripts/`), `docs/api/openapi.yaml` target pairing, and deterministic Vitest/Playwright regression tests for any findings.
 
 ### F. Quiz Entry, UX & Visual Polish
 
