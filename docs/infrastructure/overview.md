@@ -2,7 +2,7 @@
 
 This document outlines the backing services, physical/cloud topologies, data persistence layers, asset storage models, and networking ingress patterns for **be-quiz**.
 
-For the software component boundaries, consult [Architecture Overview](../architecture/overview.md). For compute models and build procedures, consult [Deployment Overview](../deployment/overview.md).
+For the live production provider and DNS schematic, consult [Production Infrastructure Topology](./production-topology.md). For the software component boundaries, consult [Architecture Overview](../architecture/overview.md). For compute models and build procedures, consult [Deployment Overview](../deployment/overview.md).
 
 ---
 
