@@ -36,6 +36,8 @@ describe("updateQuizDetailsAction", () => {
         startsAt: baseStart,
         location: "Zaal A, Gent",
         organizerEmail: "old@quiz.be",
+        registrationUrl: "https://old.quiz.be/inschrijven",
+        registrationNote: "Oude instructies",
         entryFee: "€20 / ploeg",
         flyerImageUrl: "/uploads/original.jpg",
         createdById: adminUser.id,
@@ -249,5 +251,100 @@ describe("updateQuizDetailsAction", () => {
       success: false,
       error: "Titel mag maximaal 100 tekens bevatten",
     });
+  });
+
+  it("normalizes registrationUrl, trims registrationNote, and returns both on res.quiz", async () => {
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(regularUser as any);
+    const validStart = new Date(Date.now() + 172800000);
+
+    const res = await updateQuizDetailsAction(futureQuiz.id, {
+      title: "Originele Titel",
+      startsAt: validStart,
+      location: "Zaal A, Gent",
+      organizerEmail: "old@quiz.be",
+      entryFee: "€20 / ploeg",
+      registrationUrl: "forms.gle/updated",
+      registrationNote: "  Stuur bericht via WhatsApp  ",
+    });
+
+    expect(res.success).toBe(true);
+    if (res.success) {
+      expect(res.quiz.registrationUrl).toBe("https://forms.gle/updated");
+      expect(res.quiz.registrationNote).toBe("Stuur bericht via WhatsApp");
+    }
+
+    const stored = await prisma.quiz.findUnique({ where: { id: futureQuiz.id } });
+    expect(stored?.registrationUrl).toBe("https://forms.gle/updated");
+    expect(stored?.registrationNote).toBe("Stuur bericht via WhatsApp");
+  });
+
+  it("clears registrationUrl and registrationNote to null when passed empty or whitespace strings", async () => {
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(regularUser as any);
+    const validStart = new Date(Date.now() + 172800000);
+
+    const res = await updateQuizDetailsAction(futureQuiz.id, {
+      title: "Originele Titel",
+      startsAt: validStart,
+      location: "Zaal A, Gent",
+      organizerEmail: "old@quiz.be",
+      entryFee: "€20 / ploeg",
+      registrationUrl: "",
+      registrationNote: "   ",
+    });
+
+    expect(res.success).toBe(true);
+    if (res.success) {
+      expect(res.quiz.registrationUrl).toBeNull();
+      expect(res.quiz.registrationNote).toBeNull();
+    }
+
+    const stored = await prisma.quiz.findUnique({ where: { id: futureQuiz.id } });
+    expect(stored?.registrationUrl).toBeNull();
+    expect(stored?.registrationNote).toBeNull();
+  });
+
+  it("preserves existing registrationUrl and registrationNote when omitted (undefined)", async () => {
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(regularUser as any);
+    const validStart = new Date(Date.now() + 172800000);
+
+    const res = await updateQuizDetailsAction(futureQuiz.id, {
+      title: "Aangepaste Titel",
+      startsAt: validStart,
+      location: "Zaal A, Gent",
+      organizerEmail: "old@quiz.be",
+      entryFee: "€20 / ploeg",
+    });
+
+    expect(res.success).toBe(true);
+    if (res.success) {
+      expect(res.quiz.registrationUrl).toBe("https://old.quiz.be/inschrijven");
+      expect(res.quiz.registrationNote).toBe("Oude instructies");
+    }
+
+    const stored = await prisma.quiz.findUnique({ where: { id: futureQuiz.id } });
+    expect(stored?.registrationUrl).toBe("https://old.quiz.be/inschrijven");
+    expect(stored?.registrationNote).toBe("Oude instructies");
+  });
+
+  it("rejects unsafe registrationUrl without overwriting existing registrationUrl in DB", async () => {
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(regularUser as any);
+    const validStart = new Date(Date.now() + 172800000);
+
+    const res = await updateQuizDetailsAction(futureQuiz.id, {
+      title: "Originele Titel",
+      startsAt: validStart,
+      location: "Zaal A, Gent",
+      organizerEmail: "old@quiz.be",
+      entryFee: "€20 / ploeg",
+      registrationUrl: "javascript:alert(1)",
+    });
+
+    expect(res).toEqual({
+      success: false,
+      error: "Inschrijflink moet beginnen met http:// of https://",
+    });
+
+    const stored = await prisma.quiz.findUnique({ where: { id: futureQuiz.id } });
+    expect(stored?.registrationUrl).toBe("https://old.quiz.be/inschrijven");
   });
 });

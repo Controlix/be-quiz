@@ -7,6 +7,8 @@ import { FlyerUploader } from "@/components/FlyerUploader";
 import { QuizMetadataFields } from "@/components/QuizMetadataFields";
 import { Stepper } from "@/components/ui/Stepper";
 import { createQuizAction } from "@/actions/quizActions";
+import { validateQuizFields } from "@/lib/quizValidation";
+import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 import { formatStructuredEntryFee, parseStructuredEntryFee } from "@/services/quizService";
 import { VisionExtractionResult } from "@/services/visionService";
 import { useCapabilities } from "@/features/capabilities";
@@ -32,6 +34,7 @@ export function QuizEntryForm() {
   const [maxTeamSize, setMaxTeamSize] = useState("4");
   const [organizerEmail, setOrganizerEmail] = useState("");
   const [registrationUrl, setRegistrationUrl] = useState("");
+  const [registrationNote, setRegistrationNote] = useState("");
   const [entryFeeAmount, setEntryFeeAmount] = useState("");
   const [entryFeeUnit, setEntryFeeUnit] = useState<"TEAM" | "PERSON">("TEAM");
   const [flyerImageUrl, setFlyerImageUrl] = useState<string | undefined>();
@@ -53,6 +56,7 @@ export function QuizEntryForm() {
     if (result.data.maxTeamSize) setMaxTeamSize(String(result.data.maxTeamSize));
     if (result.data.organizerEmail) setOrganizerEmail(result.data.organizerEmail);
     if (result.data.registrationUrl) setRegistrationUrl(result.data.registrationUrl);
+    if (result.data.registrationNote) setRegistrationNote(result.data.registrationNote);
     if (result.data.entryFee) {
       const parsedFee = parseStructuredEntryFee(result.data.entryFee);
       setEntryFeeAmount(parsedFee.amount);
@@ -79,12 +83,19 @@ export function QuizEntryForm() {
       return;
     }
 
-    if (organizerEmail.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(organizerEmail.trim())) {
-        setErrorBanner("Ongeldig e-mailadres voor organisatie.");
-        return;
-      }
+    const formattedEntryFee = formatStructuredEntryFee(entryFeeAmount, entryFeeUnit);
+
+    const validation = validateQuizFields({
+      title,
+      location,
+      organizerEmail,
+      registrationUrl,
+      registrationNote,
+      entryFee: formattedEntryFee,
+    });
+    if (!validation.isValid) {
+      setErrorBanner(Object.values(validation.errors)[0]);
+      return;
     }
 
     setLoading(true);
@@ -98,12 +109,12 @@ export function QuizEntryForm() {
         setErrorBanner(
           "Gelieve een geldige datum (DD/MM/JJJJ) en 24-uurs tijd (bv. 20:00) in te voeren."
         );
-        setLoading(false);
         return;
       }
 
       const startsAt = parsedDate;
-      const formattedEntryFee = formatStructuredEntryFee(entryFeeAmount, entryFeeUnit);
+      const normalizedRegistrationUrl = normalizeRegistrationUrl(registrationUrl).url ?? undefined;
+      const trimmedRegistrationNote = registrationNote.trim() || undefined;
 
       const res = await createQuizAction({
         title,
@@ -111,7 +122,8 @@ export function QuizEntryForm() {
         location,
         maxTeamSize: Number(maxTeamSize),
         organizerEmail: organizerEmail || undefined,
-        registrationUrl: registrationUrl || undefined,
+        registrationUrl: normalizedRegistrationUrl,
+        registrationNote: trimmedRegistrationNote,
         entryFee: formattedEntryFee,
         notes: undefined,
         flyerImageUrl,
@@ -221,6 +233,10 @@ export function QuizEntryForm() {
           }}
           organizerEmail={organizerEmail}
           onOrganizerEmailChange={setOrganizerEmail}
+          registrationUrl={registrationUrl}
+          onRegistrationUrlChange={setRegistrationUrl}
+          registrationNote={registrationNote}
+          onRegistrationNoteChange={setRegistrationNote}
           entryFeeAmount={entryFeeAmount}
           onEntryFeeAmountChange={setEntryFeeAmount}
           entryFeeUnit={entryFeeUnit}

@@ -14,6 +14,10 @@ export interface QuizMetadataFieldsProps {
   onLocationChange: (value: string) => void;
   organizerEmail: string;
   onOrganizerEmailChange: (value: string) => void;
+  registrationUrl: string;
+  onRegistrationUrlChange: (value: string) => void;
+  registrationNote: string;
+  onRegistrationNoteChange: (value: string) => void;
   entryFeeAmount: string;
   onEntryFeeAmountChange: (value: string) => void;
   entryFeeUnit: "TEAM" | "PERSON";
@@ -34,6 +38,10 @@ export function QuizMetadataFields({
   onLocationChange,
   organizerEmail,
   onOrganizerEmailChange,
+  registrationUrl,
+  onRegistrationUrlChange,
+  registrationNote,
+  onRegistrationNoteChange,
   entryFeeAmount,
   onEntryFeeAmountChange,
   entryFeeUnit,
@@ -203,6 +211,46 @@ export function QuizMetadataFields({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Registration Link & Other Registration Instructions */}
+      <div>
+        <label
+          htmlFor="quiz-registration-url-input"
+          className="mb-1 block text-xs font-medium text-slate-600"
+        >
+          Inschrijflink (Website / Form / Facebook)
+        </label>
+        <input
+          id="quiz-registration-url-input"
+          type="text"
+          inputMode="url"
+          maxLength={500}
+          disabled={disabled}
+          value={registrationUrl}
+          onChange={(e) => onRegistrationUrlChange(e.target.value)}
+          placeholder="https://forms.gle/... of facebook.com/..."
+          className="w-full rounded-xl border border-slate-200 p-2.5 text-xs disabled:opacity-60"
+        />
+      </div>
+
+      <div>
+        <label
+          htmlFor="quiz-registration-note-input"
+          className="mb-1 block text-xs font-medium text-slate-600"
+        >
+          Andere inschrijfmanier / instructies
+        </label>
+        <input
+          id="quiz-registration-note-input"
+          type="text"
+          maxLength={300}
+          disabled={disabled}
+          value={registrationNote}
+          onChange={(e) => onRegistrationNoteChange(e.target.value)}
+          placeholder="bv. WhatsApp 04xx..., Facebook DM, of aan de toog"
+          className="w-full rounded-xl border border-slate-200 p-2.5 text-xs disabled:opacity-60"
+        />
       </div>
     </>
   );

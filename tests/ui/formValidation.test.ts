@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateQuizFields } from "../../src/services/quizService";
+import { validateQuizFields } from "../../src/lib/quizValidation";
 
 describe("Quiz Input Validation", () => {
   it("rejects overlong titles or locations", () => {
@@ -26,5 +26,61 @@ describe("Quiz Input Validation", () => {
       organizerEmail: "organisatie@quiz.be",
     });
     expect(valid.isValid).toBe(true);
+  });
+
+  it("accepts valid and bare-domain registrationUrl values", () => {
+    expect(
+      validateQuizFields({
+        title: "Quiz",
+        location: "Gent",
+        registrationUrl: "https://forms.gle/abc123",
+      }).isValid
+    ).toBe(true);
+
+    expect(
+      validateQuizFields({
+        title: "Quiz",
+        location: "Gent",
+        registrationUrl: "forms.gle/abc123",
+      }).isValid
+    ).toBe(true);
+  });
+
+  it("rejects unsafe or overlong registrationUrl values", () => {
+    const unsafe = validateQuizFields({
+      title: "Quiz",
+      location: "Gent",
+      registrationUrl: "javascript:alert(1)",
+    });
+    expect(unsafe.isValid).toBe(false);
+    expect(unsafe.errors.registrationUrl).toBeDefined();
+
+    const overlong = validateQuizFields({
+      title: "Quiz",
+      location: "Gent",
+      registrationUrl: `https://quiz.be/${"a".repeat(500)}`,
+    });
+    expect(overlong.isValid).toBe(false);
+    expect(overlong.errors.registrationUrl).toBeDefined();
+  });
+
+  it("accepts registrationNote up to 300 chars and rejects > 300 chars", () => {
+    expect(
+      validateQuizFields({
+        title: "Quiz",
+        location: "Gent",
+        registrationNote: "A".repeat(300),
+      }).isValid
+    ).toBe(true);
+
+    const tooLong = validateQuizFields({
+      title: "Quiz",
+      location: "Gent",
+      registrationNote: "A".repeat(301),
+    });
+    expect(tooLong.isValid).toBe(false);
+    expect(tooLong.errors.registrationNote).toBe(
+      "Inschrijfinstructies mogen maximaal 300 tekens bevatten"
+    );
   });
 });

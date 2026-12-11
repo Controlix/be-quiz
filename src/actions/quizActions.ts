@@ -5,8 +5,9 @@ import {
   CreateQuizInput,
   getQuizById,
   updateQuizDetails,
-  validateQuizFields,
 } from "@/services/quizService";
+import { validateQuizFields } from "@/lib/quizValidation";
+import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 import { getSessionMember } from "@/lib/auth";
 import { isQuizLockedForUser, QUIZ_LOCKED_MUTATION_ERROR } from "@/lib/quizLock";
 import { consumeRateLimit } from "@/lib/rateLimit";
@@ -29,6 +30,8 @@ export async function createQuizAction(data: CreateQuizInput, _creatorId?: strin
       title: data.title,
       location: data.location,
       organizerEmail: data.organizerEmail,
+      registrationUrl: data.registrationUrl,
+      registrationNote: data.registrationNote,
       entryFee: data.entryFee,
     });
     if (!validation.isValid) {
@@ -44,7 +47,20 @@ export async function createQuizAction(data: CreateQuizInput, _creatorId?: strin
       };
     }
 
-    const quiz = await createQuiz(data, sessionMember.id);
+    const urlCheck = normalizeRegistrationUrl(data.registrationUrl);
+    if (urlCheck.error) {
+      return { success: false, error: urlCheck.error };
+    }
+    const trimmedNote = data.registrationNote?.trim();
+
+    const quiz = await createQuiz(
+      {
+        ...data,
+        registrationUrl: urlCheck.url ?? undefined,
+        registrationNote: trimmedNote || undefined,
+      },
+      sessionMember.id
+    );
     try {
       revalidatePath("/quizzes");
     } catch {
@@ -61,6 +77,8 @@ export interface UpdateQuizMetadataInput {
   startsAt: Date | string;
   location: string;
   organizerEmail: string | null;
+  registrationUrl?: string | null;
+  registrationNote?: string | null;
   entryFee: string | null;
 }
 
@@ -73,6 +91,8 @@ export type UpdateQuizDetailsActionResult =
         startsAt: Date;
         location: string;
         organizerEmail: string | null;
+        registrationUrl: string | null;
+        registrationNote: string | null;
         entryFee: string | null;
       };
     }
@@ -121,10 +141,27 @@ export async function updateQuizDetailsAction(
       title,
       location,
       organizerEmail,
+      registrationUrl: rawInput.registrationUrl,
+      registrationNote: rawInput.registrationNote,
       entryFee,
     });
     if (!validation.isValid) {
       return { success: false, error: Object.values(validation.errors)[0] };
+    }
+
+    let registrationUrl: string | null | undefined;
+    if (rawInput.registrationUrl !== undefined) {
+      const urlCheck = normalizeRegistrationUrl(rawInput.registrationUrl);
+      if (urlCheck.error) {
+        return { success: false, error: urlCheck.error };
+      }
+      registrationUrl = urlCheck.url;
+    }
+
+    let registrationNote: string | null | undefined;
+    if (rawInput.registrationNote !== undefined) {
+      const trimmedNote = rawInput.registrationNote?.trim();
+      registrationNote = trimmedNote ? trimmedNote : null;
     }
 
     const updated = await updateQuizDetails(quizId, {
@@ -132,6 +169,8 @@ export async function updateQuizDetailsAction(
       startsAt,
       location,
       organizerEmail,
+      ...(registrationUrl !== undefined && { registrationUrl }),
+      ...(registrationNote !== undefined && { registrationNote }),
       entryFee,
     });
 
@@ -150,6 +189,8 @@ export async function updateQuizDetailsAction(
         startsAt: updated.startsAt,
         location: updated.location,
         organizerEmail: updated.organizerEmail,
+        registrationUrl: updated.registrationUrl,
+        registrationNote: updated.registrationNote,
         entryFee: updated.entryFee,
       },
     };

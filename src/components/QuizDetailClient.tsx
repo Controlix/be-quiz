@@ -76,6 +76,8 @@ export function QuizDetailClient({
     startsAt: quiz.startsAt as Date | string,
     location: quiz.location as string,
     organizerEmail: (quiz.organizerEmail ?? null) as string | null,
+    registrationUrl: (quiz.registrationUrl ?? null) as string | null,
+    registrationNote: (quiz.registrationNote ?? null) as string | null,
     entryFee: (quiz.entryFee ?? null) as string | null,
     flyerImageUrl: (quiz.flyerImageUrl ?? null) as string | null,
     status: (quiz.status ?? "OPEN") as "OPEN" | "CANCELLED" | "ARCHIVED",
@@ -403,7 +405,7 @@ export function QuizDetailClient({
         onReorder={handleReorder}
       />
 
-      {/* Actions (Email, Payment, WhatsApp) */}
+      {/* Actions (Registration channels, Payment, WhatsApp) */}
       <ActionToolbar
         quizId={quizDetails.id}
         quizTitle={quizDetails.title}
@@ -411,6 +413,8 @@ export function QuizDetailClient({
         location={quizDetails.location}
         durationMinutes={quizDetails.durationMinutes}
         organizerEmail={quizDetails.organizerEmail || undefined}
+        registrationUrl={quizDetails.registrationUrl || undefined}
+        registrationNote={quizDetails.registrationNote || undefined}
         isRegistered={isRegistered}
         isPaid={isPaid}
         paidByName={team?.paidBy?.name}

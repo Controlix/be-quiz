@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { Quiz, Team } from "@prisma/client";
 import { domainEvents } from "@/lib/events";
+import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 
 export async function getConfiguredTeamName(): Promise<string | null> {
   const settings = await prisma.teamSetting.findUnique({
@@ -53,47 +54,10 @@ export interface CreateQuizInput {
   maxTeamSize: number;
   organizerEmail?: string;
   registrationUrl?: string;
+  registrationNote?: string;
   entryFee?: string;
   notes?: string;
   flyerImageUrl?: string;
-}
-
-export interface QuizValidationResult {
-  isValid: boolean;
-  errors: Record<string, string>;
-}
-
-export function validateQuizFields(data: {
-  title?: string;
-  location?: string;
-  organizerEmail?: string | null;
-  entryFee?: string | null;
-}): QuizValidationResult {
-  const errors: Record<string, string> = {};
-
-  if (data.title && data.title.trim().length > 100) {
-    errors.title = "Titel mag maximaal 100 tekens bevatten";
-  }
-
-  if (data.location && data.location.trim().length > 120) {
-    errors.location = "Locatie mag maximaal 120 tekens bevatten";
-  }
-
-  if (data.entryFee && data.entryFee.trim().length > 40) {
-    errors.entryFee = "Inschrijfgeld mag maximaal 40 tekens bevatten";
-  }
-
-  if (data.organizerEmail && data.organizerEmail.trim().length > 0) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(data.organizerEmail.trim())) {
-      errors.organizerEmail = "Ongeldig e-mailadres voor organisatie";
-    }
-  }
-
-  return {
-    isValid: Object.keys(errors).length === 0,
-    errors,
-  };
 }
 
 export async function createQuiz(
@@ -101,6 +65,16 @@ export async function createQuiz(
   creatorId: string,
   options?: { maxOpenQuizzes?: number }
 ): Promise<Quiz & { team: Team }> {
+  const urlCheck = normalizeRegistrationUrl(data.registrationUrl);
+  if (urlCheck.error) {
+    throw new Error(urlCheck.error);
+  }
+  const trimmedNote = data.registrationNote?.trim() ?? "";
+  if (trimmedNote.length > 300) {
+    throw new Error("Inschrijfinstructies mogen maximaal 300 tekens bevatten");
+  }
+  const registrationNote = trimmedNote.length > 0 ? trimmedNote : null;
+
   // Fetch default team name from singleton
   const settings = await prisma.teamSetting.findUnique({
     where: { id: "singleton" },
@@ -127,7 +101,8 @@ export async function createQuiz(
         durationMinutes: data.durationMinutes || 180,
         location: data.location,
         organizerEmail: data.organizerEmail,
-        registrationUrl: data.registrationUrl,
+        registrationUrl: urlCheck.url,
+        registrationNote,
         entryFee: data.entryFee,
         notes: data.notes,
         flyerImageUrl: data.flyerImageUrl,
@@ -201,6 +176,7 @@ export interface UpdateQuizDetailsInput {
   location?: string;
   organizerEmail?: string | null;
   registrationUrl?: string | null;
+  registrationNote?: string | null;
   entryFee?: string | null;
   notes?: string | null;
   flyerImageUrl?: string | null;
@@ -211,6 +187,24 @@ export async function updateQuizDetails(
   quizId: string,
   data: UpdateQuizDetailsInput
 ): Promise<Quiz> {
+  let normalizedRegistrationUrl: string | null | undefined;
+  if (data.registrationUrl !== undefined) {
+    const urlCheck = normalizeRegistrationUrl(data.registrationUrl);
+    if (urlCheck.error) {
+      throw new Error(urlCheck.error);
+    }
+    normalizedRegistrationUrl = urlCheck.url;
+  }
+
+  let normalizedRegistrationNote: string | null | undefined;
+  if (data.registrationNote !== undefined) {
+    const trimmedNote = data.registrationNote?.trim() ?? "";
+    if (trimmedNote.length > 300) {
+      throw new Error("Inschrijfinstructies mogen maximaal 300 tekens bevatten");
+    }
+    normalizedRegistrationNote = trimmedNote.length > 0 ? trimmedNote : null;
+  }
+
   const quiz = await prisma.quiz.update({
     where: { id: quizId },
     data: {
@@ -220,7 +214,12 @@ export async function updateQuizDetails(
       ...(data.durationMinutes !== undefined && { durationMinutes: data.durationMinutes }),
       ...(data.location !== undefined && { location: data.location }),
       ...(data.organizerEmail !== undefined && { organizerEmail: data.organizerEmail }),
-      ...(data.registrationUrl !== undefined && { registrationUrl: data.registrationUrl }),
+      ...(normalizedRegistrationUrl !== undefined && {
+        registrationUrl: normalizedRegistrationUrl,
+      }),
+      ...(normalizedRegistrationNote !== undefined && {
+        registrationNote: normalizedRegistrationNote,
+      }),
       ...(data.entryFee !== undefined && { entryFee: data.entryFee }),
       ...(data.notes !== undefined && { notes: data.notes }),
       ...(data.flyerImageUrl !== undefined && { flyerImageUrl: data.flyerImageUrl }),

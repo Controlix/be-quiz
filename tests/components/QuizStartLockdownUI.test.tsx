@@ -83,7 +83,7 @@ describe("Quiz Start Lockdown UI", () => {
     expect(html).not.toContain("+ Gast toevoegen");
     expect(html).not.toContain("Verwijderen");
     expect(html).toContain("Status vergrendeld na starttijd");
-    expect(html).not.toContain("Mail verzonden? Bevestig registratie");
+    expect(html).not.toContain("Ingeschreven? Bevestig registratie");
     expect(html).not.toContain("Schrijf Ploeg In (Open Mail)");
     expect(html).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Niet betaald/);
     expect(html).toContain("Niet betaald");
@@ -114,7 +114,7 @@ describe("Quiz Start Lockdown UI", () => {
     expect(html).toContain("+ Gast toevoegen");
     expect(html).toContain("+ Teamlid toevoegen");
     expect(html).toContain("Afzeggen");
-    expect(html).toContain("Mail verzonden? Bevestig registratie");
+    expect(html).toContain("Ingeschreven? Bevestig registratie");
     expect(html).toMatch(
       /<button[^>]*>(?:(?!<\/button>)[\s\S])*Niet betaald(?:(?!<\/button>)[\s\S])*<\/button>/
     );

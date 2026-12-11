@@ -5,6 +5,22 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.12.0] - 2026-12-11
+
+### Added
+
+- **Flexible Multi-Channel Quiz Registration (`#A.5`, `src/lib/registrationChannels.ts`, `src/lib/quizValidation.ts`, `prisma/migrations/20261211214853_add_quiz_registration_note/`):** Added `Quiz.registrationNote` (`String?`) alongside `organizerEmail` and `registrationUrl`, shared URL/note inputs across `QuizMetadataFields`, `QuizEntryForm`, and `EditQuizDialog`, AI Vision extraction of `registrationNote` (`src/services/visionService.ts` + `docs/api/openapi.yaml`), and multi-channel display in `ActionToolbar` (external registration link button with platform hint such as `Google Formulier`, `Facebook`, or hostname, inline `Inschrijfinstructies` callout, and smart `mailto:` fallback/suppression).
+
+### Changed
+
+- **Pure Client-Safe Quiz Validation (`src/lib/quizValidation.ts`, `src/actions/quizActions.ts`, `src/services/quizService.ts`):** Extracted `validateQuizFields` out of Prisma-bound `quizService.ts` into pure `src/lib/quizValidation.ts`, eliminating duplicated email validation in `QuizEntryForm` and `EditQuizDialog` while enforcing validate-before-normalize semantics and service-layer defense-in-depth.
+
+### Security
+
+- **External Registration URL Allowlist & Hardening (`src/lib/registrationChannels.ts`, `src/components/ActionToolbar.tsx`):** Enforced strict `http:` / `https:` URL validation (auto-prepending `https://` for bare domains and `host:port/path` inputs), rejected whitespace/control characters, embedded `user:pass@` credentials, and malformed hostnames across client validation, Server Actions, domain services, and the render-time `getSafeExternalUrl` guard with `target="_blank" rel="noopener noreferrer"`.
+
+---
+
 ## [v2.11.1] - 2026-12-09
 
 ### Added

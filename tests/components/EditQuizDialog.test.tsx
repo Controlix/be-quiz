@@ -8,6 +8,8 @@ describe("EditQuizDialog", () => {
     startsAt: new Date(2026, 10, 20, 20, 15),
     location: "Zaal Centrum, Gent",
     organizerEmail: "info@kwis.be",
+    registrationUrl: "https://forms.gle/herfst",
+    registrationNote: "Of via WhatsApp bij Marc",
     entryFee: "€5 / persoon",
   };
 
@@ -29,6 +31,12 @@ describe("EditQuizDialog", () => {
     expect(html).toContain('value="20:15"');
     expect(html).toContain('value="Zaal Centrum, Gent"');
     expect(html).toContain('value="info@kwis.be"');
+    expect(html).toMatch(
+      /<input[^>]*id="quiz-registration-url-input"[^>]*value="https:\/\/forms\.gle\/herfst"/
+    );
+    expect(html).toMatch(
+      /<input[^>]*id="quiz-registration-note-input"[^>]*value="Of via WhatsApp bij Marc"/
+    );
     expect(html).toContain('value="5"');
     expect(html).toMatch(/aria-pressed="false"[^>]*>\/ ploeg/);
     expect(html).toMatch(/aria-pressed="true"[^>]*>\/ persoon/);
@@ -45,6 +53,8 @@ describe("EditQuizDialog", () => {
           startsAt: new Date(2026, 11, 5, 19, 30),
           location: "Kaffee De Hoek",
           organizerEmail: null,
+          registrationUrl: null,
+          registrationNote: null,
           entryFee: "gratis",
         }}
         onClose={vi.fn()}
@@ -56,6 +66,8 @@ describe("EditQuizDialog", () => {
     expect(html).toContain('value="05/12/2026"');
     expect(html).toContain('value="19:30"');
     expect(html).toContain('value=""');
+    expect(html).toMatch(/<input[^>]*id="quiz-registration-url-input"[^>]*value=""/);
+    expect(html).toMatch(/<input[^>]*id="quiz-registration-note-input"[^>]*value=""/);
     expect(html).toMatch(/aria-pressed="true"[^>]*>\/ ploeg/);
   });
 });

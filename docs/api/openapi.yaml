@@ -349,6 +349,10 @@ components:
               type: string
               nullable: true
               example: "https://devagant.be/inschrijven"
+            registrationNote:
+              type: string
+              nullable: true
+              example: "Via WhatsApp naar 0470 12 34 56 of aan de toog"
             entryFee:
               type: string
               nullable: true

@@ -33,6 +33,8 @@ describe("Adaptive Quiz Creation Form", () => {
     // Manual form fields should be immediately visible
     expect(html).toContain("Titel");
     expect(html).toContain("Datum");
+    expect(html).toContain('id="quiz-registration-url-input"');
+    expect(html).toContain('id="quiz-registration-note-input"');
     // Flyer upload capability is still available for visual reference
     expect(html).toContain('type="file"');
   });

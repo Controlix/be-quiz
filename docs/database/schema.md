@@ -58,6 +58,7 @@ erDiagram
         string location
         string organizerEmail "nullable"
         string registrationUrl "nullable"
+        string registrationNote "nullable"
         string entryFee "nullable"
         string notes "nullable"
         string flyerImageUrl "nullable"
@@ -206,6 +207,7 @@ Represents an organized quiz event.
   - `location` (`String`)
   - `organizerEmail` (`String?`)
   - `registrationUrl` (`String?`)
+  - `registrationNote` (`String?`): Optional non-URL registration instructions (e.g., WhatsApp, phone, Facebook DM, or in-person signup).
   - `entryFee` (`String?`): Informational display fee string (e.g. `"€20 / ploeg"`).
   - `notes` (`String?`)
   - `flyerImageUrl` (`String?`): Optional URL to uploaded flyer image; populated when the Vision/Storage integration is active. Safe for core-only deployments where it remains `null`.

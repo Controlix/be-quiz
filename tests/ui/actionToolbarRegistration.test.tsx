@@ -23,7 +23,7 @@ const baseProps = {
 };
 
 describe("ActionToolbar - Decoupled Registration", () => {
-  it("renders decoupled email confirmation control and open badge when unregistered with emailRegistration enabled", () => {
+  it("renders unified confirmation control and open badge when unregistered with emailRegistration enabled", () => {
     const html = renderToStaticMarkup(
       <CapabilitiesProvider capabilities={baseCapabilities}>
         <ActionToolbar {...baseProps} isRegistered={false} />
@@ -31,18 +31,19 @@ describe("ActionToolbar - Decoupled Registration", () => {
     );
 
     expect(html).toContain("Nog open");
-    expect(html).toContain("Mail verzonden? Bevestig registratie");
+    expect(html).toContain("Ingeschreven? Bevestig registratie");
+    expect(html).not.toContain("Mail verzonden? Bevestig registratie");
     expect(html).not.toContain("Inschrijving heropenen / annuleren");
   });
 
-  it("renders direct confirmation label without email prompt when emailRegistration is disabled", () => {
+  it("renders unified confirmation label without mail controls when emailRegistration is disabled", () => {
     const html = renderToStaticMarkup(
       <CapabilitiesProvider capabilities={{ ...baseCapabilities, emailRegistration: false }}>
         <ActionToolbar {...baseProps} isRegistered={false} />
       </CapabilitiesProvider>
     );
 
-    expect(html).toContain("Bevestig registratie");
+    expect(html).toContain("Ingeschreven? Bevestig registratie");
     expect(html).not.toContain("Mail verzonden? Bevestig registratie");
   });
 
@@ -55,6 +56,85 @@ describe("ActionToolbar - Decoupled Registration", () => {
 
     expect(html).toContain("✓ Ingeschreven");
     expect(html).toContain("Inschrijving heropenen / annuleren");
+    expect(html).not.toContain("Ingeschreven? Bevestig registratie");
+  });
+
+  it("renders external Facebook link and suppresses mail controls when emailRegistration is true without organizerEmail", () => {
+    const html = renderToStaticMarkup(
+      <CapabilitiesProvider capabilities={baseCapabilities}>
+        <ActionToolbar
+          {...baseProps}
+          organizerEmail={undefined}
+          registrationUrl="https://www.facebook.com/events/99"
+          isRegistered={false}
+        />
+      </CapabilitiesProvider>
+    );
+
+    expect(html).toContain("Schrijf Ploeg In (Open Link)");
+    expect(html).toContain("Facebook");
+    expect(html).not.toContain("Schrijf Ploeg In (Open Mail)");
+    expect(html).not.toContain("Kopieer mailtekst");
+    expect(html).toContain("Ingeschreven? Bevestig registratie");
     expect(html).not.toContain("Mail verzonden? Bevestig registratie");
+  });
+
+  it("renders registration note box and suppresses mail controls when only registrationNote is present", () => {
+    const html = renderToStaticMarkup(
+      <CapabilitiesProvider capabilities={baseCapabilities}>
+        <ActionToolbar
+          {...baseProps}
+          organizerEmail={undefined}
+          registrationNote="Inschrijven aan de toog"
+          isRegistered={false}
+        />
+      </CapabilitiesProvider>
+    );
+
+    expect(html).toContain("Inschrijfinstructies");
+    expect(html).toContain("Inschrijven aan de toog");
+    expect(html).not.toContain("Schrijf Ploeg In (Open Mail)");
+    expect(html).toContain("Ingeschreven? Bevestig registratie");
+    expect(html).not.toContain("Mail verzonden? Bevestig registratie");
+  });
+
+  it("renders link, mail, and note together with multi-channel subtitle when all are configured", () => {
+    const html = renderToStaticMarkup(
+      <CapabilitiesProvider capabilities={baseCapabilities}>
+        <ActionToolbar
+          {...baseProps}
+          registrationUrl="https://forms.gle/abc"
+          registrationNote="Vermeld teamnaam"
+          isRegistered={false}
+        />
+      </CapabilitiesProvider>
+    );
+
+    expect(html).toContain("Kies een inschrijfmethode");
+    expect(html).toContain("Schrijf Ploeg In (Open Link)");
+    expect(html).toContain("Schrijf Ploeg In (Open Mail)");
+    expect(html).toContain("Inschrijfinstructies");
+    expect(html).toContain("Vermeld teamnaam");
+    expect(html).toContain("Ingeschreven? Bevestig registratie");
+    expect(html).not.toContain("Mail verzonden? Bevestig registratie");
+  });
+
+  it("hides external links and notes behind lock message when isLocked is true", () => {
+    const html = renderToStaticMarkup(
+      <CapabilitiesProvider capabilities={baseCapabilities}>
+        <ActionToolbar
+          {...baseProps}
+          registrationUrl="https://forms.gle/abc"
+          registrationNote="Inschrijven aan de toog"
+          isRegistered={false}
+          isLocked={true}
+        />
+      </CapabilitiesProvider>
+    );
+
+    expect(html).toContain("Inschrijving afgesloten");
+    expect(html).toContain("Status vergrendeld na starttijd");
+    expect(html).not.toContain("Schrijf Ploeg In (Open Link)");
+    expect(html).not.toContain("Inschrijven aan de toog");
   });
 });

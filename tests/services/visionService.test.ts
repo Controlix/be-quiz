@@ -23,4 +23,56 @@ describe("Vision Extraction Validation & Error Handling", () => {
     expect(timeoutResult.isValid).toBe(false);
     expect(timeoutResult.error).toContain("time-out");
   });
+
+  it("extracts trimmed registrationUrl and registrationNote from valid JSON output", () => {
+    const rawAiOutput = JSON.stringify({
+      title: "De Vagant Quiz",
+      date: "2026-11-20",
+      time: "20:00",
+      location: "Markt 1, Gent",
+      maxTeamSize: 4,
+      organizerEmail: "quiz@devagant.be",
+      registrationUrl: "  https://forms.gle/abc  ",
+      registrationNote: "  Inschrijven via WhatsApp op 0470 12 34 56  ",
+      entryFee: "€20 / ploeg",
+    });
+
+    const result = parseVisionExtractionResponse(rawAiOutput);
+    expect(result.isValid).toBe(true);
+    expect(result.missingFields).toEqual([]);
+    expect(result.data.registrationUrl).toBe("https://forms.gle/abc");
+    expect(result.data.registrationNote).toBe("Inschrijven via WhatsApp op 0470 12 34 56");
+  });
+
+  it("ignores null, whitespace-only, and non-string values for registrationUrl and registrationNote", () => {
+    const invalidChannelVariants: Array<{ registrationUrl: unknown; registrationNote: unknown }> = [
+      { registrationUrl: null, registrationNote: null },
+      { registrationUrl: "   ", registrationNote: "   " },
+      { registrationUrl: 123, registrationNote: {} },
+      { registrationUrl: {}, registrationNote: 123 },
+    ];
+
+    for (const variant of invalidChannelVariants) {
+      const rawAiOutput = JSON.stringify({
+        title: "Café Quiz",
+        date: "2026-11-20",
+        time: "20:00",
+        location: "Markt 1, Gent",
+        maxTeamSize: 5,
+        registrationUrl: variant.registrationUrl,
+        registrationNote: variant.registrationNote,
+      });
+
+      const result = parseVisionExtractionResponse(rawAiOutput);
+      expect(result.isValid).toBe(true);
+      expect(result.missingFields).toEqual([]);
+      expect(result.data.title).toBe("Café Quiz");
+      expect(result.data.date).toBe("2026-11-20");
+      expect(result.data.time).toBe("20:00");
+      expect(result.data.location).toBe("Markt 1, Gent");
+      expect(result.data.maxTeamSize).toBe(5);
+      expect(result.data.registrationUrl).toBeUndefined();
+      expect(result.data.registrationNote).toBeUndefined();
+    }
+  });
 });

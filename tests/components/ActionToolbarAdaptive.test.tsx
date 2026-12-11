@@ -68,4 +68,50 @@ describe("Adaptive ActionToolbar", () => {
     expect(html).toContain("Ploeg Inschrijving");
     expect(html).toContain("Inschrijfgeld");
   });
+
+  it("renders external registration link and note even when emailRegistration is disabled", () => {
+    const html = renderToStaticMarkup(
+      <CapabilitiesProvider
+        capabilities={{
+          vision: false,
+          icalExport: false,
+          whatsappShare: false,
+          emailRegistration: false,
+          sharedGoogleCalendar: false,
+        }}
+      >
+        <ActionToolbar
+          {...defaultProps}
+          registrationUrl="https://forms.gle/test"
+          registrationNote="Via toog"
+        />
+      </CapabilitiesProvider>
+    );
+
+    expect(html).toContain('href="https://forms.gle/test"');
+    expect(html).toContain("Google Formulier");
+    expect(html).toContain("Schrijf Ploeg In (Open Link)");
+    expect(html).toContain("Via toog");
+    expect(html).not.toContain("Schrijf Ploeg In (Open Mail)");
+    expect(html).not.toContain("Kopieer mailtekst");
+  });
+
+  it("omits unsafe javascript: registrationUrl and does not render external link button", () => {
+    const html = renderToStaticMarkup(
+      <CapabilitiesProvider
+        capabilities={{
+          vision: false,
+          icalExport: false,
+          whatsappShare: false,
+          emailRegistration: false,
+          sharedGoogleCalendar: false,
+        }}
+      >
+        <ActionToolbar {...defaultProps} registrationUrl="javascript:alert(1)" />
+      </CapabilitiesProvider>
+    );
+
+    expect(html).not.toContain("javascript:");
+    expect(html).not.toContain("Schrijf Ploeg In (Open Link)");
+  });
 });

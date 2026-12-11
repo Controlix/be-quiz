@@ -72,4 +72,23 @@ describe("QuizDetailClient Edit Trigger Visibility", () => {
       expect(html).toContain("Bewerken");
     }
   });
+
+  it("passes registrationUrl and registrationNote from quiz through to ActionToolbar", () => {
+    const html = renderToStaticMarkup(
+      <CapabilitiesProvider capabilities={caps}>
+        <QuizDetailClient
+          quiz={makeQuiz({
+            registrationUrl: "https://forms.gle/zomerquiz",
+            registrationNote: "Of aan de toog",
+          })}
+          currentMemberId="user-1"
+          isAdmin={false}
+        />
+      </CapabilitiesProvider>
+    );
+
+    expect(html).toContain("Schrijf Ploeg In (Open Link)");
+    expect(html).toContain("Google Formulier");
+    expect(html).toContain("Of aan de toog");
+  });
 });

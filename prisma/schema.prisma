@@ -69,9 +69,10 @@ model Quiz {
   timeZone        String     @default("Europe/Brussels")
   durationMinutes Int        @default(180)
   location        String
-  organizerEmail  String?
-  registrationUrl String?
-  entryFee        String?    // Display-only string from flyer (e.g. "€20 / ploeg")
+  organizerEmail   String?
+  registrationUrl  String?
+  registrationNote String?
+  entryFee         String?    // Display-only string from flyer (e.g. "€20 / ploeg")
   notes           String?
   flyerImageUrl   String?
   status          QuizStatus @default(OPEN)

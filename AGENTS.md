@@ -69,3 +69,11 @@ Before answering questions, exploring the codebase, planning, modifying, or impl
 - **Mandatory Fresh-Context Subagent Reviews (Specs, Plans, Implementation):**
   - NEVER rely solely on same-session self-review for design specs, implementation plans, or completed implementations. Always dispatch a **fresh-context `general` subagent** to independently review the artifact against the actual repository before declaring a spec/plan ready or claiming implementation is complete.
   - Every spec and plan review (and final/per-task implementation review) MUST verify: (1) environment and dependencies (`package.json`, `vitest.config.ts`, `tsconfig.json`), (2) single-source-of-truth domain invariants, (3) alignment with accepted ADRs in `docs/adr/` **and** explicit evaluation against the New-ADR Triggers (new runtime dependency/backing mechanism, system-wide security/auth/deployment/testing invariant, or lasting multi-option architectural trade-off), (4) unambiguous test steps with exact assertions/code, (5) type consistency across tasks, (6) edge case coverage, and (7) 1:1 traceability from every item in `Review Focus` and `Testing Strategy` to an explicit verification step (a behavioral or config-gate `it(...)` test where applicable, or the authoritative static gate such as `typecheck`, `lint`, `format:check`, or `knip`—never synthetic source-text regex tests). Explicitly confirm the fresh-context review findings to the user before starting implementation or closing out work.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

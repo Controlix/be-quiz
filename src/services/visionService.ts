@@ -9,9 +9,14 @@ export interface VisionExtractionResult {
     maxTeamSize?: number;
     organizerEmail?: string;
     registrationUrl?: string;
+    registrationNote?: string;
     entryFee?: string;
   };
   error?: string;
+}
+
+function parseOptionalTrimmedString(value: unknown): string | undefined {
+  return typeof value === "string" ? value.trim() || undefined : undefined;
 }
 
 export function parseVisionExtractionResponse(rawInput: string): VisionExtractionResult {
@@ -62,7 +67,8 @@ export function parseVisionExtractionResponse(rawInput: string): VisionExtractio
         location: parsed.location || undefined,
         maxTeamSize: parsed.maxTeamSize ? Number(parsed.maxTeamSize) : undefined,
         organizerEmail: parsed.organizerEmail || undefined,
-        registrationUrl: parsed.registrationUrl || undefined,
+        registrationUrl: parseOptionalTrimmedString(parsed.registrationUrl),
+        registrationNote: parseOptionalTrimmedString(parsed.registrationNote),
         entryFee: parsed.entryFee || undefined,
       },
     };
@@ -128,7 +134,7 @@ export async function extractQuizDetailsFromImage(
                 {
                   parts: [
                     {
-                      text: "Extract pub quiz details from this flyer poster. If the year is omitted or past, assume 2026. Output strict JSON with keys: title (string), date (YYYY-MM-DD), time (HH:mm), location (string with venue and city), maxTeamSize (integer e.g. 4 or 5 or 6), organizerEmail (string or null), registrationUrl (string or null), entryFee (string e.g. '€20 / ploeg' or null).",
+                      text: "Extract pub quiz details from this flyer poster. If the year is omitted or past, assume 2026. Output strict JSON with keys: title (string), date (YYYY-MM-DD), time (HH:mm), location (string with venue and city), maxTeamSize (integer e.g. 4 or 5 or 6), organizerEmail (string or null), registrationUrl (website, Google Form, or Facebook signup link, or null), registrationNote (non-URL signup instructions such as phone, WhatsApp, Facebook DM, or in-person registration without duplicating email or URL, or null), entryFee (string e.g. '€20 / ploeg' or null).",
                     },
                     {
                       inline_data: {
@@ -191,7 +197,7 @@ export async function extractQuizDetailsFromImage(
             {
               role: "system",
               content:
-                "Extract pub quiz details from this flyer poster. Output strict JSON with keys: title (string), date (YYYY-MM-DD), time (HH:mm), location (string), maxTeamSize (integer), organizerEmail (string or null), registrationUrl (string or null), entryFee (string or null).",
+                "Extract pub quiz details from this flyer poster. Output strict JSON with keys: title (string), date (YYYY-MM-DD), time (HH:mm), location (string), maxTeamSize (integer), organizerEmail (string or null), registrationUrl (website, Google Form, or Facebook signup link, or null), registrationNote (non-URL signup instructions such as phone, WhatsApp, Facebook DM, or in-person registration without duplicating email or URL, or null), entryFee (string or null).",
             },
             {
               role: "user",

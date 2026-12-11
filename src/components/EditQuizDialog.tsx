@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { AlertCircle, Pencil, X } from "lucide-react";
 import { QuizMetadataFields } from "@/components/QuizMetadataFields";
+import { validateQuizFields } from "@/lib/quizValidation";
+import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 import { formatStructuredEntryFee, parseStructuredEntryFee } from "@/services/quizService";
 import { formatEuropeanDate, formatEuropeanTime, parseEuropeanDateTime } from "@/lib/formatters";
 import type { UpdateQuizMetadataInput } from "@/actions/quizActions";
@@ -12,6 +14,8 @@ export interface EditableQuizMetadata {
   startsAt: Date | string;
   location: string;
   organizerEmail: string | null;
+  registrationUrl?: string | null;
+  registrationNote?: string | null;
   entryFee: string | null;
 }
 
@@ -35,6 +39,8 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: EditQuizDialogProps) {
   const [time, setTime] = useState(formatEuropeanTime(quiz.startsAt));
   const [location, setLocation] = useState(quiz.location);
   const [organizerEmail, setOrganizerEmail] = useState(quiz.organizerEmail ?? "");
+  const [registrationUrl, setRegistrationUrl] = useState(quiz.registrationUrl ?? "");
+  const [registrationNote, setRegistrationNote] = useState(quiz.registrationNote ?? "");
   const [entryFeeAmount, setEntryFeeAmount] = useState(initialFee.amount);
   const [entryFeeUnit, setEntryFeeUnit] = useState<"TEAM" | "PERSON">(initialFee.unit);
   const [missingFields, setMissingFields] = useState<string[]>([]);
@@ -57,12 +63,19 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: EditQuizDialogProps) {
       return;
     }
 
-    if (organizerEmail.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(organizerEmail.trim())) {
-        setErrorBanner("Ongeldig e-mailadres voor organisatie.");
-        return;
-      }
+    const formattedFee = formatStructuredEntryFee(entryFeeAmount, entryFeeUnit) ?? null;
+
+    const validation = validateQuizFields({
+      title,
+      location,
+      organizerEmail,
+      registrationUrl,
+      registrationNote,
+      entryFee: formattedFee,
+    });
+    if (!validation.isValid) {
+      setErrorBanner(Object.values(validation.errors)[0]);
+      return;
     }
 
     const parsedDate = parseEuropeanDateTime(date, time);
@@ -73,8 +86,9 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: EditQuizDialogProps) {
       return;
     }
 
-    const formattedFee = formatStructuredEntryFee(entryFeeAmount, entryFeeUnit) ?? null;
     const normalizedEmail = organizerEmail.trim() || null;
+    const normalizedRegistrationUrl = normalizeRegistrationUrl(registrationUrl).url;
+    const normalizedRegistrationNote = registrationNote.trim() || null;
 
     setIsSubmitting(true);
     try {
@@ -83,6 +97,8 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: EditQuizDialogProps) {
         startsAt: parsedDate,
         location: location.trim(),
         organizerEmail: normalizedEmail,
+        registrationUrl: normalizedRegistrationUrl,
+        registrationNote: normalizedRegistrationNote,
         entryFee: formattedFee,
       });
       onClose();
@@ -145,6 +161,10 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: EditQuizDialogProps) {
             }}
             organizerEmail={organizerEmail}
             onOrganizerEmailChange={setOrganizerEmail}
+            registrationUrl={registrationUrl}
+            onRegistrationUrlChange={setRegistrationUrl}
+            registrationNote={registrationNote}
+            onRegistrationNoteChange={setRegistrationNote}
             entryFeeAmount={entryFeeAmount}
             onEntryFeeAmountChange={setEntryFeeAmount}
             entryFeeUnit={entryFeeUnit}

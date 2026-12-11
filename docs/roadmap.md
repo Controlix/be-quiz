@@ -1,6 +1,6 @@
 # Pub Quiz App (BE-Quiz) — Roadmap & Feature Backlog
 
-**Current App Version:** `v2.11.1` (CI Parity & Docker Compose Production Smoke Test)  
+**Current App Version:** `v2.12.0` (Flexible Quiz Registration Channels)  
 This document is the **single source of truth for active and planned roadmap items**. For past releases and completed milestone notes, see [CHANGELOG.md](../CHANGELOG.md) and [Feedback Archives](superpowers/feedback/).
 
 ---
@@ -50,20 +50,20 @@ To maximize development impact, enforce uncompromising architectural quality, an
 | Rank   | Item                                                                                              | Category           | Key Benefit                                                      |
 | :----- | :------------------------------------------------------------------------------------------------ | :----------------- | :--------------------------------------------------------------- |
 |        | **Tier 1 — Resilience & Core Workflow**                                                           |                    |                                                                  |
-| **1**  | **[#A.5 Flexible Registration Channels](#a-integrations--logistics)**                             | Core Admin         | Supports website, form, Facebook, QR & other signup methods      |
-| **2**  | **[#F.1 Date & Time Input Picker](#f-quiz-entry-ux--visual-polish)**                              | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile                |
-| **3**  | **[#F.4 Admin Unread Feedback Indicator](#f-quiz-entry-ux--visual-polish)**                       | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed       |
+| **1**  | **[#F.1 Date & Time Input Picker](#f-quiz-entry-ux--visual-polish)**                              | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile                |
+| **2**  | **[#F.4 Admin Unread Feedback Indicator](#f-quiz-entry-ux--visual-polish)**                       | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed       |
 |        | **Tier 2 — E2E Browser Safety & Quick Wins**                                                      |                    |                                                                  |
-| **4**  | **[#E.4 Playwright E2E Browser Smoke Suite](#e-infrastructure-backups--cicd)**                    | Quality / E2E      | Automates 5–8 core browser/cookie flows (~80% less manual QA)    |
-| **5**  | **[#F.7 Valid PWA App Icons](#f-quiz-entry-ux--visual-polish)**                                   | Quick Win / PWA    | Fixes manifest console error with real 192x192 / 512x512 icons   |
-| **6**  | **[#A.4 WhatsApp Share for Invites](#a-integrations--logistics)**                                 | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                           |
-| **7**  | **[#D.2 Fractional Star Rating](#d-post-quiz-evaluation--historical-insights)**                   | Visual Polish      | Clipped SVG decimal stars (Spec ready)                           |
-| **8**  | **[#F.8 Full Flyer Viewer / Lightbox on Quiz Detail](#f-quiz-entry-ux--visual-polish)**           | Quick Win / UX     | Tap flyer banner to view full uncropped uploaded flyer           |
+| **3**  | **[#E.4 Playwright E2E Browser Smoke Suite](#e-infrastructure-backups--cicd)**                    | Quality / E2E      | Automates 5–8 core browser/cookie flows (~80% less manual QA)    |
+| **4**  | **[#F.7 Valid PWA App Icons](#f-quiz-entry-ux--visual-polish)**                                   | Quick Win / PWA    | Fixes manifest console error with real 192x192 / 512x512 icons   |
+| **5**  | **[#A.4 WhatsApp Share for Invites](#a-integrations--logistics)**                                 | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                           |
+| **6**  | **[#D.2 Fractional Star Rating](#d-post-quiz-evaluation--historical-insights)**                   | Visual Polish      | Clipped SVG decimal stars (Spec ready)                           |
+| **7**  | **[#F.8 Full Flyer Viewer / Lightbox on Quiz Detail](#f-quiz-entry-ux--visual-polish)**           | Quick Win / UX     | Tap flyer banner to view full uncropped uploaded flyer           |
 |        | **Tier 3 — Coordination, Conflicts & Game-Night Navigation**                                      |                    |                                                                  |
-| **9**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**                      | Event Coordination | Ambient warning for overlapping events on the calendar           |
-| **10** | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                              | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
-| **11** | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                  | Team Operations    | Visual warning for double-booked players on registered quizzes   |
-| **12** | **[#A.3 Venue Maps Integration](#a-integrations--logistics)**                                     | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
+| **8**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**                      | Event Coordination | Ambient warning for overlapping events on the calendar           |
+| **9**  | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                              | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
+| **10** | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                  | Team Operations    | Visual warning for double-booked players on registered quizzes   |
+| **11** | **[#A.3 Venue Maps Integration](#a-integrations--logistics)**                                     | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
+| **12** | **[#A.6 Client-Side QR Code Decoding for Flyers](#a-integrations--logistics)**                    | Flyer Scanning     | Reads signup QR codes before upload & filters payment QRs        |
 |        | **Tier 4 — Responsive UX, Accessibility, Quality Metrics, Roster Admin & Hygiene**                |                    |                                                                  |
 | **13** | **[#F.6 Responsive Tablet & Rotation Layout](#f-quiz-entry-ux--visual-polish)**                   | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
 | **14** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**            | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
@@ -113,21 +113,13 @@ To maximize development impact, enforce uncompromising architectural quality, an
    - **Feedback:** Copying invite links manually is tedious when onboarding friends via WhatsApp.
    - **Requirement:** In `/admin/members` (when adding a member or viewing an active invite link), provide a direct 1-tap "Deel via WhatsApp" button that pre-fills a friendly greeting and their join link.
    - **Scope:** `/admin/members` management screen.
-5. **Flexible Quiz Registration Channels (Website, Forms, Facebook, QR Codes & Other) (`#A.5`):**
-   - **Status:** `[ ] Open (Needs Spec)`
-   - **Feedback:** Registering for a quiz often happens by email, but regularly requires signing up via an organizer's website, a Google Form, Facebook (event/page/DM), QR codes printed on flyers, or other means (e.g., phone, WhatsApp, or in-person signup). Users need to be able to capture and view this both when entering/editing quiz details manually and when scanning a flyer.
-   - **Current Baseline:**
-     - `Quiz.registrationUrl` (`String?`) already exists in `prisma/schema.prisma`, `quizService.ts`, and `visionService.ts` prompts, and `QuizEntryForm.tsx` saves an AI-extracted `registrationUrl`.
-     - However, `QuizMetadataFields.tsx` (used for manual entry and `EditQuizDialog.tsx`) only exposes `organizerEmail`, `ActionToolbar.tsx` / `QuizDetailClient.tsx` only surface email registration (`mailto:`), and non-URL registration instructions ("other means") have no dedicated input or AI extraction field.
-     - Additionally, `FlyerUploader.tsx` downscales flyers to `1600×1600` JPEG before upload and relies solely on Vision LLMs, which cannot reliably decode QR-code pixel matrices.
+5. **Client-Side QR Code Decoding for Flyers (`#A.6`):**
+   - **Status:** `[ ] Open (Follow-up to #A.5)`
+   - **Feedback:** Flyers often print signup links or Payconiq payment links only as QR codes; `FlyerUploader.tsx` downscales images to `1600×1600` JPEG before upload, and Vision LLMs cannot reliably decode QR pixel matrices.
    - **Requirement:**
-     - Support capturing, editing, and displaying non-email registration channels (website, Google Form, Facebook, or other means) alongside `organizerEmail`.
-     - **Manual Entry & Editing:** Allow entering and updating the registration link and/or registration method/instructions directly in the quiz creation and edit forms.
-     - **AI Flyer & QR Code Recognition:**
-       - Decode QR codes client-side from full-resolution canvas `ImageData` in `FlyerUploader.tsx` before JPEG downscaling (avoiding heavy server-side image libraries) and route decoded payloads (`https://`, `mailto:`, `tel:`/text) into the appropriate registration fields, while accounting for flyers with multiple QR codes (e.g., Payconiq payment QR vs. registration QR).
-       - Ensure `visionService.ts` reliably recognizes printed website/Google Form/Facebook links as well as non-URL signup instructions from uploaded flyers and populates the form fields for review.
-     - **Quiz Detail & Action Workflow:** Surface the registration link or instructions clearly on the quiz detail page (`ActionToolbar` / `QuizDetailClient`) so teammates can register with 1 tap even when email registration is not used.
-   - **Scope:** `prisma/schema.prisma` (if adding channel/instruction fields), `src/components/FlyerUploader.tsx`, `src/services/visionService.ts`, `src/services/quizService.ts`, `src/actions/quizActions.ts`, `src/components/QuizMetadataFields.tsx`, `src/components/QuizEntryForm.tsx`, `src/components/EditQuizDialog.tsx`, `src/components/ActionToolbar.tsx`, `src/components/QuizDetailClient.tsx`.
+     - Decode QR codes client-side from full-resolution canvas `ImageData` in `FlyerUploader.tsx` before JPEG downscaling (avoiding heavy server-side image libraries) and route decoded payloads (`https://`, `mailto:`, `tel:`/text) into the registration fields (`registrationUrl`, `organizerEmail`, `registrationNote`).
+     - Account for flyers with multiple QR codes (e.g., filtering or disambiguating Payconiq/EPC payment QRs vs. team registration QRs) and evaluate any new pure-JS decoder dependency (`jsqr` / `@zxing/library`) via ADR review.
+   - **Scope:** `src/components/FlyerUploader.tsx`, `src/components/QuizEntryForm.tsx`, `package.json`, `docs/adr/`.
 
 ### B. Teams & Headcount
 
