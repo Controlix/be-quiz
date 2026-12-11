@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
+import { AppFooter } from "@/components/AppFooter";
 import { getCapabilities, CapabilitiesProvider } from "@/features/capabilities";
 import { getSessionMember } from "@/lib/auth";
 import { getConfiguredTeamName } from "@/services/quizService";
@@ -57,6 +58,7 @@ export default async function RootLayout({
         <main className="relative flex min-h-screen w-full max-w-md flex-col border-x border-slate-200 bg-white shadow-sm">
           <CapabilitiesProvider capabilities={capabilities}>
             {children}
+            <AppFooter />
             <FeedbackWidget currentMemberName={sessionMember?.name} />
           </CapabilitiesProvider>
         </main>

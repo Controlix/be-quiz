@@ -5,6 +5,14 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.13.1] - 2026-12-12
+
+### Added
+
+- **App Version Footer (`src/components/AppFooter.tsx`, `src/app/layout.tsx`):** Added a subtle centered version label (`vX.Y.Z`) in the bottom footer across all screens inside `RootLayout`, sourced directly from `package.json#version` at build time so deployed releases are verifiable at a glance without colliding with the floating feedback pill.
+
+---
+
 ## [v2.13.0] - 2026-12-12
 
 ### Added

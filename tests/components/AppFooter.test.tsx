@@ -1,0 +1,51 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import pkg from "../../package.json";
+import { AppFooter } from "@/components/AppFooter";
+import RootLayout from "@/app/layout";
+import { getSessionMember } from "@/lib/auth";
+
+vi.mock("@/lib/auth", () => ({
+  getSessionMember: vi.fn(),
+}));
+
+vi.mock("@/features/capabilities", async () => {
+  const actual =
+    await vi.importActual<typeof import("@/features/capabilities")>("@/features/capabilities");
+  return {
+    ...actual,
+    getCapabilities: vi.fn(() => ({
+      vision: false,
+      icalExport: false,
+      whatsappShare: false,
+      emailRegistration: false,
+      sharedGoogleCalendar: false,
+    })),
+  };
+});
+
+describe("AppFooter & RootLayout version display", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("renders the package.json version in a muted centered footer", () => {
+    const html = renderToStaticMarkup(<AppFooter />);
+    expect(html).toContain("<footer");
+    expect(html).toContain(`v${pkg.version}`);
+    expect(html).toMatch(/v\d+\.\d+\.\d+/);
+    expect(html).toContain("mt-auto");
+    expect(html).not.toContain("border-t");
+  });
+
+  it("renders AppFooter inside RootLayout even when getSessionMember rejects (DB-free fallback)", async () => {
+    vi.mocked(getSessionMember).mockRejectedValue(new Error("DB unreachable"));
+
+    const element = await RootLayout({ children: <div>Child Content</div> });
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain("Child Content");
+    expect(html).toContain("<footer");
+    expect(html).toContain(`v${pkg.version}`);
+  });
+});
