@@ -28,7 +28,17 @@ import {
 import { isQuizConcluded, QuizRatingSummary } from "@/lib/ratingRules";
 import { isPersonalRsvpLocked, isQuizLockedForUser } from "@/lib/quizLock";
 import { QuizRatingWidget } from "@/components/QuizRatingWidget";
-import { ArrowLeft, MapPin, Calendar, Coins, Settings, UserPlus, Pencil } from "lucide-react";
+import { FlyerLightbox } from "@/components/FlyerLightbox";
+import {
+  ArrowLeft,
+  MapPin,
+  Calendar,
+  Coins,
+  Settings,
+  UserPlus,
+  Pencil,
+  Maximize2,
+} from "lucide-react";
 
 interface QuizDetailClientProps {
   quiz: any;
@@ -84,6 +94,7 @@ export function QuizDetailClient({
     durationMinutes: (quiz.durationMinutes ?? 180) as number,
   });
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isFlyerOpen, setIsFlyerOpen] = useState(false);
 
   const [isRegistered, setIsRegistered] = useState(team?.registeredAt !== null);
   const [isPaid, setIsPaid] = useState(team?.paidAt !== null);
@@ -301,15 +312,26 @@ export function QuizDetailClient({
       {/* Flyer Banner / Poster */}
       {quizDetails.flyerImageUrl ? (
         <div className="relative mb-4 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm">
-          <Image
-            src={quizDetails.flyerImageUrl}
-            alt={`Flyer voor ${quizDetails.title}`}
-            width={800}
-            height={400}
-            unoptimized
-            className="max-h-64 w-full object-cover object-top"
-          />
-          <div className="absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 text-white">
+          <button
+            type="button"
+            onClick={() => setIsFlyerOpen(true)}
+            aria-label="Bekijk volledige flyer"
+            className="group relative block w-full cursor-pointer text-left focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset"
+          >
+            <Image
+              src={quizDetails.flyerImageUrl}
+              alt={`Flyer voor ${quizDetails.title}`}
+              width={800}
+              height={400}
+              unoptimized
+              className="max-h-64 w-full object-cover object-top"
+            />
+            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors group-hover:bg-slate-900/90">
+              <Maximize2 className="h-3 w-3" />
+              <span>Bekijk volledige flyer</span>
+            </span>
+          </button>
+          <div className="pointer-events-none absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 text-white">
             <h2 className="text-base font-bold drop-shadow-sm">{quizDetails.title}</h2>
             <span className="mt-0.5 inline-block rounded-full bg-white/20 px-2 py-0.5 text-[11px] backdrop-blur-xs">
               {team?.name || "De Quizvrienden"}
@@ -424,6 +446,15 @@ export function QuizDetailClient({
         onRegisterToggle={handleRegisterToggle}
         onPaymentToggle={handlePaymentToggle}
       />
+
+      {quizDetails.flyerImageUrl && (
+        <FlyerLightbox
+          isOpen={isFlyerOpen}
+          imageUrl={quizDetails.flyerImageUrl}
+          title={quizDetails.title}
+          onClose={() => setIsFlyerOpen(false)}
+        />
+      )}
 
       <EditQuizDialog
         isOpen={isEditDialogOpen}

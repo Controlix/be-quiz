@@ -23,3 +23,11 @@ This document records roadmap items that were intentionally **retired or superse
   1. **Visual Screenshot Regression (`toHaveScreenshot`):** Excluded due to cross-OS font rendering diffs and high churn relative to UI risk.
   2. **Live AI Vision OCR CI Tests (Gemini / OpenAI):** Excluded due to recurring API token costs, PR secret requirements, and LLM non-determinism; parser & QR tests remain deterministic offline.
   3. **Load / Stress Testing (`k6` / Artillery):** Excluded as unnecessary for ~10 active team members; RSVP concurrency is already covered by PostgreSQL row-lock tests in Vitest.
+
+### #B.3 Dynamic Capacity Icon for Player Count
+
+- **Retired Date:** 2026-12-11
+- **Original Backlog Item:** Part 2, Section B, Item 3 (`#B.3`)
+- **Disposition:** Won't Do
+- **Reason for Retirement:**
+  - `QuizCard.tsx` already shows clear semantic status pills (`Ploeg vol`, `Nog X nodig`, `Ingeschreven`, `Geannuleerd`) alongside the `attending / maxTeamSize` count; replacing the static `👥` icon adds visual churn with negligible clarity gain.

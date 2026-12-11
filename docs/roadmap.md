@@ -1,6 +1,6 @@
 # Pub Quiz App (BE-Quiz) — Roadmap & Feature Backlog
 
-**Current App Version:** `v2.12.0` (Flexible Quiz Registration Channels)  
+**Current App Version:** `v2.13.0` (Valid PWA App Icons & Full Flyer Viewer)  
 This document is the **single source of truth for active and planned roadmap items**. For past releases and completed milestone notes, see [CHANGELOG.md](../CHANGELOG.md) and [Feedback Archives](superpowers/feedback/).
 
 ---
@@ -54,34 +54,31 @@ To maximize development impact, enforce uncompromising architectural quality, an
 | **2**  | **[#F.4 Admin Unread Feedback Indicator](#f-quiz-entry-ux--visual-polish)**                       | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed       |
 |        | **Tier 2 — E2E Browser Safety & Quick Wins**                                                      |                    |                                                                  |
 | **3**  | **[#E.4 Playwright E2E Browser Smoke Suite](#e-infrastructure-backups--cicd)**                    | Quality / E2E      | Automates 5–8 core browser/cookie flows (~80% less manual QA)    |
-| **4**  | **[#F.7 Valid PWA App Icons](#f-quiz-entry-ux--visual-polish)**                                   | Quick Win / PWA    | Fixes manifest console error with real 192x192 / 512x512 icons   |
-| **5**  | **[#A.4 WhatsApp Share for Invites](#a-integrations--logistics)**                                 | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                           |
-| **6**  | **[#D.2 Fractional Star Rating](#d-post-quiz-evaluation--historical-insights)**                   | Visual Polish      | Clipped SVG decimal stars (Spec ready)                           |
-| **7**  | **[#F.8 Full Flyer Viewer / Lightbox on Quiz Detail](#f-quiz-entry-ux--visual-polish)**           | Quick Win / UX     | Tap flyer banner to view full uncropped uploaded flyer           |
+| **4**  | **[#A.4 WhatsApp Share for Invites](#a-integrations--logistics)**                                 | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                           |
+| **5**  | **[#D.2 Fractional Star Rating](#d-post-quiz-evaluation--historical-insights)**                   | Visual Polish      | Clipped SVG decimal stars (Spec ready)                           |
 |        | **Tier 3 — Coordination, Conflicts & Game-Night Navigation**                                      |                    |                                                                  |
-| **8**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**                      | Event Coordination | Ambient warning for overlapping events on the calendar           |
-| **9**  | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                              | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
-| **10** | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                  | Team Operations    | Visual warning for double-booked players on registered quizzes   |
-| **11** | **[#A.3 Venue Maps Integration](#a-integrations--logistics)**                                     | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
-| **12** | **[#A.6 Client-Side QR Code Decoding for Flyers](#a-integrations--logistics)**                    | Flyer Scanning     | Reads signup QR codes before upload & filters payment QRs        |
+| **6**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**                      | Event Coordination | Ambient warning for overlapping events on the calendar           |
+| **7**  | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                              | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
+| **8**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                  | Team Operations    | Visual warning for double-booked players on registered quizzes   |
+| **9**  | **[#A.3 Venue Maps Integration](#a-integrations--logistics)**                                     | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
+| **10** | **[#A.6 Client-Side QR Code Decoding for Flyers](#a-integrations--logistics)**                    | Flyer Scanning     | Reads signup QR codes before upload & filters payment QRs        |
 |        | **Tier 4 — Responsive UX, Accessibility, Quality Metrics, Roster Admin & Hygiene**                |                    |                                                                  |
-| **13** | **[#F.6 Responsive Tablet & Rotation Layout](#f-quiz-entry-ux--visual-polish)**                   | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
-| **14** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**            | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
-| **15** | **[#E.8 Sonar-Equivalent Quality, Coverage & Complexity Gates](#e-infrastructure-backups--cicd)** | Quality / CI       | Adds test coverage %, cognitive complexity & duplication gates   |
-| **16** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                     | Admin Management   | Clean roster management without breaking history                 |
-| **17** | **[#B.3 Dynamic Capacity Icon](#b-teams--headcount)**                                             | Visual Polish      | Dynamic icon alongside player ratio                              |
-| **18** | **[#F.5 Custom Team Logo & Branding](#f-quiz-entry-ux--visual-polish)**                           | Visual Polish      | Custom logo upload in settings & header                          |
-| **19** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                             | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `v2.10.0`)   |
+| **11** | **[#F.6 Responsive Tablet & Rotation Layout](#f-quiz-entry-ux--visual-polish)**                   | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
+| **12** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**            | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
+| **13** | **[#E.8 Sonar-Equivalent Quality, Coverage & Complexity Gates](#e-infrastructure-backups--cicd)** | Quality / CI       | Adds test coverage %, cognitive complexity & duplication gates   |
+| **14** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                     | Admin Management   | Clean roster management without breaking history                 |
+| **15** | **[#F.5 Custom Team Logo & Branding](#f-quiz-entry-ux--visual-polish)**                           | Visual Polish      | Custom logo upload in settings & header                          |
+| **16** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                             | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `v2.10.0`)   |
 |        | **Tier 5 — Heavy v2 Architecture, Scheduled Tooling & Speculative / Deferred**                    |                    |                                                                  |
-| **20** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                           | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
-| **21** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                       | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
-| **22** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                          | Admin Utility      | Permanent removal of test/erroneous entries                      |
-| **23** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                  | CI / CD            | Coordinated migration path (Dependabot guards active)            |
-| **24** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**               | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
-| **25** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**                 | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack   |
-| **26** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                  | Feature            | Complex; already handled organically in WhatsApp                 |
-| **27** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**              | Insights           | Suggests past ratings on entry (Deferred)                        |
-| **28** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**           | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
+| **17** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                           | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
+| **18** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                       | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
+| **19** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                          | Admin Utility      | Permanent removal of test/erroneous entries                      |
+| **20** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                  | CI / CD            | Coordinated migration path (Dependabot guards active)            |
+| **21** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**               | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
+| **22** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**                 | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack   |
+| **23** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                  | Feature            | Complex; already handled organically in WhatsApp                 |
+| **24** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**              | Insights           | Suggests past ratings on entry (Deferred)                        |
+| **25** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**           | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
 
 ### Tier Guide
 
@@ -132,14 +129,6 @@ To maximize development impact, enforce uncompromising architectural quality, an
      - When a quiz is officially marked as registered (`isRegistered: true`), check whether seated lineup members are also enrolled in another registered quiz on that same calendar day.
      - Render an informational warning chip in the lineup (e.g., _"⚠️ Let op: [Naam] staat ook opgesteld bij [Quiz Naam]"_) so admins and coordinators avoid double-booking players on game night.
    - **Scope:** `TeamLineup.tsx`, `rsvpService.ts`, `QuizDetailClient.tsx`.
-3. **Dynamic Capacity Icon for Player Count (`#B.3`):**
-   - **Status:** `[ ] Open`
-   - **Feedback:** The static group icon (`👥`) doesn't give an immediate visual hint on whether a quiz is full or still seeking players.
-   - **Requirement:**
-     - Dynamically update the icon displayed alongside the player ratio (`attending / max`, e.g. on quiz cards and headers):
-       - **Full / Complete:** Display a full/complete indicator (e.g. `UserCheck` or checkmark badge).
-       - **Open / Seeking:** Display an open/seeking indicator (e.g. `UserPlus` or `Users` with spots remaining).
-   - **Scope:** `QuizCard.tsx` and `TeamLineup.tsx`.
 
 ### C. Member Management & Security
 
@@ -266,17 +255,3 @@ To maximize development impact, enforce uncompromising architectural quality, an
      - Optimize sticky headers, action toolbars, and modal dialogs for constrained viewport heights in landscape mode (`landscape:` or `max-h` CSS utilities).
      - Verify PWA manifest settings (`manifest.json` / Next.js metadata) support natural rotation (`"orientation": "any"` or `"natural"`).
    - **Scope:** `src/app/layout.tsx`, `QuizCard.tsx`, `QuizDetailClient.tsx`, `TeamLineup.tsx`, `public/manifest.json`.
-7. **Valid PWA App Icons (`icon-192.png` & `icon-512.png`) (`#F.7`):**
-   - **Status:** `[ ] Open`
-   - **Feedback:** Browser DevTools reports `Error while trying to use the following icon from the Manifest: /icon-192.png (Resource size is not correct - typo in the Manifest?)`.
-   - **Root Cause:** `public/manifest.json` declares `192x192` and `512x512` PNG icons, while `public/icon-192.png` and `public/icon-512.png` are currently `1x1` pixel placeholder PNG files.
-   - **Requirement:**
-     - Replace `public/icon-192.png` and `public/icon-512.png` with valid `192x192` and `512x512` PNG app icons matching `public/manifest.json` (and optionally align with `#F.5` custom branding).
-   - **Scope:** `public/icon-192.png`, `public/icon-512.png`, `public/manifest.json`.
-8. **Full Flyer Viewer / Lightbox on Quiz Detail (`#F.8`):**
-   - **Status:** `[ ] Open` (Source: [docs/superpowers/feedback/inbox/2026-12-09-full-flyer-viewer-quiz-detail.md](superpowers/feedback/inbox/2026-12-09-full-flyer-viewer-quiz-detail.md))
-   - **Feedback:** On `/quizzes/[id]`, the uploaded flyer is rendered only inside a cropped header banner (`max-h-64 object-cover`) with a bottom gradient overlay, cutting off tall portrait flyers and fine print.
-   - **Requirement:**
-     - Make the flyer banner interactive (`Bekijk volledige flyer` trigger / tap on poster) whenever `flyerImageUrl` is present.
-     - Open a full-screen lightbox modal displaying the uncropped flyer (`object-contain`), with close button, `Escape` key, and backdrop dismissal (plus accessible label/alt text).
-   - **Scope:** `src/components/QuizDetailClient.tsx`, optional `src/components/FlyerLightbox.tsx`, `tests/components/QuizDetailFlyer.test.tsx`.

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CapabilitiesProvider } from "@/features/capabilities";
 import { QuizDetailClient } from "@/components/QuizDetailClient";
+import { FlyerLightbox } from "@/components/FlyerLightbox";
 
 describe("QuizDetailClient Flyer Display", () => {
   const baseQuiz = {
@@ -29,7 +30,7 @@ describe("QuizDetailClient Flyer Display", () => {
     sharedGoogleCalendar: false,
   };
 
-  it("renders the flyer image poster when quiz.flyerImageUrl is populated", () => {
+  it("renders interactive flyer trigger and keeps lightbox closed initially when flyerImageUrl is present", () => {
     const quizWithFlyer = {
       ...baseQuiz,
       flyerImageUrl: "/uploads/quiz-flyer-poster.jpg",
@@ -47,16 +48,69 @@ describe("QuizDetailClient Flyer Display", () => {
 
     expect(html).toContain('src="/uploads/quiz-flyer-poster.jpg"');
     expect(html).toContain('alt="Flyer voor Pubquiz De Vagant"');
+    expect(html).toContain('aria-label="Bekijk volledige flyer"');
+    expect(html).toContain("Bekijk volledige flyer");
+    expect(html).not.toContain('role="dialog"');
+    // Ensure <h2> title overlay is not nested inside the <button>
+    expect(html).toMatch(/<button[^>]*aria-label="Bekijk volledige flyer"/);
+    expect(html).not.toMatch(
+      /<button[^>]*aria-label="Bekijk volledige flyer"[^>]*>(?:(?!<\/button>)[\s\S])*<h2/
+    );
+    expect(html).toContain("<h2");
   });
 
-  it("renders default gradient banner when quiz.flyerImageUrl is not present", () => {
+  it.each([undefined, null])(
+    "renders default gradient banner without lightbox trigger when quiz.flyerImageUrl is %s",
+    (flyerImageUrl) => {
+      const html = renderToStaticMarkup(
+        <CapabilitiesProvider capabilities={defaultCaps}>
+          <QuizDetailClient
+            quiz={{ ...baseQuiz, flyerImageUrl }}
+            currentMemberId="member-1"
+            currentMemberName="Marc"
+          />
+        </CapabilitiesProvider>
+      );
+
+      expect(html).not.toContain("<img");
+      expect(html).not.toContain("Bekijk volledige flyer");
+      expect(html).not.toContain('role="dialog"');
+      expect(html).toContain("🏆");
+    }
+  );
+});
+
+describe("FlyerLightbox", () => {
+  it("renders nothing when isOpen is false", () => {
     const html = renderToStaticMarkup(
-      <CapabilitiesProvider capabilities={defaultCaps}>
-        <QuizDetailClient quiz={baseQuiz} currentMemberId="member-1" currentMemberName="Marc" />
-      </CapabilitiesProvider>
+      <FlyerLightbox
+        isOpen={false}
+        imageUrl="/uploads/quiz-flyer-poster.jpg"
+        title="Pubquiz De Vagant"
+        onClose={() => {}}
+      />
+    );
+    expect(html).toBe("");
+  });
+
+  it("renders accessible full uncropped flyer dialog without extra footer links when isOpen is true", () => {
+    const html = renderToStaticMarkup(
+      <FlyerLightbox
+        isOpen={true}
+        imageUrl="/uploads/quiz-flyer-poster.jpg"
+        title="Pubquiz De Vagant"
+        onClose={() => {}}
+      />
     );
 
-    expect(html).not.toContain("<img");
-    expect(html).toContain("🏆");
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-label="Volledige flyer voor Pubquiz De Vagant"');
+    expect(html).toContain('aria-label="Sluiten"');
+    expect(html).toContain("Sluiten");
+    expect(html).toContain('src="/uploads/quiz-flyer-poster.jpg"');
+    expect(html).toContain('alt="Volledige flyer voor Pubquiz De Vagant"');
+    expect(html).toContain("object-contain");
+    expect(html).not.toContain("Origineel openen");
   });
 });

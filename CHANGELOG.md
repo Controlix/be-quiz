@@ -5,6 +5,18 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.13.0] - 2026-12-12
+
+### Added
+
+- **Full Flyer Viewer / Lightbox on Quiz Detail (`#F.8`, `src/components/FlyerLightbox.tsx`, `src/components/QuizDetailClient.tsx`):** Made the uploaded quiz flyer header interactive with a `"Bekijk volledige flyer"` pill trigger opening a clean, accessible full-screen lightbox (`role="dialog"`, `aria-modal="true"`, uncropped `object-contain` display, close button, `Escape` key, and backdrop dismissal) while keeping the `<h2>` title overlay outside `<button>` for valid HTML5 and accessibility.
+
+### Fixed
+
+- **Valid PWA App Icons & Tab Metadata (`#F.7`, `public/icon-192.png`, `public/icon-512.png`, `src/app/layout.tsx`):** Replaced the `1×1` placeholder PNGs with transparent-corner `192×192` and `512×512` RGBA PNG app icons matching `public/manifest.json`, and linked `icons: { icon: "/icon-192.png", apple: "/icon-192.png" }` in `generateMetadata()` so the icon displays in browser tabs, bookmarks, and PWA install prompts.
+
+---
+
 ## [v2.12.0] - 2026-12-11
 
 ### Added
