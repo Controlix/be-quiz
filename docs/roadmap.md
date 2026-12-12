@@ -55,30 +55,29 @@ To maximize development impact, enforce uncompromising architectural quality, an
 |        | **Tier 2 — E2E Browser Safety & Quick Wins**                                                      |                    |                                                                  |
 | **3**  | **[#E.4 Playwright E2E Browser Smoke Suite](#e-infrastructure-backups--cicd)**                    | Quality / E2E      | Automates 5–8 core browser/cookie flows (~80% less manual QA)    |
 | **4**  | **[#A.4 WhatsApp Share for Invites](#a-integrations--logistics)**                                 | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                           |
-| **5**  | **[#D.2 Fractional Star Rating](#d-post-quiz-evaluation--historical-insights)**                   | Visual Polish      | Clipped SVG decimal stars (Spec ready)                           |
 |        | **Tier 3 — Coordination, Conflicts & Game-Night Navigation**                                      |                    |                                                                  |
-| **6**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**                      | Event Coordination | Ambient warning for overlapping events on the calendar           |
-| **7**  | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                              | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
-| **8**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                  | Team Operations    | Visual warning for double-booked players on registered quizzes   |
-| **9**  | **[#A.3 Venue Maps Integration](#a-integrations--logistics)**                                     | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
-| **10** | **[#A.6 Client-Side QR Code Decoding for Flyers](#a-integrations--logistics)**                    | Flyer Scanning     | Reads signup QR codes before upload & filters payment QRs        |
+| **5**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**                      | Event Coordination | Ambient warning for overlapping events on the calendar           |
+| **6**  | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                              | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
+| **7**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                  | Team Operations    | Visual warning for double-booked players on registered quizzes   |
+| **8**  | **[#A.3 Venue Maps Integration](#a-integrations--logistics)**                                     | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
+| **9**  | **[#A.6 Client-Side QR Code Decoding for Flyers](#a-integrations--logistics)**                    | Flyer Scanning     | Reads signup QR codes before upload & filters payment QRs        |
 |        | **Tier 4 — Responsive UX, Accessibility, Quality Metrics, Roster Admin & Hygiene**                |                    |                                                                  |
-| **11** | **[#F.6 Responsive Tablet & Rotation Layout](#f-quiz-entry-ux--visual-polish)**                   | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
-| **12** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**            | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
-| **13** | **[#E.8 Sonar-Equivalent Quality, Coverage & Complexity Gates](#e-infrastructure-backups--cicd)** | Quality / CI       | Adds test coverage %, cognitive complexity & duplication gates   |
-| **14** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                     | Admin Management   | Clean roster management without breaking history                 |
-| **15** | **[#F.5 Custom Team Logo & Branding](#f-quiz-entry-ux--visual-polish)**                           | Visual Polish      | Custom logo upload in settings & header                          |
-| **16** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                             | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `v2.10.0`)   |
+| **10** | **[#F.6 Responsive Tablet & Rotation Layout](#f-quiz-entry-ux--visual-polish)**                   | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
+| **11** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**            | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
+| **12** | **[#E.8 Sonar-Equivalent Quality, Coverage & Complexity Gates](#e-infrastructure-backups--cicd)** | Quality / CI       | Adds test coverage %, cognitive complexity & duplication gates   |
+| **13** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                     | Admin Management   | Clean roster management without breaking history                 |
+| **14** | **[#F.5 Custom Team Logo & Branding](#f-quiz-entry-ux--visual-polish)**                           | Visual Polish      | Custom logo upload in settings & header                          |
+| **15** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                             | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `v2.10.0`)   |
 |        | **Tier 5 — Heavy v2 Architecture, Scheduled Tooling & Speculative / Deferred**                    |                    |                                                                  |
-| **17** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                           | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
-| **18** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                       | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
-| **19** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                          | Admin Utility      | Permanent removal of test/erroneous entries                      |
-| **20** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                  | CI / CD            | Coordinated migration path (Dependabot guards active)            |
-| **21** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**               | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
-| **22** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**                 | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack   |
-| **23** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                  | Feature            | Complex; already handled organically in WhatsApp                 |
-| **24** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**              | Insights           | Suggests past ratings on entry (Deferred)                        |
-| **25** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**           | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
+| **16** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                           | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
+| **17** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                       | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
+| **18** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                          | Admin Utility      | Permanent removal of test/erroneous entries                      |
+| **19** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                  | CI / CD            | Coordinated migration path (Dependabot guards active)            |
+| **20** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**               | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
+| **21** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**                 | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack   |
+| **22** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                  | Feature            | Complex; already handled organically in WhatsApp                 |
+| **23** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**              | Insights           | Suggests past ratings on entry (Deferred)                        |
+| **24** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**           | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
 
 ### Tier Guide
 
@@ -148,14 +147,6 @@ To maximize development impact, enforce uncompromising architectural quality, an
    - **Immediate Context on the Entry Screen:**
      - _"💡 You previously participated in this quiz! Previous rating: ⭐⭐⭐⭐☆ (4/5)"_
    - Provides immediate decision support when deciding whether to add and register for a recurring annual pub quiz.
-2. **Read-Only Fractional Star Rating Component (`#D.2`):**
-   - **Status:** `[ ] Spec Ready: [docs/superpowers/specs/2026-11-15-fractional-star-rating-design.md](superpowers/specs/2026-11-15-fractional-star-rating-design.md)`
-   - **Feedback:** Aggregate post-quiz ratings calculate decimal scores (e.g. `4.35` / 5), but read-only star displays currently lack continuous decimal precision.
-   - **Requirement:**
-     - Render arbitrary decimal ratings by layering a percentage-clipped foreground star over a full-width background star.
-     - Pure SVG + Tailwind implementation avoiding dynamic JIT class compilation issues and SVG squishing.
-     - Integrate into `QuizRatingWidget.tsx` (team score footer & visitor view) and `QuizCard.tsx`.
-   - **Scope:** `src/components/ReadOnlyStarRating.tsx`, `QuizRatingWidget.tsx`, `QuizCard.tsx`.
 
 ### E. Infrastructure, Backups & CI/CD
 

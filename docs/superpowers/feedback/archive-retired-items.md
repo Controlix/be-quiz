@@ -31,3 +31,13 @@ This document records roadmap items that were intentionally **retired or superse
 - **Disposition:** Won't Do
 - **Reason for Retirement:**
   - `QuizCard.tsx` already shows clear semantic status pills (`Ploeg vol`, `Nog X nodig`, `Ingeschreven`, `Geannuleerd`) alongside the `attending / maxTeamSize` count; replacing the static `👥` icon adds visual churn with negligible clarity gain.
+
+### #D.2 Read-Only Fractional Star Rating Component
+
+- **Retired Date:** 2026-12-12
+- **Original Backlog Item:** Section D, Item 2 (`#D.2`)
+- **Archived Spec:** [`docs/superpowers/specs/2026-11-15-fractional-star-rating-design.md`](../specs/2026-11-15-fractional-star-rating-design.md)
+- **Disposition:** Won't Do
+- **Reason for Retirement:**
+  - Every read-only rating display in the app (`QuizCard.tsx` badge pill and `QuizRatingWidget.tsx` visitor card / team score footer) already renders an exact single star with decimal precision (`★ 4.3` via `toFixed(1)`), rather than rounded integer stars.
+  - Adding a 5-star fractional bar would crowd the mobile `QuizCard` header and risk confusing voters when placed beneath the interactive 1–5 star buttons in `QuizRatingWidget`, while `#D.1` (Smart Historical Suggestion) remains deferred.

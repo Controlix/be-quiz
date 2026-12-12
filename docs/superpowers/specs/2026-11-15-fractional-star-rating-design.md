@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-15  
 **Topic:** UI / Visual Evaluation — Fractional Star Rating Component (React + Tailwind CSS)  
-**Status:** Approved
+**Status:** Retired / Won't Do (2026-12-12) — See [`docs/superpowers/feedback/archive-retired-items.md`](../feedback/archive-retired-items.md)
 
 ---
 

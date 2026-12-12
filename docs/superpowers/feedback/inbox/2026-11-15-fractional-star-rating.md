@@ -1,6 +1,6 @@
 ## Read-Only Fractional Star Rating Component (React + Tailwind CSS)
 
-- **Status:** Triaged into [`docs/roadmap.md`](../../roadmap.md) (`#10 Read-Only Fractional Star Rating Component` — [Design Spec](../../specs/2026-11-15-fractional-star-rating-design.md))
+- **Status:** Retired (2026-12-12) — Archived in [`docs/superpowers/feedback/archive-retired-items.md`](../archive-retired-items.md) (previously [`docs/superpowers/specs/2026-11-15-fractional-star-rating-design.md`](../../specs/2026-11-15-fractional-star-rating-design.md))
 
 ### Overview
 
