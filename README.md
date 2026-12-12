@@ -2,49 +2,50 @@
 
 A modern, mobile-first pub quiz coordination web application built for Belgian quiz teams.
 
-BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scattered emails with a single integrated flow: scan flyers with AI, gather RSVPs, manage active lineups and reserves, coordinate registration, and export to calendars.
+BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scattered emails with a single integrated flow: scan flyers with AI, gather RSVPs, manage active lineups, reserves, and guest players, coordinate multi-channel registration, rate concluded quizzes, and sync calendars.
 
 ---
 
 ## 🌟 Key Features
 
 - **📱 Mobile-First Player Experience:**
-  - Clean, thumb-friendly dashboard showing upcoming, pending, and past quizzes.
+  - Clean, thumb-friendly dashboard organized into **In Beraad** (unregistered), **Gepland** (registered), and **Archief** (past, cancelled, or archived) tabs.
   - 1-tap RSVP: _"Ik doe mee"_ or _"Ik pas"_.
-  - Automatic active lineup vs. reserve list tracking based on maximum team capacity.
-  - Drag-and-drop participant reordering for admins with touch support.
+  - Automatic active lineup vs. FIFO reserve queue tracking based on maximum team capacity, with guest player support (`+ Gastspeler toevoegen`) and quiz start-time lockdown.
+  - Drag-and-drop participant reordering for admins with touch support and admin roster overrides.
+  - Post-quiz 1–5 star team ratings on concluded quizzes and a full-screen flyer lightbox viewer.
 
-- **🤖 AI Flyer Scanning (Vision OCR):**
+- **🤖 AI Flyer Scanning (Vision OCR — Opt-In Capability):**
   - Upload, drag-and-drop, paste from clipboard (`Ctrl+V` / `Cmd+V`), or snap a photo of a quiz poster.
-  - Automatically extracts title, date, time (European 24-hour format), venue/location, team capacity, and structured entry fee via Google Gemini or OpenAI Vision.
+  - Automatically extracts title, date, time (European 24-hour format), venue/location, team capacity, structured entry fee, organizer email, external registration URL, and registration notes via Google Gemini or OpenAI Vision (`ENABLE_AI_VISION=true`).
 
-- **💬 WhatsApp & Email Integration:**
-  - One-tap WhatsApp sharing with formatted quiz details, location, and deep links.
-  - One-tap registration email generator (`mailto:`) pre-filled with the configured team name, roster lineup, and organizer contact details.
-  - Direct payment tracking to record who prepaid the registration fee.
+- **💬 Multi-Channel Registration, WhatsApp & Email (Opt-In Capabilities):**
+  - Supports external registration links (e.g., Google Forms, Facebook), pre-filled organizer `mailto:` drafts (`ENABLE_EMAIL_REGISTRATION=true`), and inline registration instructions.
+  - One-tap WhatsApp sharing with formatted quiz details, lineup, and deep links (`ENABLE_WHATSAPP_SHARE=true`).
+  - Direct registration and prepayment tracking (`betaald door`).
 
-- **📅 Native Calendar Integration:**
-  - 1-click `.ics` calendar event export compatible with Apple Calendar, Google Calendar, and Outlook.
+- **📅 Calendar Integration (Opt-In Capabilities):**
+  - 1-click `.ics` calendar feed download and personal "Add to Google Calendar" links (`ENABLE_ICAL_EXPORT=true`).
+  - Automated **Shared Team Google Calendar** synchronization driven by an asynchronous domain event bus (`ENABLE_SHARED_GOOGLE_CALENDAR=true`).
 
-- **🔐 Frictionless PIN Authentication:**
-  - Name picker + 4-digit personal PIN authentication with rolling 90-day sessions.
-  - One-click invite links for onboarding new team members.
-  - Admin PIN reset capability from the member roster.
+- **🔐 Frictionless PIN Auth, Rate Limiting & Admin Back-Office:**
+  - Name picker + 4-digit personal PIN authentication with rolling 90-day sessions and distributed PostgreSQL/in-memory rate limiting.
+  - One-time invite and PIN-reset links, role management (`/admin/members`), and configurable team name (`/admin/settings`).
 
 - **💡 In-App Feedback & Bug Reporting:**
-  - Built-in mobile widget to submit bugs, ideas, or remarks with optional screenshot capture (via `html2canvas-pro`).
-  - Dedicated desktop admin back-office view (`/admin/feedback`) to inspect feedback, device metadata, and attached images.
+  - Built-in mobile widget to submit bugs, ideas, or questions with optional screenshot capture (via `html2canvas-pro`).
+  - Dedicated desktop admin back-office view (`/admin/feedback`) to inspect feedback, device metadata, and attached screenshots.
 
 ---
 
 ## 🛠 Tech Stack
 
-- **Framework:** [Next.js](https://nextjs.org/) (App Router, Server Components, Server Actions)
+- **Framework:** [Next.js 16](https://nextjs.org/) (App Router, React Server Components, Server Actions, standalone build)
 - **Frontend:** [React 19](https://react.dev/), [Tailwind CSS v4](https://tailwindcss.com/), [Lucide React](https://lucide.dev/)
-- **Database & ORM:** PostgreSQL, [Prisma ORM](https://www.prisma.io/)
-- **AI Vision OCR:** Google Generative AI (Gemini) / OpenAI API
+- **Database & ORM:** PostgreSQL 17, [Prisma ORM 6](https://www.prisma.io/)
+- **AI Vision OCR:** Google Generative AI (Gemini) / OpenAI API (optional)
 - **File Storage:** Local volume disk (`public/uploads/`, primary on Docker/Dokploy) with optional `@vercel/blob` fallback
-- **Testing & Quality:** [Vitest](https://vitest.dev/) (`@vitest/coverage-v8`), ESLint 10 (`recommendedTypeChecked` + `eslint-plugin-sonarjs`), Knip, and SonarQube Cloud CI
+- **Testing & Quality:** [Vitest 5](https://vitest.dev/) (`environment: "node"`, `@vitest/coverage-v8`), ESLint 10 (`recommendedTypeChecked` + `eslint-plugin-sonarjs`), Knip, and SonarQube Cloud CI
 
 ---
 
@@ -54,7 +55,7 @@ BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scatter
 
 - **Node.js**: v24 or higher (matching Docker & CI)
 - **npm**: v10 or higher
-- **Docker**: (optional, for running local PostgreSQL)
+- **Docker**: (for running local PostgreSQL 17)
 
 ### 1. Clone & Install Dependencies
 
@@ -72,7 +73,7 @@ Copy the example environment file:
 cp .env.example .env
 ```
 
-Configure your `.env` variables:
+All optional integrations default to `false` in the Capability Registry (`src/features/capabilities/`). Enable only the capabilities you want locally:
 
 ```env
 # Database
@@ -81,18 +82,24 @@ DATABASE_URL="postgresql://quiz:quiz@localhost:5432/be_quiz?schema=public"
 # App URL (used for invites, calendar URLs, and WhatsApp deep links)
 APP_URL="http://localhost:3000"
 
-# Optional: AI Flyer Extraction (choose Gemini or OpenAI)
-GEMINI_API_KEY="your-gemini-api-key"
-# or
-OPENAI_API_KEY="your-openai-api-key"
+# Optional Capability Flags (all default to false when unset)
+ENABLE_AI_VISION=false
+ENABLE_ICAL_EXPORT=false
+ENABLE_WHATSAPP_SHARE=false
+ENABLE_EMAIL_REGISTRATION=false
+ENABLE_SHARED_GOOGLE_CALENDAR=false
 
-# Optional: Cloud Image Storage (if omitted, falls back to public/uploads locally)
-# BLOB_READ_WRITE_TOKEN="vercel_blob_rw_..."
+# Required when ENABLE_AI_VISION=true (choose Gemini or OpenAI)
+GEMINI_API_KEY=""
+OPENAI_API_KEY=""
+
+# Optional: extra dev origins (e.g. LAN IP) for `next dev`
+# DEV_ALLOWED_ORIGINS="192.168.0.10"
 ```
 
 ### 3. Start Local Database
 
-You can run PostgreSQL locally using Docker Compose:
+Start PostgreSQL locally using Docker Compose:
 
 ```bash
 docker compose up -d
@@ -119,10 +126,16 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## 🧪 Running Tests
 
-The test suite runs with **Vitest**:
+The test suite runs with **Vitest** (`environment: "node"`, using PostgreSQL from `docker compose up -d` for integration tests):
 
 ```bash
 npm test
+```
+
+To run tests with V8 coverage reporting and threshold enforcement (emitting `coverage/lcov.info`):
+
+```bash
+npm run test:coverage
 ```
 
 To run tests in watch mode:
@@ -135,7 +148,7 @@ npx vitest
 
 ## 🔍 Code Quality & Security Verification
 
-All quality, linting, formatting, vulnerability, and secret scanning checks can be run locally via standard npm scripts:
+All quality, linting, formatting, vulnerability, dead-code, and secret scanning checks run locally via npm scripts:
 
 | Command                 | Tool         | Purpose                                                                                                                                    |
 | :---------------------- | :----------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -156,13 +169,16 @@ All quality, linting, formatting, vulnerability, and secret scanning checks can 
 
 ## 🚢 Deployment & Architecture Documentation
 
-BE-Quiz supports deployment on **Vercel** (Serverless PaaS) as well as self-hosted **Docker standalone containers**.
+Production runs on **Dokploy / Docker Compose** (`docker-compose.prod.yml` on a Hostinger VPS in Paris, behind Traefik HTTPS and Backblaze B2 backups). Pushes to GitHub run automated verification (`CI` + `SonarQube Cloud` + `docker-smoke` + `Security Scanning`) on ephemeral `ubuntu-latest` runners; production builds and deploys run on the VPS when manually triggered in Dokploy.
 
 - **Architecture & Runtime Boundaries:** [docs/architecture/overview.md](docs/architecture/overview.md)
-- **Compute & Deployment Models:** [docs/deployment/overview.md](docs/deployment/overview.md) (step-by-step Dokploy / Docker Compose guide in [DEPLOYMENT.md](./DEPLOYMENT.md); archived Vercel hosting guide in [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md))
+- **Production Setup (Dokploy / Docker):** [DEPLOYMENT.md](./DEPLOYMENT.md)
+- **Compute, CI & Release Lifecycle:** [docs/deployment/overview.md](docs/deployment/overview.md) (archived Vercel guide: [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md))
 - **Infrastructure & Backing Services:** [docs/infrastructure/overview.md](docs/infrastructure/overview.md) & [docs/infrastructure/backing-services.md](docs/infrastructure/backing-services.md)
+- **Architecture Decision Records:** [docs/adr/](docs/adr/)
 - **Database Schema & ERD:** [docs/database/schema.md](docs/database/schema.md)
 - **API Specification (OpenAPI):** [docs/api/openapi.yaml](docs/api/openapi.yaml)
+- **Changelog & Roadmap:** [CHANGELOG.md](./CHANGELOG.md) & [docs/roadmap.md](docs/roadmap.md)
 
 ---
 
