@@ -109,7 +109,7 @@ This spec closes `#E.8` by:
   - `sonar.tests=tests`
   - `sonar.javascript.lcov.reportPaths=coverage/lcov.info`
   - `sonar.exclusions=coverage/**,.next/**,node_modules/**,public/uploads/**,prisma/migrations/**`
-  - `sonar.coverage.exclusions=src/**/*.d.ts,src/app/**/page.tsx,src/app/**/layout.tsx,src/app/**/loading.tsx,src/app/**/error.tsx,src/app/**/not-found.tsx,src/instrumentation.ts,scripts/**,next.config.ts`
+  - `sonar.coverage.exclusions=src/**/*.d.ts,src/app/**/page.tsx,src/app/**/layout.tsx,src/app/**/loading.tsx,src/app/**/error.tsx,src/app/**/not-found.tsx,src/instrumentation.ts,src/components/**,src/proxy.ts,scripts/**,next.config.ts` (excludes SSR shells plus browser-DOM/Playwright-boundary UI components and proxy middleware from SonarCloud's fixed 80% `Sonar way` Free-plan coverage gate while keeping them fully scanned in `sonar.sources` and locally gated in `vitest.config.ts`)
   - `sonar.cpd.exclusions=tests/**` (separates repetitive Vitest test fixtures from production `src/` duplication)
   - `sonar.qualitygate.wait=true` (fails CI job if the SonarCloud Quality Gate fails)
 - Update `.github/workflows/ci.yml`:
