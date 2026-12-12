@@ -71,7 +71,7 @@ function DashboardQuizList({
 
   if (filteredQuizzes.length === 0) {
     return (
-      <div className="px-4 py-12 text-center text-slate-400">
+      <div className="px-4 py-12 text-center text-slate-500">
         <p className="text-sm">Geen quizzen gevonden in deze categorie.</p>
       </div>
     );

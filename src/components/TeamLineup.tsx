@@ -220,7 +220,7 @@ export function TeamLineup({
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="text-xs text-slate-400">Speler</span>
+                <span className="text-xs text-slate-500">Speler</span>
                 {member.isGuest
                   ? canRemoveGuest && (
                       <button
@@ -248,9 +248,9 @@ export function TeamLineup({
         {Array.from({ length: Math.max(0, maxTeamSize - active.length) }).map((_, idx) => (
           <li
             key={`empty-${idx}`}
-            className="flex items-center gap-2 px-2 py-1.5 text-sm text-slate-400 italic"
+            className="flex items-center gap-2 px-2 py-1.5 text-sm text-slate-500 italic"
           >
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-400">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">
               {active.length + idx + 1}
             </span>
             <span>Open plaats...</span>
@@ -346,7 +346,7 @@ export function TeamLineup({
                 key={member.id}
                 className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs text-slate-600"
               >
-                <span className="font-bold text-slate-400">✕</span>
+                <span className="font-bold text-slate-600">✕</span>
                 <span className="font-medium">{member.name}</span>
                 {isAdmin && onAdminOverrideAttend && (
                   <button

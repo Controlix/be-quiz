@@ -11,4 +11,6 @@ public/uploads/
 *.tsbuildinfo
 temp/
 next-env.d.ts
+playwright-report/
+test-results/
 

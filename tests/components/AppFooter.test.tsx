@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import pkg from "../../package.json";
 import { AppFooter } from "@/components/AppFooter";
-import RootLayout from "@/app/layout";
+import RootLayout, { viewport } from "@/app/layout";
 import { getSessionMember } from "@/lib/auth";
 
 vi.mock("@/lib/auth", () => ({
@@ -47,5 +47,12 @@ describe("AppFooter & RootLayout version display", () => {
     expect(html).toContain("Child Content");
     expect(html).toContain("<footer");
     expect(html).toContain(`v${pkg.version}`);
+  });
+
+  it("keeps mobile zooming enabled on RootLayout viewport metadata (WCAG 1.4.4)", () => {
+    expect(viewport.width).toBe("device-width");
+    expect(viewport.initialScale).toBe(1);
+    expect(viewport.maximumScale).toBeUndefined();
+    expect(viewport.userScalable).not.toBe(false);
   });
 });

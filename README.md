@@ -45,7 +45,7 @@ BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scatter
 - **Database & ORM:** PostgreSQL 17, [Prisma ORM 6](https://www.prisma.io/)
 - **AI Vision OCR:** Google Generative AI (Gemini) / OpenAI API (optional)
 - **File Storage:** Local volume disk (`public/uploads/`, primary on Docker/Dokploy) with optional `@vercel/blob` fallback
-- **Testing & Quality:** [Vitest 5](https://vitest.dev/) (`environment: "node"`, `@vitest/coverage-v8`), ESLint 10 (`recommendedTypeChecked` + `eslint-plugin-sonarjs`), Knip, and SonarQube Cloud CI
+- **Testing & Quality:** [Vitest 5](https://vitest.dev/) (`environment: "node"`, `@vitest/coverage-v8`), [Playwright](https://playwright.dev/) + `@axe-core/playwright` (`schema=e2e`), ESLint 10 (`recommendedTypeChecked` + `eslint-plugin-sonarjs`), Knip, and SonarQube Cloud CI
 
 ---
 
@@ -144,6 +144,14 @@ To run tests in watch mode:
 npx vitest
 ```
 
+To run the Playwright browser E2E, `@axe-core/playwright` WCAG A/AA, and 3-viewport horizontal overflow checks locally (against an isolated `schema=e2e` PostgreSQL schema on port `3100`):
+
+```bash
+DATABASE_URL="postgresql://quiz:quiz@localhost:5432/be_quiz?schema=e2e" ./node_modules/.bin/prisma migrate deploy
+DATABASE_URL="postgresql://quiz:quiz@localhost:5432/be_quiz?schema=e2e" ./node_modules/.bin/next build
+npm run test:e2e
+```
+
 ---
 
 ## 🔍 Code Quality & Security Verification
@@ -154,6 +162,7 @@ All quality, linting, formatting, vulnerability, dead-code, and secret scanning 
 | :---------------------- | :----------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run check:all`     | _All Tools_  | **Run all checks in sequence** (`typecheck`, `test:coverage`, `lint`, `format:check`, `audit:check`, `scan:secrets`, `knip`, `knip:prod`). |
 | `npm run test:coverage` | Vitest + V8  | Run all unit/integration tests with V8 coverage thresholds and emit `coverage/lcov.info`.                                                  |
+| `npm run test:e2e`      | Playwright   | Run browser E2E, `@axe-core/playwright` WCAG A/AA, and mobile/tablet overflow checks against `next start -p 3100` (`schema=e2e`).          |
 | `npm run lint`          | ESLint 10    | Type-aware TypeScript (`recommendedTypeChecked`), `eslint-plugin-sonarjs`, and Next.js App Router rules.                                   |
 | `npm run lint:fix`      | ESLint 10    | Automatically fix autofixable linting and import issues.                                                                                   |
 | `npm run format:check`  | Prettier     | Check that all files conform to Prettier formatting and Tailwind CSS class order rules.                                                    |

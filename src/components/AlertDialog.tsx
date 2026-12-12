@@ -25,7 +25,7 @@ export function AlertDialog({
     warning: {
       icon: AlertTriangle,
       badgeBg: "bg-amber-50 text-amber-600",
-      btnBg: "bg-amber-600 hover:bg-amber-700",
+      btnBg: "bg-amber-700 hover:bg-amber-800",
     },
     error: {
       icon: AlertCircle,
@@ -40,7 +40,7 @@ export function AlertDialog({
     success: {
       icon: CheckCircle,
       badgeBg: "bg-emerald-50 text-emerald-600",
-      btnBg: "bg-emerald-600 hover:bg-emerald-700",
+      btnBg: "bg-emerald-700 hover:bg-emerald-800",
     },
   }[variant];
 

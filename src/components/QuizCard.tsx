@@ -108,18 +108,18 @@ export function QuizCard({ quiz, rating }: Readonly<QuizCardProps>) {
               👥 {attendingCount} / {quiz.team.maxTeamSize}
             </span>
             {attendingCount > quiz.team.maxTeamSize && (
-              <span className="font-semibold text-amber-600">
+              <span className="font-semibold text-amber-800">
                 (+{attendingCount - quiz.team.maxTeamSize} reserve)
               </span>
             )}
           </div>
           <div>
             {quiz.team.paidAt ? (
-              <span className="font-medium text-emerald-600">
+              <span className="font-medium text-emerald-700">
                 ✓ Betaald {quiz.team.paidByName ? `(${quiz.team.paidByName})` : ""}
               </span>
             ) : (
-              <span className="text-slate-400">Nog niet betaald</span>
+              <span className="text-slate-500">Nog niet betaald</span>
             )}
           </div>
         </div>

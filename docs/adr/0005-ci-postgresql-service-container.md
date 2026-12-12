@@ -80,3 +80,8 @@ We chose **Option 3 (GitHub Actions Native Service Container)** because it provi
 >
 > - Upgraded the `validate` service container and runtime in `.github/workflows/ci.yml` from `postgres:16-alpine` and Node `22` to **`postgres:17-alpine`** and **Node `24`** to match `Dockerfile` and `docker-compose.prod.yml`.
 > - Added the `docker-smoke` job (`needs: validate`) executing `./scripts/docker-smoke.sh` to build and boot `docker-compose.prod.yml` (`--env-file /dev/null`), verify DB-free `next build` and `migrator` exit `0`, wait for the `app` healthcheck, verify `GET /auth/login` (`200`), write a runtime PNG asset as `UID 1001` into `/app/public/uploads/`, and assert runtime `GET /uploads/smoke-check.png` (`200`, `image/png`, `nosniff`) without restarting `app`.
+
+> **Amendment (2026-12-12 — `v2.15.0` Playwright E2E & Axe CI Job, `#E.4` Starter & `#E.5`, [ADR 0011](0011-testing-strategy-and-scope-boundaries.md)):**
+>
+> - Added the blocking `e2e` job (`Playwright E2E & Axe Smoke`, `needs: validate`) in `.github/workflows/ci.yml` with a matching `postgres:17-alpine` service container and `DATABASE_URL` targeting an isolated **`schema=e2e`** schema (preventing collisions with Vitest `schema=test` and dev `schema=public`).
+> - Runs `npm ci --ignore-scripts`, `./node_modules/.bin/prisma generate`, `./node_modules/.bin/prisma migrate deploy`, `~/.cache/ms-playwright` caching (`actions/cache@v4` keyed on `package-lock.json`) with cache-miss `./node_modules/.bin/playwright install chromium`, unconditional `./node_modules/.bin/playwright install-deps chromium`, `./node_modules/.bin/next build`, `npm run test:e2e`, and `playwright-report/` artifact upload on failure (zero `npx` calls).

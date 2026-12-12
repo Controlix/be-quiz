@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     environment: "node",
     fileParallelism: false,
+    exclude: ["**/node_modules/**", "**/dist/**", "**/tests/e2e-browser/**"],
     globalSetup: ["./tests/setup/globalSetup.ts"],
     env: {
       DATABASE_URL: "postgresql://quiz:quiz@localhost:5432/be_quiz?schema=test",

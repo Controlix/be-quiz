@@ -12,6 +12,8 @@ export default tseslint.config(
       "public/uploads/**",
       "dist/**",
       "coverage/**",
+      "playwright-report/**",
+      "test-results/**",
       "*.d.ts",
     ],
   },

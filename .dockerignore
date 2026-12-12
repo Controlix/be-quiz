@@ -11,3 +11,5 @@ public/uploads
 tests
 Dockerfile
 README.md
+playwright-report/
+test-results/

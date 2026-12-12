@@ -5,6 +5,21 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.15.0] - 2026-12-12
+
+### Added
+
+- **Playwright E2E Harness & Lean 3-Journey Smoke Suite (`playwright.config.ts`, `tests/e2e-browser/`, `#E.4` Starter):** Added `@playwright/test` (`1.66.0`) and `npm run test:e2e` running against production `next start -p 3100` and an isolated `schema=e2e` PostgreSQL schema (`tests/e2e-browser/helpers/e2eDb.ts`, `helpers/authFlow.ts`), delivering initial browser journeys for `src/proxy.ts` HTTP redirects + PIN login + `/admin` role guard (`auth-routing.spec.ts`) and `/quizzes/[id]` RSVP toggling + `EditQuizDialog` persistence (`quiz-rsvp-edit.spec.ts`), while excluding `tests/e2e-browser/**` from Vitest (`vitest.config.ts`) so Vitest remains strictly `environment: "node"` (`ADR 0003`, `ADR 0011`).
+- **Automated WCAG Accessibility & Multi-Viewport Overflow Checks (`tests/e2e-browser/a11y-viewports.spec.ts`, `#E.5`):** Added `@axe-core/playwright` (`4.14.1`) WCAG 2.0/2.1 A/AA audits and horizontal-overflow assertions (`scrollWidth <= innerWidth`) across mobile portrait (`390×844`), mobile landscape (`844×390`), and tablet (`768×1024`) viewports on `/auth/login`, `/quizzes`, `/quizzes/[id]`, and `/admin`.
+- **Blocking CI `e2e` Job (`.github/workflows/ci.yml`):** Added `Playwright E2E & Axe Smoke` (`needs: validate`, `postgres:17-alpine`, Node `24`, `schema=e2e`) using `./node_modules/.bin/*` executables (zero `npx`), cached Chromium binaries, unconditional `./node_modules/.bin/playwright install-deps chromium`, `./node_modules/.bin/next build`, `npm run test:e2e`, and `playwright-report/` artifact upload on failure (`ADR 0005`, `ADR 0011`).
+
+### Fixed
+
+- **Production Loopback HTTP Protocol Resolution (`src/lib/requestUrl.ts`, `tests/lib/requestUrl.test.ts`):** Updated `getRequestOrigin()` and `getAppOriginFromHeaders()` so requests lacking `x-forwarded-proto` on loopback hosts (`localhost`, `127.0.0.1`, `[::1]`) or with an `http://` `APP_URL` resolve `http` rather than defaulting to `https` under `NODE_ENV=production` (`next start`), preserving `x-forwarded-proto` and HTTPS production behavior behind Traefik/Vercel.
+- **WCAG 2.0/2.1 AA Viewport Scaling & Color Contrast (`src/app/layout.tsx`, `src/components/`, `src/app/admin/page.tsx`):** Removed `maximumScale: 1` and `userScalable: false` from `RootLayout`'s `viewport` export (`tests/components/AppFooter.test.tsx`) to restore mobile pinch-to-zoom (`WCAG 1.4.4`), and strengthened low-contrast `text-slate-400` labels and white-on-`600`/`500` badges/CTAs to `text-slate-500`/`600` and `-700` shades (`AppFooter`, `QuizCard`, `QuizDetailClient`, `TeamLineup`, `QuizzesDashboard`, `ActionToolbar`, `AlertDialog`, and `/admin`) so all audited screens meet WCAG 2 AA `4.5:1` contrast (`WCAG 1.4.3`).
+
+---
+
 ## [v2.14.0] - 2026-12-12
 
 ### Added

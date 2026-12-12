@@ -57,7 +57,7 @@ export default async function AdminHomePage() {
                   Feedback & Problemen
                 </h3>
                 {openFeedbackCount > 0 ? (
-                  <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                  <span className="rounded-full bg-rose-700 px-2 py-0.5 text-[10px] font-bold text-white">
                     {openFeedbackCount} open
                   </span>
                 ) : (

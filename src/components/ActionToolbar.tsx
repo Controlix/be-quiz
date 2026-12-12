@@ -60,7 +60,7 @@ function getEmailLinkClass(isRegistered: boolean, hasSafeUrl: boolean): string {
   if (hasSafeUrl) {
     return "border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100";
   }
-  return "bg-emerald-600 text-white hover:bg-emerald-700";
+  return "bg-emerald-700 text-white hover:bg-emerald-800";
 }
 
 function getPaymentStatusSubtext(isPaid: boolean, paidByName?: string): string {
@@ -75,7 +75,7 @@ function PaymentBadgeBody({
   return (
     <>
       <span
-        className={`mb-1 text-sm leading-none font-bold ${isPaid ? "text-emerald-600" : "text-slate-400"}`}
+        className={`mb-1 text-sm leading-none font-bold ${isPaid ? "text-emerald-700" : "text-slate-500"}`}
       >
         €
       </span>
@@ -122,7 +122,7 @@ function RegistrationActionLinks({
           className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-all active:scale-[0.99] ${
             isRegistered
               ? "border border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200"
-              : "bg-emerald-600 text-white hover:bg-emerald-700"
+              : "bg-emerald-700 text-white hover:bg-emerald-800"
           }`}
         >
           <ExternalLink className="h-4 w-4 shrink-0" />
@@ -131,7 +131,7 @@ function RegistrationActionLinks({
           </span>
           <span
             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-              isRegistered ? "bg-slate-200 text-slate-700" : "bg-emerald-500/30 text-white"
+              isRegistered ? "bg-slate-200 text-slate-700" : "bg-emerald-900/40 text-white"
             }`}
           >
             {getRegistrationChannelHint(safeRegistrationUrl)}

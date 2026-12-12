@@ -24,8 +24,9 @@ For the logical application architecture and service boundaries, consult [Archit
 Code verification and production deployment run in two separate environments:
 
 1. **Automated Verification on GitHub (`ubuntu-latest`, on every push/PR):**
-   - `.github/workflows/ci.yml` (`validate`) boots a disposable `postgres:17-alpine` container, runs `npm run check:all` (including `vitest run --coverage`), and uploads `coverage/lcov.info` and static analysis to **SonarQube Cloud** (`Controlix_be-quiz`, enforcing `sonar.qualitygate.wait=true`).
-   - `.github/workflows/ci.yml` (`docker-smoke`) then runs `./scripts/docker-smoke.sh` on the GitHub runner to build and smoke-test `docker-compose.prod.yml` end-to-end.
+   - `.github/workflows/ci.yml` (`validate`) boots a disposable `postgres:17-alpine` container (`schema=test`), runs `npm run check:all` (including `vitest run --coverage`), and uploads `coverage/lcov.info` and static analysis to **SonarQube Cloud** (`Controlix_be-quiz`, enforcing `sonar.qualitygate.wait=true`).
+   - `.github/workflows/ci.yml` (`e2e`, `needs: validate`) boots a disposable `postgres:17-alpine` container (`schema=e2e`), migrates the E2E schema, restores cached Playwright Chromium binaries (installing OS shared dependencies unconditionally via `./node_modules/.bin/playwright install-deps chromium`), builds the production app (`./node_modules/.bin/next build`), runs `npm run test:e2e` (Playwright browser journeys + `@axe-core/playwright` WCAG 2.0/2.1 A/AA & 3-viewport overflow checks), and uploads `playwright-report/` on failure.
+   - `.github/workflows/ci.yml` (`docker-smoke`, `needs: validate`) runs `./scripts/docker-smoke.sh` on the GitHub runner to build and smoke-test `docker-compose.prod.yml` end-to-end.
    - `.github/workflows/security.yml` runs **CodeQL** and **Gitleaks**.
    - GitHub Actions **never connects to or deploys onto** the Hostinger VPS.
 2. **Manual Production Build & Deploy on Dokploy (Hostinger VPS, Paris):**

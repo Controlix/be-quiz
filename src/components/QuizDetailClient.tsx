@@ -370,7 +370,7 @@ export function QuizDetailClient({
               <span>Admin</span>
             </Link>
           )}
-          <span className="text-xs font-medium text-slate-400">Quiz Details</span>
+          <span className="text-xs font-medium text-slate-500">Quiz Details</span>
         </div>
       </div>
 
