@@ -46,13 +46,13 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Generate Prisma Client
-        run: npx prisma generate
+        run: ./node_modules/.bin/prisma generate
 
       - name: Apply Prisma migrations to test database
-        run: npx prisma migrate deploy
+        run: ./node_modules/.bin/prisma migrate deploy
 
       - name: Seed test database
-        run: npx prisma db seed
+        run: ./node_modules/.bin/tsx prisma/seed.ts
 
       - name: Run complete verification suite
         run: npm run check:all

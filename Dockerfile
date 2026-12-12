@@ -18,7 +18,7 @@ COPY . .
 
 # Generate Prisma Client & build Next.js standalone bundle without a live DB
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
-RUN npx prisma generate && npx next build
+RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/next build
 
 # 3. Database migrator (offline pinned Prisma CLI 6.x)
 FROM base AS migrator

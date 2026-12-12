@@ -43,8 +43,8 @@ BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scatter
 - **Frontend:** [React 19](https://react.dev/), [Tailwind CSS v4](https://tailwindcss.com/), [Lucide React](https://lucide.dev/)
 - **Database & ORM:** PostgreSQL, [Prisma ORM](https://www.prisma.io/)
 - **AI Vision OCR:** Google Generative AI (Gemini) / OpenAI API
-- **File Storage:** [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) (production) / local disk storage (development fallback)
-- **Testing:** [Vitest](https://vitest.dev/)
+- **File Storage:** Local volume disk (`public/uploads/`, primary on Docker/Dokploy) with optional `@vercel/blob` fallback
+- **Testing & Quality:** [Vitest](https://vitest.dev/) (`@vitest/coverage-v8`), ESLint 10 (`recommendedTypeChecked` + `eslint-plugin-sonarjs`), Knip, and SonarQube Cloud CI
 
 ---
 
@@ -52,7 +52,7 @@ BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scatter
 
 ### Prerequisites
 
-- **Node.js**: v20 or higher
+- **Node.js**: v24 or higher (matching Docker & CI)
 - **npm**: v10 or higher
 - **Docker**: (optional, for running local PostgreSQL)
 
@@ -137,16 +137,18 @@ npx vitest
 
 All quality, linting, formatting, vulnerability, and secret scanning checks can be run locally via standard npm scripts:
 
-| Command                | Tool        | Purpose                                                                                                  |
-| :--------------------- | :---------- | :------------------------------------------------------------------------------------------------------- |
-| `npm run check:all`    | _All Tools_ | **Run all checks in sequence** (typecheck, tests, linter, formatting check, CVE audit, and secret scan). |
-| `npm run lint`         | ESLint 9    | Lint code against Next.js App Router rules, React 19 standards, and TypeScript conventions.              |
-| `npm run lint:fix`     | ESLint 9    | Automatically fix autofixable linting and import issues.                                                 |
-| `npm run format:check` | Prettier    | Check that all files conform to Prettier formatting and Tailwind CSS class order rules.                  |
-| `npm run format:write` | Prettier    | Automatically reformat all repository files and sort Tailwind CSS classes.                               |
-| `npm run scan:secrets` | Secretlint  | Scan repository files for accidental secret, API key, token, or password leaks.                          |
-| `npm run audit:check`  | audit-ci    | Audit dependencies for high/critical CVEs against configured baseline allowlists.                        |
-| `npm run typecheck`    | TypeScript  | Verify TypeScript types without emitting build files (`tsc --noEmit`).                                   |
+| Command                 | Tool         | Purpose                                                                                                                                    |
+| :---------------------- | :----------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check:all`     | _All Tools_  | **Run all checks in sequence** (`typecheck`, `test:coverage`, `lint`, `format:check`, `audit:check`, `scan:secrets`, `knip`, `knip:prod`). |
+| `npm run test:coverage` | Vitest + V8  | Run all unit/integration tests with V8 coverage thresholds and emit `coverage/lcov.info`.                                                  |
+| `npm run lint`          | ESLint 10    | Type-aware TypeScript (`recommendedTypeChecked`), `eslint-plugin-sonarjs`, and Next.js App Router rules.                                   |
+| `npm run lint:fix`      | ESLint 10    | Automatically fix autofixable linting and import issues.                                                                                   |
+| `npm run format:check`  | Prettier     | Check that all files conform to Prettier formatting and Tailwind CSS class order rules.                                                    |
+| `npm run format:write`  | Prettier     | Automatically reformat all repository files and sort Tailwind CSS classes.                                                                 |
+| `npm run scan:secrets`  | Secretlint   | Scan repository files for accidental secret, API key, token, or password leaks.                                                            |
+| `npm run audit:check`   | audit-ci     | Audit dependencies for moderate/high/critical CVEs (`allowlist: []`).                                                                      |
+| `npm run knip`          | Knip         | Detect unused files, exports, and dependencies (`knip:prod` checks production-only entrypoints).                                           |
+| `npm run typecheck`     | TypeScript 6 | Verify TypeScript types without emitting build files (`tsc --noEmit`).                                                                     |
 
 > **Automatic Pre-Commit Guard:** Thanks to `husky` and `lint-staged`, whenever you run `git commit`, `secretlint`, `prettier`, and `eslint` automatically run in under a second strictly on the files you staged.
 

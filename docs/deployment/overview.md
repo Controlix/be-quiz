@@ -19,6 +19,19 @@ For the logical application architecture and service boundaries, consult [Archit
 | **Port / Binding**    | Binds to `0.0.0.0:3000` (exposed internally to Traefik proxy)     | Handled automatically by Vercel edge router         |
 | **Asset Storage**     | Persistent volume at `/app/public/uploads` (`/uploads/[...path]`) | Vercel Blob (`@vercel/blob`)                        |
 
+### 1.1 Release & Deployment Lifecycle (GitHub CI vs. Dokploy VPS)
+
+Code verification and production deployment run in two separate environments:
+
+1. **Automated Verification on GitHub (`ubuntu-latest`, on every push/PR):**
+   - `.github/workflows/ci.yml` (`validate`) boots a disposable `postgres:17-alpine` container, runs `npm run check:all` (including `vitest run --coverage`), and uploads `coverage/lcov.info` and static analysis to **SonarQube Cloud** (`Controlix_be-quiz`, enforcing `sonar.qualitygate.wait=true`).
+   - `.github/workflows/ci.yml` (`docker-smoke`) then runs `./scripts/docker-smoke.sh` on the GitHub runner to build and smoke-test `docker-compose.prod.yml` end-to-end.
+   - `.github/workflows/security.yml` runs **CodeQL** and **Gitleaks**.
+   - GitHub Actions **never connects to or deploys onto** the Hostinger VPS.
+2. **Manual Production Build & Deploy on Dokploy (Hostinger VPS, Paris):**
+   - The Dokploy Compose stack (`be-quiz-8c0dsm`) tracks `Controlix/be-quiz` (`main`) with a **manual** deploy trigger (`autoDeploy` disabled) so pushes to `main` never interrupt live users before CI passes.
+   - When you click **Deploy** in Dokploy (`dokploy.marcbogaerts.be`), Dokploy pulls `main` onto the Hostinger VPS, builds `Dockerfile` (`migrator` and `runner`) locally on the VPS, runs `migrate` (`prisma migrate deploy`) against the persistent `postgres` service, starts `app` (`node server.js`), and routes `be-quiz.marcbogaerts.be` via Traefik HTTPS once the `/auth/login` healthcheck passes.
+
 ---
 
 ## 2. Model A: Docker Standalone Container & Dokploy (Primary)
@@ -31,7 +44,7 @@ The `Dockerfile` is structured in five stages:
 
 1. **`base` stage:** Alpine Linux (`node:24-alpine`) with `libc6-compat` and `openssl` for Prisma's `linux-musl-openssl-3.0.x` engines.
 2. **`deps` stage:** Copies `package.json`, `package-lock.json`, and `prisma/schema.prisma`, runs `HUSKY=0 npm ci --ignore-scripts`, and explicitly executes `node node_modules/@prisma/engines/scripts/postinstall.js` so the offline `migrator` stage retains Prisma's `schema-engine` without running arbitrary third-party postinstall scripts.
-3. **`builder` stage:** Generates the Prisma Client (`npx prisma generate`) and compiles the standalone Next.js bundle (`npx next build`).
+3. **`builder` stage:** Generates the Prisma Client (`./node_modules/.bin/prisma generate`) and compiles the standalone Next.js bundle (`./node_modules/.bin/next build`).
 4. **`migrator` stage:** Dedicated offline migration runner (`./node_modules/.bin/prisma migrate deploy`) containing `prisma/schema.prisma`, `prisma/migrations/`, and pinned Prisma `6.19.3` CLI.
 5. **`runner` stage:** Minimal Alpine runtime containing only the non-root `nextjs` system user (`UID 1001`), `.next/standalone`, static assets (`.next/static`), and public folder (`CMD ["node", "server.js"]`).
 
