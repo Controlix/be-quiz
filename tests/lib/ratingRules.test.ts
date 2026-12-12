@@ -44,7 +44,7 @@ describe("ratingRules Pure Helpers", () => {
     });
 
     // (5 + 4 + 4) / 3 = 4.3333... => rounded to 4.3
-    expect(summary.average).toBe(4.3);
+    expect(summary.average).toBeCloseTo(4.3, 5);
     expect(summary.count).toBe(3);
     expect(summary.totalEligible).toBe(4);
     expect(summary.userScore).toBe(5);

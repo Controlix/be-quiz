@@ -30,7 +30,7 @@ The application includes a production-grade multi-stage `Dockerfile` leveraging 
 The `Dockerfile` is structured in five stages:
 
 1. **`base` stage:** Alpine Linux (`node:24-alpine`) with `libc6-compat` and `openssl` for Prisma's `linux-musl-openssl-3.0.x` engines.
-2. **`deps` stage:** Copies `package.json`, `package-lock.json`, and `prisma/schema.prisma`, then performs clean npm installation (`HUSKY=0 npm ci`).
+2. **`deps` stage:** Copies `package.json`, `package-lock.json`, and `prisma/schema.prisma`, runs `HUSKY=0 npm ci --ignore-scripts`, and explicitly executes `node node_modules/@prisma/engines/scripts/postinstall.js` so the offline `migrator` stage retains Prisma's `schema-engine` without running arbitrary third-party postinstall scripts.
 3. **`builder` stage:** Generates the Prisma Client (`npx prisma generate`) and compiles the standalone Next.js bundle (`npx next build`).
 4. **`migrator` stage:** Dedicated offline migration runner (`./node_modules/.bin/prisma migrate deploy`) containing `prisma/schema.prisma`, `prisma/migrations/`, and pinned Prisma `6.19.3` CLI.
 5. **`runner` stage:** Minimal Alpine runtime containing only the non-root `nextjs` system user (`UID 1001`), `.next/standalone`, static assets (`.next/static`), and public folder (`CMD ["node", "server.js"]`).
@@ -212,6 +212,11 @@ The application core operates independently without third-party services. Option
 | `ENABLE_EMAIL_REGISTRATION`     | `"true"` \| `"false"` | Pre-filled email registration mailto buttons                             | None                                                                                       |
 
 When disabled, corresponding UI buttons and endpoints adapt gracefully (omitted from UI; API endpoints return `501 Not Implemented`). See [Architecture Overview & Capability Registry](../architecture/overview.md#43-capability-registry--modular-features).
+
+### 5.1 Local Development & CI-Only Environment Variables
+
+- **`DEV_ALLOWED_ORIGINS` (Optional, Local Dev Only):** Comma-separated extra hostnames or LAN IPs merged with `["tinyx.local", "*.local", "localhost"]` via `parseAllowedDevOrigins()` (`src/lib/devOrigins.ts`, `next.config.ts`) when testing `next dev` from another device on a local network. Omit in production.
+- **`SONAR_TOKEN` (CI Secret Only — Never Set on Dokploy):** GitHub Actions repository secret authenticating `SonarSource/sonarqube-scan-action` in `.github/workflows/ci.yml` (`Controlix_be-quiz`, `sonar-project.properties`). When `SONAR_TOKEN` is absent (such as on Dependabot or fork PRs), the SonarQube Cloud Scan step skips cleanly. **Prerequisite:** Disable **Automatic Analysis** in SonarCloud (`Administration → Analysis Method`) because CI-based scanning is mutually exclusive with Automatic Analysis.
 
 ---
 

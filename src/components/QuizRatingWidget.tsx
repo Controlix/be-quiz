@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Star } from "lucide-react";
 import { QuizRatingSummary } from "@/lib/ratingRules";
+import { getErrorMessage } from "@/lib/errors";
 import { rateQuizAction } from "@/actions/ratingActions";
 
 interface QuizRatingWidgetProps {
@@ -21,15 +22,15 @@ export function QuizRatingWidget({
   isEligible,
   isCancelled = false,
   onRatingChange,
-}: QuizRatingWidgetProps) {
-  if (!isConcluded || isCancelled) {
-    return null;
-  }
-
+}: Readonly<QuizRatingWidgetProps>) {
   const [optimisticScore, setOptimisticScore] = useState<number | null>(null);
   const [hoverScore, setHoverScore] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  if (!isConcluded || isCancelled) {
+    return null;
+  }
 
   const activeScore = optimisticScore ?? summary.userScore;
 
@@ -40,15 +41,20 @@ export function QuizRatingWidget({
     setIsSubmitting(true);
     setErrorMsg(null);
 
-    const result = await rateQuizAction(quizId, score);
-    setIsSubmitting(false);
-
-    if (result.success) {
+    try {
+      const result = await rateQuizAction(quizId, score);
+      if (result?.success) {
+        setOptimisticScore(null);
+        onRatingChange?.(result.summary);
+      } else {
+        setOptimisticScore(null);
+        setErrorMsg(result?.error || "Er is een fout opgetreden bij het beoordelen.");
+      }
+    } catch (err: unknown) {
       setOptimisticScore(null);
-      onRatingChange?.(result.summary);
-    } else {
-      setOptimisticScore(null);
-      setErrorMsg(result.error);
+      setErrorMsg(getErrorMessage(err, "Er is een fout opgetreden bij het beoordelen."));
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -100,7 +106,9 @@ export function QuizRatingWidget({
               role="radio"
               aria-checked={activeScore === star}
               disabled={isSubmitting}
-              onClick={() => handleRate(star)}
+              onClick={() => {
+                void handleRate(star);
+              }}
               onMouseEnter={() => setHoverScore(star)}
               onMouseLeave={() => setHoverScore(null)}
               aria-label={`${star} sterren`}

@@ -128,9 +128,9 @@ The application cleanly partitions responsibilities between code executing in th
 - **Database & ORM:** PostgreSQL managed with [Prisma ORM](https://www.prisma.io/)
 - **Styling:** [Tailwind CSS](https://tailwindcss.com/) v4
 - **Storage:** Dual-mode storage (Local filesystem volume in `public/uploads/` with automatic fallback to `@vercel/blob`)
-- **Testing:** [Vitest](https://vitest.dev/) for unit and integration testing
-- **Code Quality & Formatting:** ESLint 9 (Flat Config) with `@next/eslint-plugin-next`, TypeScript-ESLint, Prettier with `prettier-plugin-tailwindcss`, and Knip v6 (`knip`, `knip:prod`) for dead code and unused export detection
-- **Security & Quality Verification:** `secretlint` (local pre-commit secret scanning), `audit-ci` (dependency CVE auditing), and `husky` + `lint-staged`
+- **Testing & Coverage:** [Vitest](https://vitest.dev/) (`environment: "node"`) with `@vitest/coverage-v8` (`npm run test:coverage`, emitting `coverage/lcov.info` with enforced thresholds)
+- **Code Quality & Formatting:** ESLint 10 (Flat Config) with `typescript-eslint` (`recommendedTypeChecked`), `eslint-plugin-sonarjs`, `@next/eslint-plugin-next`, Prettier with `prettier-plugin-tailwindcss`, and Knip v6 (`knip`, `knip:prod`) for dead code and unused export detection
+- **Security & Quality Verification:** `secretlint` (local pre-commit secret scanning), `audit-ci` (dependency CVE auditing), `husky` + `lint-staged`, and CI-based SonarQube Cloud scanning (`SonarSource/sonarqube-scan-action`)
 - **Containerization:** Multi-stage Docker build producing `.next/standalone` runner
 
 ---
@@ -204,15 +204,18 @@ To preserve Core Domain Independence (Invariant 2), core domain services never i
 
 ## 6. Developer Tooling & Security Standards
 
-To maintain high architectural standards without relying on remote CI, code quality and security verification are enforced locally via fast, platform-agnostic tools:
+To keep feedback sub-second during development while enforcing deep static analysis in CI, code quality and security verification combine fast Node-native local checks with CI-based SonarQube Cloud scanning ([ADR 0004](../adr/0004-code-quality-and-security-tooling.md), [ADR 0015](../adr/0015-hybrid-eslint-coverage-and-sonarcloud-ci.md)):
 
 - **Formatting (Single Source of Truth):** Prettier (`.prettierrc.json`) formats TypeScript, TSX, CSS, JSON, and Markdown. The `prettier-plugin-tailwindcss` plugin automatically organizes utility classes into deterministic order across all UI components.
-- **Linting & Code Quality:** ESLint (`eslint.config.mjs`) uses ESLint 9 flat configuration extending `@next/eslint-plugin-next/core-web-vitals` and TypeScript rules. `eslint-config-prettier` turns off all conflicting stylistic rules so formatting is solely owned by Prettier.
+- **Type-Aware Linting & Sonar Rules:** ESLint (`eslint.config.mjs`) uses ESLint 10 flat configuration extending `tseslint.configs.recommendedTypeChecked` (`projectService: true`, strict `no-unsafe-*` across `src/**` and `scripts/**`; relaxed only for `no-unsafe-*` and `unbound-method` in `tests/**`), `eslint-plugin-sonarjs` (`sonarjs.configs.recommended`), and `@next/eslint-plugin-next/core-web-vitals`. `eslint-config-prettier` turns off all conflicting stylistic rules so formatting is solely owned by Prettier.
+- **Test Coverage Gates:** Vitest (`vitest.config.ts`) runs under `environment: "node"` with `@vitest/coverage-v8`, emitting `coverage/lcov.info` and enforcing calibrated `lines`, `statements`, `functions`, and `branches` thresholds (`npm run test:coverage`).
+- **CI Quality Gate & Duplication Analysis:** GitHub Actions CI (`.github/workflows/ci.yml`) runs `SonarSource/sonarqube-scan-action` against `sonar-project.properties` (`Controlix_be-quiz`) using `SONAR_TOKEN`, ingesting `coverage/lcov.info` and enforcing `sonar.qualitygate.wait=true`.
 - **Local Secret Scanning:** `secretlint` (`.secretlintrc.json`) scans for API keys, database connection strings, JWT tokens, and private keys. It is 100% pure Node.js, running natively across Linux, macOS, and Windows with zero binary dependencies.
 - **Dependency CVE Auditing:** `audit-ci` (`audit-ci.json`) verifies upstream npm packages against moderate, high, and critical advisories. Transitive vendor advisories are actively patched via `package.json#overrides` to keep the allowlist strictly empty (`[]`). Premature or unmonitored allowlisting is prohibited.
 - **Sub-Second Pre-Commit Verification:** Git hooks via `husky` and `lint-staged` execute Secretlint, Prettier, and ESLint strictly on staged files prior to commit creation, ensuring zero developer lag and preventing secret leaks from entering Git history.
 - **Verification Commands:**
-  - `npm run lint`: Runs ESLint across all codebase files.
+  - `npm run test:coverage`: Runs the Vitest suite with V8 coverage reporting (`coverage/lcov.info`) and threshold enforcement.
+  - `npm run lint`: Runs type-aware ESLint + `sonarjs` across all codebase files.
   - `npm run lint:fix`: Automatically fixes autofixable lint issues.
   - `npm run format:check`: Confirms all files conform to Prettier code style.
   - `npm run format:write`: Formats all repository files and sorts Tailwind classes.
@@ -220,4 +223,4 @@ To maintain high architectural standards without relying on remote CI, code qual
   - `npm run audit:check`: Verifies that no unallowlisted moderate, high, or critical CVEs exist.
   - `npm run knip`: Runs Knip whole-project static dead-code, unused-export, and dependency analysis (default full-repo mode, enforced in `check:all`).
   - `npm run knip:prod`: Runs `knip --production` to surface production-only dead exports and dependencies masked by tests or scripts (enforced in `check:all`).
-  - `npm run check:all`: Runs typecheck, unit tests, linter, formatting checks, security audit, secret scanning, `knip`, and `knip:prod` in a unified blocking pipeline.
+  - `npm run check:all`: Runs `typecheck`, `test:coverage`, `lint`, `format:check`, `audit:check`, `scan:secrets`, `knip`, and `knip:prod` in a unified blocking pipeline.

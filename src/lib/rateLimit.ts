@@ -210,15 +210,17 @@ function scheduleOpportunisticPrune(): void {
     });
 
   if (typeof window === "undefined") {
-    getNextServerAfter().then((afterFn) => {
-      if (afterFn) {
-        try {
-          afterFn(() => prunePromise);
-        } catch {
-          // Outside active Next.js request context (tests, CLI scripts, etc.)
+    getNextServerAfter()
+      .then((afterFn) => {
+        if (afterFn) {
+          try {
+            afterFn(() => prunePromise);
+          } catch {
+            // Outside active Next.js request context (tests, CLI scripts, etc.)
+          }
         }
-      }
-    });
+      })
+      .catch(() => {});
   }
 }
 

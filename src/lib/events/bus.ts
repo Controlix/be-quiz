@@ -56,15 +56,17 @@ export class EventBus implements DomainEventBus {
 
           // Coordinate with Next.js after() when running in server environment
           if (typeof window === "undefined") {
-            getNextServerAfter().then((after) => {
-              if (after) {
-                try {
-                  after(() => promise);
-                } catch {
-                  // Outside active request context (tests, scripts, etc.)
+            getNextServerAfter()
+              .then((after) => {
+                if (after) {
+                  try {
+                    after(() => promise);
+                  } catch {
+                    // Outside active request context (tests, scripts, etc.)
+                  }
                 }
-              }
-            });
+              })
+              .catch(() => {});
           }
         }
       } catch (err) {

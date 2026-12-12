@@ -2,6 +2,7 @@ node_modules
 .next
 .git
 .superpowers
+coverage/
 .env
 .env*
 *.dump

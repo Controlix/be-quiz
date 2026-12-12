@@ -43,7 +43,7 @@ describe("createQuizAction — registration channels", () => {
 
   it("persists normalized registrationUrl and trimmed registrationNote into PostgreSQL", async () => {
     const member = await createTestMember();
-    vi.spyOn(auth, "getSessionMember").mockResolvedValue(member as any);
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(member);
 
     const res = await createQuizAction({
       title: "Lente Quiz",
@@ -65,7 +65,7 @@ describe("createQuizAction — registration channels", () => {
 
   it("rejects unsafe registrationUrl and overlong registrationNote without creating a quiz row", async () => {
     const member = await createTestMember();
-    vi.spyOn(auth, "getSessionMember").mockResolvedValue(member as any);
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(member);
     const startsAt = new Date(Date.now() + 86400000);
 
     const badUrlRes = await createQuizAction({

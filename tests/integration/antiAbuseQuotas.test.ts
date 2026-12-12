@@ -10,7 +10,7 @@ const mockState = vi.hoisted(() => ({
 }));
 
 vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => mockState.headers),
+  headers: vi.fn(() => Promise.resolve(mockState.headers)),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -21,7 +21,7 @@ vi.mock("@/lib/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth")>();
   return {
     ...actual,
-    getSessionMember: vi.fn(async () => mockState.sessionMember),
+    getSessionMember: vi.fn(() => Promise.resolve(mockState.sessionMember)),
   };
 });
 
@@ -302,11 +302,11 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
         initialSubmitting: true,
       })
     );
-    const closeButtonTag = submittingHtml.match(/<button[^>]*aria-label="Sluiten"[^>]*>/)?.[0];
+    const closeButtonTag = /<button[^>]*aria-label="Sluiten"[^>]*>/.exec(submittingHtml)?.[0];
     expect(closeButtonTag).toBeDefined();
     expect(closeButtonTag).toContain("disabled");
 
-    const cancelButtonMatch = submittingHtml.match(/<button[^>]*>Annuleren<\/button>/)?.[0];
+    const cancelButtonMatch = /<button[^>]*>Annuleren<\/button>/.exec(submittingHtml)?.[0];
     expect(cancelButtonMatch).toBeDefined();
     expect(cancelButtonMatch).toContain("disabled");
   });

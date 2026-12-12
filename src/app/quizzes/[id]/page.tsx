@@ -11,7 +11,7 @@ interface QuizPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function QuizDetailPage({ params }: QuizPageProps) {
+export default async function QuizDetailPage({ params }: Readonly<QuizPageProps>) {
   const { id } = await params;
   const quiz = await getQuizById(id);
 

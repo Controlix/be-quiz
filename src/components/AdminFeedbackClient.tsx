@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Bug,
@@ -18,6 +18,7 @@ import { formatEuropeanDateTime } from "@/lib/formatters";
 import { toggleFeedbackResolvedAction, deleteFeedbackAction } from "@/actions/feedbackActions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AlertDialog } from "@/components/AlertDialog";
+import { getErrorMessage } from "@/lib/errors";
 
 export interface FeedbackItem {
   id: string;
@@ -39,12 +40,23 @@ interface AdminFeedbackClientProps {
   initialFeedbacks: FeedbackItem[];
 }
 
-export function AdminFeedbackClient({ initialFeedbacks }: AdminFeedbackClientProps) {
+export function AdminFeedbackClient({ initialFeedbacks }: Readonly<AdminFeedbackClientProps>) {
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>(initialFeedbacks);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "OPEN" | "RESOLVED">("OPEN");
   const [categoryFilter, setCategoryFilter] = useState<"ALL" | "BUG" | "IDEA" | "QUESTION">("ALL");
   const [activeScreenshotUrl, setActiveScreenshotUrl] = useState<string | null>(null);
   const [feedbackToDelete, setFeedbackToDelete] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeScreenshotUrl) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveScreenshotUrl(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeScreenshotUrl]);
   const [alertState, setAlertState] = useState<{
     isOpen: boolean;
     title: string;
@@ -84,16 +96,16 @@ export function AdminFeedbackClient({ initialFeedbacks }: AdminFeedbackClientPro
         setAlertState({
           isOpen: true,
           title: "Actie Mislukt",
-          message: res.error || "Kon status niet bijwerken.",
+          message: res.error ?? "Kon status niet bijwerken.",
           variant: "error",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFeedbacks(originalFeedbacks);
       setAlertState({
         isOpen: true,
         title: "Actie Mislukt",
-        message: err.message || "Er ging iets mis bij het bijwerken.",
+        message: getErrorMessage(err, "Er ging iets mis bij het bijwerken."),
         variant: "error",
       });
     }
@@ -113,16 +125,16 @@ export function AdminFeedbackClient({ initialFeedbacks }: AdminFeedbackClientPro
         setAlertState({
           isOpen: true,
           title: "Verwijderen Mislukt",
-          message: res.error || "Kon melding niet verwijderen.",
+          message: res.error ?? "Kon melding niet verwijderen.",
           variant: "error",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFeedbacks(originalFeedbacks);
       setAlertState({
         isOpen: true,
         title: "Verwijderen Mislukt",
-        message: err.message || "Er ging iets mis bij het verwijderen.",
+        message: getErrorMessage(err, "Er ging iets mis bij het verwijderen."),
         variant: "error",
       });
     }
@@ -287,8 +299,10 @@ export function AdminFeedbackClient({ initialFeedbacks }: AdminFeedbackClientPro
               {/* Screenshot thumbnail if available */}
               {item.screenshot && (
                 <div className="mb-3">
-                  <div
-                    onClick={() => setActiveScreenshotUrl(item.screenshot!)}
+                  <button
+                    type="button"
+                    onClick={() => setActiveScreenshotUrl(item.screenshot ?? null)}
+                    aria-label="Screenshot vergroten"
                     className="group relative inline-block max-w-[200px] cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition-all hover:border-blue-400"
                   >
                     <Image
@@ -299,10 +313,10 @@ export function AdminFeedbackClient({ initialFeedbacks }: AdminFeedbackClientPro
                       unoptimized
                       className="max-h-24 w-auto object-cover transition-opacity group-hover:opacity-90"
                     />
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/20 text-white opacity-0 transition-opacity group-hover:opacity-100">
                       <Maximize2 className="h-4 w-4" />
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 </div>
               )}
 
@@ -330,7 +344,9 @@ export function AdminFeedbackClient({ initialFeedbacks }: AdminFeedbackClientPro
               <div className="flex items-center justify-between border-t border-slate-100 pt-1">
                 <button
                   type="button"
-                  onClick={() => handleToggleResolved(item.id)}
+                  onClick={() => {
+                    void handleToggleResolved(item.id);
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     item.isResolved
                       ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -363,7 +379,9 @@ export function AdminFeedbackClient({ initialFeedbacks }: AdminFeedbackClientPro
         confirmLabel="Ja, Verwijderen"
         cancelLabel="Annuleren"
         isDestructive={true}
-        onConfirm={handleConfirmDelete}
+        onConfirm={() => {
+          void handleConfirmDelete();
+        }}
         onCancel={() => setFeedbackToDelete(null)}
       />
 
@@ -387,18 +405,23 @@ export function AdminFeedbackClient({ initialFeedbacks }: AdminFeedbackClientPro
       {activeScreenshotUrl && (
         <div
           role="dialog"
+          aria-modal="true"
           aria-label="Screenshot bekijken"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
-          onClick={() => setActiveScreenshotUrl(null)}
         >
-          <div
-            className="relative flex max-h-[90vh] max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 p-2 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Sluiten"
+            onClick={() => setActiveScreenshotUrl(null)}
+            className="absolute inset-0 h-full w-full cursor-default"
+          />
+          <div className="relative z-10 flex max-h-[90vh] max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 p-2 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2 text-white">
               <span className="text-xs font-semibold">Screenshot bekijken</span>
               <button
                 type="button"
+                aria-label="Sluiten"
                 onClick={() => setActiveScreenshotUrl(null)}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
               >

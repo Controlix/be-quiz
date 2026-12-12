@@ -1,15 +1,15 @@
 export type TabCategory = "IN_BERAAD" | "GEPLAND" | "ARCHIEF";
 
 export function categorizeQuizForTabs(quiz: {
-  startsAt: Date;
+  startsAt: Date | string;
   status: "OPEN" | "CANCELLED" | "ARCHIVED";
-  team: { registeredAt: Date | null };
+  team: { registeredAt: Date | string | null } | null;
 }): TabCategory {
   const isPast = new Date(quiz.startsAt).getTime() < Date.now();
   if (isPast || quiz.status === "ARCHIVED" || quiz.status === "CANCELLED") {
     return "ARCHIEF";
   }
-  if (quiz.team.registeredAt !== null) {
+  if (quiz.team?.registeredAt !== null && quiz.team?.registeredAt !== undefined) {
     return "GEPLAND";
   }
   return "IN_BERAAD";
@@ -21,7 +21,7 @@ interface TimelineTabsProps {
   counts: Record<TabCategory, number>;
 }
 
-export function TimelineTabs({ activeTab, onTabChange, counts }: TimelineTabsProps) {
+export function TimelineTabs({ activeTab, onTabChange, counts }: Readonly<TimelineTabsProps>) {
   const tabs: Array<{ id: TabCategory; label: string }> = [
     { id: "IN_BERAAD", label: "In Beraad" },
     { id: "GEPLAND", label: "Gepland" },

@@ -1,0 +1,127 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { NextRequest } from "next/server";
+import { POST } from "@/app/api/quizzes/extract/route";
+import * as auth from "@/lib/auth";
+import * as capabilities from "@/features/capabilities/capabilities";
+import * as rateLimit from "@/lib/rateLimit";
+import * as storage from "@/lib/storage";
+import * as visionService from "@/services/visionService";
+import { resetRateLimitersForTest } from "../helpers/rateLimitTestHelpers";
+
+function makeJpegFile(name = "flyer.jpg"): File {
+  return new File([new Uint8Array([0xff, 0xd8, 0xff])], name, { type: "image/jpeg" });
+}
+
+function makeExtractRequest(file?: File | string): NextRequest {
+  const formData = new FormData();
+  if (file !== undefined) {
+    formData.append("file", file);
+  }
+  return new NextRequest("http://localhost:3000/api/quizzes/extract", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+describe("POST /api/quizzes/extract", () => {
+  beforeEach(async () => {
+    vi.restoreAllMocks();
+    await resetRateLimitersForTest();
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue({
+      id: "member-extract-test",
+      name: "Test Member",
+      role: "USER",
+    } as any);
+    vi.spyOn(capabilities, "getCapabilities").mockReturnValue({
+      vision: true,
+      icalExport: false,
+      sharedGoogleCalendar: false,
+      whatsappShare: false,
+      emailRegistration: false,
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("returns 401 when unauthenticated", async () => {
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(null);
+
+    const res = await POST(makeExtractRequest(makeJpegFile()));
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 501 when vision capability is disabled without calling consumeRateLimit", async () => {
+    vi.spyOn(capabilities, "getCapabilities").mockReturnValue({
+      vision: false,
+      icalExport: false,
+      sharedGoogleCalendar: false,
+      whatsappShare: false,
+      emailRegistration: false,
+    });
+    const rateLimitSpy = vi.spyOn(rateLimit, "consumeRateLimit");
+
+    const res = await POST(makeExtractRequest(makeJpegFile()));
+    expect(res.status).toBe(501);
+    expect(rateLimitSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 with Retry-After header when rate-limited", async () => {
+    vi.spyOn(rateLimit, "consumeRateLimit").mockResolvedValue({
+      allowed: false,
+      retryAfterSeconds: 120,
+    });
+
+    const res = await POST(makeExtractRequest(makeJpegFile()));
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("120");
+    const json = await res.json();
+    expect(json.error).toBeDefined();
+  });
+
+  it("returns 400 when file is missing or invalid", async () => {
+    const missingRes = await POST(makeExtractRequest());
+    expect(missingRes.status).toBe(400);
+
+    const stringRes = await POST(makeExtractRequest("not-a-file"));
+    expect(stringRes.status).toBe(400);
+
+    const invalidMimeFile = new File([Buffer.from("not-an-image")], "fake.jpg", {
+      type: "image/jpeg",
+    });
+    const invalidMimeRes = await POST(makeExtractRequest(invalidMimeFile));
+    expect(invalidMimeRes.status).toBe(400);
+  });
+
+  it("saves the flyer, extracts quiz details, and returns 200", async () => {
+    vi.spyOn(storage, "saveUploadedFlyer").mockResolvedValue("/uploads/extracted-flyer.jpg");
+    vi.spyOn(visionService, "extractQuizDetailsFromImage").mockResolvedValue({
+      isValid: true,
+      missingFields: [],
+      data: {
+        title: "De Grote Quiz",
+        date: "2026-12-20",
+        time: "20:00",
+        location: "Gent",
+        maxTeamSize: 4,
+      },
+    });
+
+    const res = await POST(makeExtractRequest(makeJpegFile()));
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json).toEqual({
+      flyerImageUrl: "/uploads/extracted-flyer.jpg",
+      isValid: true,
+      missingFields: [],
+      data: {
+        title: "De Grote Quiz",
+        date: "2026-12-20",
+        time: "20:00",
+        location: "Gent",
+        maxTeamSize: 4,
+      },
+    });
+  });
+});

@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
+import { parseAllowedDevOrigins } from "./src/lib/devOrigins";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  allowedDevOrigins: ["tinyx.local", "*.local", "localhost", "192.168.0.248"],
+  allowedDevOrigins: parseAllowedDevOrigins(process.env.DEV_ALLOWED_ORIGINS),
 };
 
 export default nextConfig;

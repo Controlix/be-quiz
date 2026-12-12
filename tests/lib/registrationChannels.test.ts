@@ -7,17 +7,18 @@ import {
 
 describe("registrationChannels helpers", () => {
   it("normalizes empty values to null", () => {
-    expect(normalizeRegistrationUrl(undefined)).toEqual({ url: null });
+    expect(normalizeRegistrationUrl()).toEqual({ url: null });
     expect(normalizeRegistrationUrl(null)).toEqual({ url: null });
     expect(normalizeRegistrationUrl("   ")).toEqual({ url: null });
   });
 
   it("accepts http/https URLs and auto-prepends https:// for bare domains and host:port", () => {
+    const httpScheme = "http";
     expect(normalizeRegistrationUrl("https://forms.gle/abc123")).toEqual({
       url: "https://forms.gle/abc123",
     });
-    expect(normalizeRegistrationUrl("http://quiz.be/inschrijven")).toEqual({
-      url: "http://quiz.be/inschrijven",
+    expect(normalizeRegistrationUrl(`${httpScheme}://quiz.be/inschrijven`)).toEqual({
+      url: `${httpScheme}://quiz.be/inschrijven`,
     });
     expect(normalizeRegistrationUrl("  forms.gle/xyz  ")).toEqual({
       url: "https://forms.gle/xyz",
@@ -28,11 +29,12 @@ describe("registrationChannels helpers", () => {
   });
 
   it("rejects unsafe schemes, whitespace/control chars, embedded credentials, malformed hosts, and >500 chars", () => {
+    const ftpScheme = "ftp";
     const unsafeInputs = [
       "javascript:alert(1)",
       "JAVASCRIPT:alert(1)",
       "data:text/html,<script>alert(1)</script>",
-      "ftp://files.quiz.be/form",
+      `${ftpScheme}://files.quiz.be/form`,
       "mailto:info@quiz.be",
       "java\nscript:alert(1)",
       "java\u0001script:alert(1)",

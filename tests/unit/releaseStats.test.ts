@@ -1,53 +1,63 @@
 import { describe, it, expect, vi } from "vitest";
 import { generateReleaseStats, renderAsciiBarChart } from "../../scripts/release-stats";
 
+function mockGitResponse(args: string[]): string {
+  const [command, arg1] = args;
+  if (command === "tag" && arg1 === "-l" && args[2] === "v*") {
+    return [
+      "v1.0.0",
+      "v1.1.0",
+      "v1.2.0",
+      "v1.3.0",
+      "v1.4.0",
+      "v2.0.0",
+      "v2.1.0",
+      "v2.2.0",
+      "v2.3.0",
+      "v2.6.0",
+    ].join("\n");
+  }
+  if (command === "log" && args.includes("--format=%as")) return "2026-10-25\n";
+  if (command === "tag" && args.includes("--format=%(contents:subject)")) {
+    return "Release: Initial tag\n";
+  }
+  if (command === "log" && args.includes("--format=%s")) return "Initial commit\n";
+  if (command === "ls-tree") return "src/index.ts\ntests/index.test.ts\n";
+  if (command !== "show") return "";
+  if (arg1 === "v2.6.0:src/index.ts") return "const x = 1;\n".repeat(7500);
+  if (arg1 === "v2.6.0:tests/index.test.ts") return "const t = 1;\n".repeat(4500);
+  if (arg1?.endsWith(":src/index.ts")) return "const x = 1;\n".repeat(1000);
+  if (arg1?.endsWith(":tests/index.test.ts")) return "const t = 1;\n".repeat(500);
+  return "";
+}
+
+const { mockExecFileSync } = vi.hoisted(() => ({
+  mockExecFileSync: vi.fn(
+    (
+      file: string,
+      args: string[],
+      options?: { encoding?: string; env?: NodeJS.ProcessEnv; maxBuffer?: number }
+    ) => {
+      expect(file).toMatch(/^\/(?:usr\/(?:local\/)?bin|bin)\/git$/);
+      expect(options?.env?.PATH).toBe("/usr/local/bin:/usr/bin:/bin");
+      return mockGitResponse(args);
+    }
+  ),
+}));
+
 vi.mock("child_process", () => ({
-  execSync: vi.fn((cmd: string) => {
-    if (cmd.includes('git tag -l "v*"')) {
-      return [
-        "v1.0.0",
-        "v1.1.0",
-        "v1.2.0",
-        "v1.3.0",
-        "v1.4.0",
-        "v2.0.0",
-        "v2.1.0",
-        "v2.2.0",
-        "v2.3.0",
-        "v2.6.0",
-      ].join("\n");
-    }
-    if (cmd.includes('git log -1 --format="%as"')) {
-      return "2026-10-25\n";
-    }
-    if (cmd.includes('git tag -l --format="%(contents:subject)"')) {
-      return "Release: Initial tag\n";
-    }
-    if (cmd.includes('git log -1 --format="%s"')) {
-      return "Initial commit\n";
-    }
-    if (cmd.includes("git ls-tree -r --name-only")) {
-      return "src/index.ts\ntests/index.test.ts\n";
-    }
-    if (cmd.includes('git show "v2.6.0":"src/index.ts"')) {
-      return "const x = 1;\n".repeat(7500);
-    }
-    if (cmd.includes('git show "v2.6.0":"tests/index.test.ts"')) {
-      return "const t = 1;\n".repeat(4500);
-    }
-    if (cmd.includes("git show") && cmd.includes("src/index.ts")) {
-      return "const x = 1;\n".repeat(1000);
-    }
-    if (cmd.includes("git show") && cmd.includes("tests/index.test.ts")) {
-      return "const t = 1;\n".repeat(500);
-    }
-    return "";
-  }),
+  execFileSync: mockExecFileSync,
 }));
 
 describe("generateReleaseStats", () => {
   it("returns release metrics across all git tags", () => {
     const stats = generateReleaseStats();
+
+    expect(mockExecFileSync).toHaveBeenCalled();
+    for (const [file, , options] of mockExecFileSync.mock.calls) {
+      expect(file).toMatch(/^\/(?:usr\/(?:local\/)?bin|bin)\/git$/);
+      expect(options?.env?.PATH).toBe("/usr/local/bin:/usr/bin:/bin");
+    }
 
     expect(stats.length).toBeGreaterThanOrEqual(10);
 

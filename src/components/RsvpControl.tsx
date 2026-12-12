@@ -14,7 +14,7 @@ export function RsvpControl({
   reservePosition,
   isLocked = false,
   isAdmin = false,
-}: RsvpControlProps) {
+}: Readonly<RsvpControlProps>) {
   return (
     <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between">

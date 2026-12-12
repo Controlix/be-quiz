@@ -5,12 +5,14 @@ import {
   CreateQuizInput,
   getQuizById,
   updateQuizDetails,
+  UpdateQuizDetailsInput,
 } from "@/services/quizService";
 import { validateQuizFields } from "@/lib/quizValidation";
 import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 import { getSessionMember } from "@/lib/auth";
 import { isQuizLockedForUser, QUIZ_LOCKED_MUTATION_ERROR } from "@/lib/quizLock";
 import { consumeRateLimit } from "@/lib/rateLimit";
+import { getErrorMessage } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 
 function formatQuizCooldownError(retryAfterSeconds: number): string {
@@ -67,8 +69,8 @@ export async function createQuizAction(data: CreateQuizInput, _creatorId?: strin
       // Ignore outside Next.js request context (e.g. Vitest node runs)
     }
     return { success: true, quizId: quiz.id };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -101,6 +103,64 @@ export type UpdateQuizDetailsActionResult =
       error: string;
     };
 
+function normalizeUpdateQuizInput(
+  rawInput: UpdateQuizMetadataInput
+): { ok: true; data: UpdateQuizDetailsInput } | { ok: false; error: string } {
+  const title = (rawInput.title ?? "").trim();
+  const location = (rawInput.location ?? "").trim();
+  if (!title || !location) {
+    return { ok: false, error: "Titel en locatie zijn verplicht." };
+  }
+
+  if (!rawInput.startsAt) {
+    return { ok: false, error: "Ongeldige startdatum of -tijd." };
+  }
+  const startsAt = new Date(rawInput.startsAt);
+  if (Number.isNaN(startsAt.getTime())) {
+    return { ok: false, error: "Ongeldige startdatum of -tijd." };
+  }
+
+  const organizerEmail = rawInput.organizerEmail?.trim() || null;
+  const entryFee = rawInput.entryFee?.trim() || null;
+
+  const validation = validateQuizFields({
+    title,
+    location,
+    organizerEmail,
+    registrationUrl: rawInput.registrationUrl,
+    registrationNote: rawInput.registrationNote,
+    entryFee,
+  });
+  if (!validation.isValid) {
+    return { ok: false, error: Object.values(validation.errors)[0] };
+  }
+
+  let registrationUrl: string | null | undefined;
+  if (rawInput.registrationUrl !== undefined) {
+    const urlCheck = normalizeRegistrationUrl(rawInput.registrationUrl);
+    if (urlCheck.error) {
+      return { ok: false, error: urlCheck.error };
+    }
+    registrationUrl = urlCheck.url;
+  }
+
+  const registrationNote =
+    rawInput.registrationNote !== undefined ? rawInput.registrationNote?.trim() || null : undefined;
+
+  return {
+    ok: true,
+    data: {
+      title,
+      startsAt,
+      location,
+      organizerEmail,
+      ...(registrationUrl !== undefined && { registrationUrl }),
+      ...(registrationNote !== undefined && { registrationNote }),
+      entryFee,
+    },
+  };
+}
+
 export async function updateQuizDetailsAction(
   quizId: string,
   rawInput: UpdateQuizMetadataInput
@@ -120,59 +180,12 @@ export async function updateQuizDetailsAction(
       return { success: false, error: QUIZ_LOCKED_MUTATION_ERROR };
     }
 
-    const title = (rawInput.title ?? "").trim();
-    const location = (rawInput.location ?? "").trim();
-    if (!title || !location) {
-      return { success: false, error: "Titel en locatie zijn verplicht." };
+    const normalized = normalizeUpdateQuizInput(rawInput);
+    if (!normalized.ok) {
+      return { success: false, error: normalized.error };
     }
 
-    if (!rawInput.startsAt) {
-      return { success: false, error: "Ongeldige startdatum of -tijd." };
-    }
-    const startsAt = new Date(rawInput.startsAt);
-    if (Number.isNaN(startsAt.getTime())) {
-      return { success: false, error: "Ongeldige startdatum of -tijd." };
-    }
-
-    const organizerEmail = rawInput.organizerEmail?.trim() ? rawInput.organizerEmail.trim() : null;
-    const entryFee = rawInput.entryFee?.trim() ? rawInput.entryFee.trim() : null;
-
-    const validation = validateQuizFields({
-      title,
-      location,
-      organizerEmail,
-      registrationUrl: rawInput.registrationUrl,
-      registrationNote: rawInput.registrationNote,
-      entryFee,
-    });
-    if (!validation.isValid) {
-      return { success: false, error: Object.values(validation.errors)[0] };
-    }
-
-    let registrationUrl: string | null | undefined;
-    if (rawInput.registrationUrl !== undefined) {
-      const urlCheck = normalizeRegistrationUrl(rawInput.registrationUrl);
-      if (urlCheck.error) {
-        return { success: false, error: urlCheck.error };
-      }
-      registrationUrl = urlCheck.url;
-    }
-
-    let registrationNote: string | null | undefined;
-    if (rawInput.registrationNote !== undefined) {
-      const trimmedNote = rawInput.registrationNote?.trim();
-      registrationNote = trimmedNote ? trimmedNote : null;
-    }
-
-    const updated = await updateQuizDetails(quizId, {
-      title,
-      startsAt,
-      location,
-      organizerEmail,
-      ...(registrationUrl !== undefined && { registrationUrl }),
-      ...(registrationNote !== undefined && { registrationNote }),
-      entryFee,
-    });
+    const updated = await updateQuizDetails(quizId, normalized.data);
 
     try {
       revalidatePath("/quizzes");
@@ -194,10 +207,10 @@ export async function updateQuizDetailsAction(
         entryFee: updated.entryFee,
       },
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
-      error: err?.message || "Fout bij bijwerken van quizgegevens.",
+      error: getErrorMessage(err, "Fout bij bijwerken van quizgegevens."),
     };
   }
 }

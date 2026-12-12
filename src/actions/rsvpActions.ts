@@ -4,64 +4,46 @@ import { prisma } from "@/lib/db";
 import { getSessionMember } from "@/lib/auth";
 import { setRsvp } from "@/services/rsvpService";
 import { getQuizRatingSummary } from "@/services/ratingService";
+import { getErrorMessage } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 
-export async function joinQuizRsvpAction(teamId: string, _memberId?: string, quizId?: string) {
+async function updateRsvpAction(teamId: string, status: "ATTENDING" | "DECLINED", quizId?: string) {
   try {
     const sessionMember = await getSessionMember();
     if (!sessionMember) {
       return { success: false, error: "Niet ingelogd" };
     }
 
-    await setRsvp(teamId, sessionMember.id, "ATTENDING");
-    if (!quizId) {
+    await setRsvp(teamId, sessionMember.id, status);
+    let resolvedQuizId = quizId;
+    if (!resolvedQuizId) {
       const team = await prisma.team.findUnique({
         where: { id: teamId },
         select: { quizId: true },
       });
-      quizId = team?.quizId;
+      resolvedQuizId = team?.quizId;
     }
 
     try {
-      if (quizId) {
-        revalidatePath(`/quizzes/${quizId}`);
+      if (resolvedQuizId) {
+        revalidatePath(`/quizzes/${resolvedQuizId}`);
       }
       revalidatePath("/quizzes");
     } catch {}
 
-    const ratingSummary = quizId ? await getQuizRatingSummary(quizId, sessionMember.id) : undefined;
+    const ratingSummary = resolvedQuizId
+      ? await getQuizRatingSummary(resolvedQuizId, sessionMember.id)
+      : undefined;
     return { success: true, ratingSummary };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
+export async function joinQuizRsvpAction(teamId: string, _memberId?: string, quizId?: string) {
+  return updateRsvpAction(teamId, "ATTENDING", quizId);
+}
+
 export async function declineQuizRsvpAction(teamId: string, _memberId?: string, quizId?: string) {
-  try {
-    const sessionMember = await getSessionMember();
-    if (!sessionMember) {
-      return { success: false, error: "Niet ingelogd" };
-    }
-
-    await setRsvp(teamId, sessionMember.id, "DECLINED");
-    if (!quizId) {
-      const team = await prisma.team.findUnique({
-        where: { id: teamId },
-        select: { quizId: true },
-      });
-      quizId = team?.quizId;
-    }
-
-    try {
-      if (quizId) {
-        revalidatePath(`/quizzes/${quizId}`);
-      }
-      revalidatePath("/quizzes");
-    } catch {}
-
-    const ratingSummary = quizId ? await getQuizRatingSummary(quizId, sessionMember.id) : undefined;
-    return { success: true, ratingSummary };
-  } catch (err: any) {
-    return { success: false, error: err.message };
-  }
+  return updateRsvpAction(teamId, "DECLINED", quizId);
 }

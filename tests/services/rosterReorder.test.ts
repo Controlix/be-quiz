@@ -22,14 +22,14 @@ describe("Admin Roster Reordering", () => {
     const m2 = await prisma.member.create({ data: { name: `M2-${Date.now()}` } });
     const m3 = await prisma.member.create({ data: { name: `M3-${Date.now()}` } });
 
-    await setRsvp(quiz.team!.id, m1.id, "ATTENDING");
-    await setRsvp(quiz.team!.id, m2.id, "ATTENDING");
-    await setRsvp(quiz.team!.id, m3.id, "ATTENDING"); // Reserve #1
+    await setRsvp(quiz.team.id, m1.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m2.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m3.id, "ATTENDING"); // Reserve #1
 
     // Admin drags M3 (reserve #1, index 2) to slot 0 (active lineup)
-    await reorderRsvps(quiz.team!.id, 2, 0);
+    await reorderRsvps(quiz.team.id, 2, 0);
 
-    const { active, reserves } = await getRsvpLineup(quiz.team!.id);
+    const { active, reserves } = await getRsvpLineup(quiz.team.id);
     expect(active[0].memberId).toBe(m3.id);
     expect(reserves[0].memberId).toBe(m2.id);
   });

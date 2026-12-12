@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
@@ -16,6 +16,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { submitFeedbackAction } from "@/actions/feedbackActions";
+import { getErrorMessage } from "@/lib/errors";
 
 interface FeedbackWidgetProps {
   currentMemberName?: string;
@@ -27,8 +28,10 @@ export function FeedbackWidget({
   currentMemberName,
   defaultOpen = false,
   initialSubmitting = false,
-}: FeedbackWidgetProps) {
+}: Readonly<FeedbackWidgetProps>) {
   const pathname = usePathname();
+  const categoryLabelId = useId();
+  const messageId = useId();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [category, setCategory] = useState<"BUG" | "IDEA" | "QUESTION">("BUG");
   const [message, setMessage] = useState("");
@@ -116,7 +119,7 @@ export function FeedbackWidget({
     e.target.value = "";
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (message.trim().length < 3) {
       setError("Beschrijf in minimaal 3 tekens wat er misgaat of beter kan.");
@@ -159,11 +162,55 @@ export function FeedbackWidget({
         setMessage("");
         handleRemoveScreenshot();
       }, 2000);
-    } catch (err: any) {
-      setError(err.message || "Er ging iets mis bij het versturen.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Er ging iets mis bij het versturen."));
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const renderScreenshotArea = () => {
+    if (isCapturing) {
+      return (
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-500">
+          <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+          <span>Scherm vastleggen...</span>
+        </div>
+      );
+    }
+    if (screenshotPreview) {
+      return (
+        <div className="relative flex max-h-36 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+          <Image
+            src={screenshotPreview}
+            alt="Screenshot preview"
+            width={400}
+            height={200}
+            unoptimized
+            className="max-h-36 w-full object-contain"
+          />
+        </div>
+      );
+    }
+    return (
+      <div>
+        <input
+          type="file"
+          ref={fileInputRef}
+          accept="image/*"
+          className="hidden"
+          onChange={handleFileChange}
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-3 text-xs text-slate-600 transition-colors hover:bg-slate-50"
+        >
+          <Camera className="h-4 w-4 text-slate-400" />
+          <span>Foto of screenshot toevoegen</span>
+        </button>
+      </div>
+    );
   };
 
   return (
@@ -172,7 +219,9 @@ export function FeedbackWidget({
       {!isOpen && (
         <button
           type="button"
-          onClick={handleOpen}
+          onClick={() => {
+            void handleOpen();
+          }}
           aria-label="Feedback melden"
           className="fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full border border-slate-700/50 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg backdrop-blur-xs transition-all hover:bg-slate-800 active:scale-95"
         >
@@ -214,7 +263,12 @@ export function FeedbackWidget({
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-5">
+              <form
+                onSubmit={(e) => {
+                  void handleSubmit(e);
+                }}
+                className="space-y-4 overflow-y-auto p-5"
+              >
                 {error && (
                   <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                     <AlertCircle className="h-4 w-4 shrink-0" />
@@ -224,8 +278,14 @@ export function FeedbackWidget({
 
                 {/* Category Pills */}
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">Categorie</label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <p id={categoryLabelId} className="mb-1.5 block text-xs font-bold text-slate-700">
+                    Categorie
+                  </p>
+                  <div
+                    role="group"
+                    aria-labelledby={categoryLabelId}
+                    className="grid grid-cols-3 gap-2"
+                  >
                     <button
                       type="button"
                       onClick={() => setCategory("BUG")}
@@ -269,26 +329,29 @@ export function FeedbackWidget({
 
                 {/* Description */}
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                  <label
+                    htmlFor={messageId}
+                    className="mb-1.5 block text-xs font-bold text-slate-700"
+                  >
                     Wat loopt er mis of kan beter?
                   </label>
                   <textarea
+                    id={messageId}
                     rows={3}
                     maxLength={2000}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Beschrijf wat je ziet of wat er gebeurt..."
                     className="w-full resize-none rounded-xl border border-slate-200 p-3 text-xs focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-hidden"
-                    autoFocus
                   />
                 </div>
 
                 {/* Screenshot Area */}
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700">
+                    <span className="text-xs font-bold text-slate-700">
                       Schermafbeelding (optioneel)
-                    </label>
+                    </span>
                     {screenshotPreview && (
                       <button
                         type="button"
@@ -301,41 +364,7 @@ export function FeedbackWidget({
                     )}
                   </div>
 
-                  {isCapturing ? (
-                    <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-500">
-                      <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-                      <span>Scherm vastleggen...</span>
-                    </div>
-                  ) : screenshotPreview ? (
-                    <div className="relative flex max-h-36 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                      <Image
-                        src={screenshotPreview}
-                        alt="Screenshot preview"
-                        width={400}
-                        height={200}
-                        unoptimized
-                        className="max-h-36 w-full object-contain"
-                      />
-                    </div>
-                  ) : (
-                    <div>
-                      <input
-                        type="file"
-                        ref={fileInputRef}
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleFileChange}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-3 text-xs text-slate-600 transition-colors hover:bg-slate-50"
-                      >
-                        <Camera className="h-4 w-4 text-slate-400" />
-                        <span>Foto of screenshot toevoegen</span>
-                      </button>
-                    </div>
-                  )}
+                  {renderScreenshotArea()}
                 </div>
 
                 {/* Context Diagnostics Pill */}

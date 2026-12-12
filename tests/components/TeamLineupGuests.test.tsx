@@ -25,7 +25,7 @@ describe("TeamLineup with Guest Players", () => {
 
   it("renders guest name and 'Gast van Alice' badge", () => {
     const html = renderToStaticMarkup(
-      <TeamLineup attendees={attendees as any} maxTeamSize={4} currentMemberId="m1" />
+      <TeamLineup attendees={attendees} maxTeamSize={4} currentMemberId="m1" />
     );
 
     expect(html).toContain("Alice");
@@ -35,7 +35,7 @@ describe("TeamLineup with Guest Players", () => {
 
   it("renders 'Verwijderen' button when current user is the inviter", () => {
     const html = renderToStaticMarkup(
-      <TeamLineup attendees={attendees as any} maxTeamSize={4} currentMemberId="m1" />
+      <TeamLineup attendees={attendees} maxTeamSize={4} currentMemberId="m1" />
     );
 
     expect(html).toContain("Verwijderen");
@@ -44,7 +44,7 @@ describe("TeamLineup with Guest Players", () => {
   it("renders 'Verwijderen' button when current user is an admin even if not inviter", () => {
     const html = renderToStaticMarkup(
       <TeamLineup
-        attendees={attendees as any}
+        attendees={attendees}
         maxTeamSize={4}
         currentMemberId="other-admin"
         isAdmin={true}
@@ -56,12 +56,7 @@ describe("TeamLineup with Guest Players", () => {
 
   it("does NOT render 'Verwijderen' button for a non-admin non-inviter teammate", () => {
     const html = renderToStaticMarkup(
-      <TeamLineup
-        attendees={attendees as any}
-        maxTeamSize={4}
-        currentMemberId="m2"
-        isAdmin={false}
-      />
+      <TeamLineup attendees={attendees} maxTeamSize={4} currentMemberId="m2" isAdmin={false} />
     );
 
     expect(html).not.toContain("Verwijderen");
@@ -78,9 +73,9 @@ describe("TeamLineup with Guest Players", () => {
 
     const html = renderToStaticMarkup(
       <TeamLineup
-        attendees={attendees as any}
+        attendees={attendees}
         maxTeamSize={4}
-        declinedMembers={declined as any}
+        declinedMembers={declined}
         isAdmin={true}
         onAdminOverrideAttend={() => {}}
       />

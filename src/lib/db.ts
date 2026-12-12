@@ -4,11 +4,13 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-export const prisma =
+const prismaClient =
   globalForPrisma.prisma && "feedback" in globalForPrisma.prisma
     ? globalForPrisma.prisma
-    : (globalForPrisma.prisma = new PrismaClient({
+    : new PrismaClient({
         log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
-      }));
+      });
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+globalForPrisma.prisma = prismaClient;
+
+export const prisma = prismaClient;

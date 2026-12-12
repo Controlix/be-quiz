@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { describe, it, expect } from "vitest";
 import { prisma } from "../../src/lib/db";
 import { hashToken } from "../../src/lib/crypto";
@@ -8,7 +9,7 @@ describe("Invite & Session Flow", () => {
     const member = await prisma.member.create({
       data: { name: `Friend-${Date.now()}`, role: "USER" },
     });
-    const rawToken = `invite-secret-${Date.now()}-${Math.random()}`;
+    const rawToken = `invite-secret-${Date.now()}-${crypto.randomUUID()}`;
     await prisma.invite.create({
       data: { memberId: member.id, tokenHash: hashToken(rawToken) },
     });
@@ -23,7 +24,7 @@ describe("Invite & Session Flow", () => {
     const member = await prisma.member.create({
       data: { name: `PWA-${Date.now()}` },
     });
-    const rawToken = `pwa-secret-${Date.now()}-${Math.random()}`;
+    const rawToken = `pwa-secret-${Date.now()}-${crypto.randomUUID()}`;
     await prisma.invite.create({
       data: { memberId: member.id, tokenHash: hashToken(rawToken) },
     });
@@ -40,7 +41,7 @@ describe("Invite & Session Flow", () => {
     const member = await prisma.member.create({
       data: { name: `Used-Invite-${Date.now()}` },
     });
-    const rawToken = `used-token-${Date.now()}-${Math.random()}`;
+    const rawToken = `used-token-${Date.now()}-${crypto.randomUUID()}`;
     await prisma.invite.create({
       data: {
         memberId: member.id,

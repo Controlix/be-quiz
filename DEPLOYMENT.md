@@ -149,6 +149,13 @@ The core application functions with zero external API dependencies. Set a flag t
 | `ENABLE_WHATSAPP_SHARE`         | _(none)_                                                                                   | 1-tap WhatsApp lineup and RSVP sharing buttons.                                                                                                                               |
 | `ENABLE_EMAIL_REGISTRATION`     | _(none)_                                                                                   | Pre-filled email registration mailto actions.                                                                                                                                 |
 
+### Local Development & CI-Only Variables (Not Needed in Production)
+
+| Variable              | Scope                       | Purpose                                                                                                                                                                                                                                              |
+| :-------------------- | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DEV_ALLOWED_ORIGINS` | Local `next dev` (Optional) | Comma-separated extra origins (e.g. local LAN IP) merged with `tinyx.local`, `*.local`, and `localhost` in `next.config.ts` (`src/lib/devOrigins.ts`).                                                                                               |
+| `SONAR_TOKEN`         | GitHub Actions Secret Only  | Authenticates `SonarSource/sonarqube-scan-action` in `.github/workflows/ci.yml` (`Controlix_be-quiz`). Requires disabling SonarCloud **Automatic Analysis** in `Administration → Analysis Method` so CI-based scanning uploads `coverage/lcov.info`. |
+
 ---
 
 ## Routine Operations & Maintenance

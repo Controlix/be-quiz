@@ -24,7 +24,46 @@ interface QuizCardProps {
   rating?: { average: number; count: number } | null;
 }
 
-export function QuizCard({ quiz, rating }: QuizCardProps) {
+function QuizStatusBadge({
+  isCancelled,
+  isRegistered,
+  isFull,
+  spotsRemaining,
+}: Readonly<{
+  isCancelled: boolean;
+  isRegistered: boolean;
+  isFull: boolean;
+  spotsRemaining: number;
+}>) {
+  if (isCancelled) {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+        <AlertTriangle className="h-3 w-3" /> Geannuleerd
+      </span>
+    );
+  }
+  if (isRegistered) {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+        <CheckCircle className="h-3 w-3" /> Ingeschreven
+      </span>
+    );
+  }
+  if (isFull) {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+        <Users className="h-3 w-3" /> Ploeg vol
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+      <Clock className="h-3 w-3" /> Nog {spotsRemaining} nodig
+    </span>
+  );
+}
+
+export function QuizCard({ quiz, rating }: Readonly<QuizCardProps>) {
   const attendingCount = quiz.team.rsvps.filter((r) => r.status === "ATTENDING").length;
   const isFull = attendingCount >= quiz.team.maxTeamSize;
   const isRegistered = quiz.team.registeredAt !== null;
@@ -44,23 +83,12 @@ export function QuizCard({ quiz, rating }: QuizCardProps) {
               </span>
             )}
           </div>
-          {isCancelled ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-              <AlertTriangle className="h-3 w-3" /> Geannuleerd
-            </span>
-          ) : isRegistered ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-              <CheckCircle className="h-3 w-3" /> Ingeschreven
-            </span>
-          ) : isFull ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
-              <Users className="h-3 w-3" /> Ploeg vol
-            </span>
-          ) : (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-              <Clock className="h-3 w-3" /> Nog {quiz.team.maxTeamSize - attendingCount} nodig
-            </span>
-          )}
+          <QuizStatusBadge
+            isCancelled={isCancelled}
+            isRegistered={isRegistered}
+            isFull={isFull}
+            spotsRemaining={quiz.team.maxTeamSize - attendingCount}
+          />
         </div>
 
         <div className="mb-3 space-y-1 text-xs text-slate-600">

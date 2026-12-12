@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { UserPlus, X } from "lucide-react";
+import { getErrorMessage } from "@/lib/errors";
 
 export interface AddGuestDialogProps {
   isOpen: boolean;
@@ -15,13 +16,19 @@ export function AddGuestDialog({
   onClose,
   onAddGuest,
   isSubmitting = false,
-}: AddGuestDialogProps) {
+}: Readonly<AddGuestDialogProps>) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleClose = () => {
+    if (isSubmitting) return;
+    setError(null);
+    onClose();
+  };
+
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
@@ -38,8 +45,8 @@ export function AddGuestDialog({
       await onAddGuest(trimmed);
       setName("");
       onClose();
-    } catch (err: any) {
-      setError(err.message || "Fout bij toevoegen van gast");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Fout bij toevoegen van gast"));
     }
   };
 
@@ -55,14 +62,21 @@ export function AddGuestDialog({
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            onClick={handleClose}
+            disabled={isSubmitting}
+            aria-label="Sluiten"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(e);
+          }}
+          className="space-y-4"
+        >
           <div>
             <label
               htmlFor="guest-name-input"
@@ -73,7 +87,6 @@ export function AddGuestDialog({
             <input
               id="guest-name-input"
               type="text"
-              autoFocus
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -89,7 +102,7 @@ export function AddGuestDialog({
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={isSubmitting}
               className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >

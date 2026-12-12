@@ -22,19 +22,19 @@ describe("RSVP Concurrency & FIFO Waitlist", () => {
     const m3 = await prisma.member.create({ data: { name: "Player 3" } });
 
     await Promise.all([
-      setRsvp(quiz.team!.id, m1.id, "ATTENDING"),
-      setRsvp(quiz.team!.id, m2.id, "ATTENDING"),
-      setRsvp(quiz.team!.id, m3.id, "ATTENDING"),
+      setRsvp(quiz.team.id, m1.id, "ATTENDING"),
+      setRsvp(quiz.team.id, m2.id, "ATTENDING"),
+      setRsvp(quiz.team.id, m3.id, "ATTENDING"),
     ]);
 
-    const { active, reserves } = await getRsvpLineup(quiz.team!.id);
-    expect(active.length).toBe(2);
-    expect(reserves.length).toBe(1);
+    const { active, reserves } = await getRsvpLineup(quiz.team.id);
+    expect(active).toHaveLength(2);
+    expect(reserves).toHaveLength(1);
 
-    await setRsvp(quiz.team!.id, active[0].memberId!, "DECLINED");
-    const updated = await getRsvpLineup(quiz.team!.id);
-    expect(updated.active.length).toBe(2);
-    expect(updated.reserves.length).toBe(0);
+    await setRsvp(quiz.team.id, active[0].memberId!, "DECLINED");
+    const updated = await getRsvpLineup(quiz.team.id);
+    expect(updated.active).toHaveLength(2);
+    expect(updated.reserves).toHaveLength(0);
     expect(updated.active.map((a) => a.memberId)).toContain(reserves[0].memberId);
   });
 });

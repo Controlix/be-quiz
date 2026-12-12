@@ -8,8 +8,8 @@ describe("Storage Upload Events", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     domainEvents.clear();
-    vi.spyOn(fs, "mkdir").mockResolvedValue(undefined as any);
-    vi.spyOn(fs, "writeFile").mockResolvedValue(undefined as any);
+    vi.spyOn(fs, "mkdir").mockResolvedValue(undefined);
+    vi.spyOn(fs, "writeFile").mockResolvedValue(undefined);
   });
 
   afterEach(() => {

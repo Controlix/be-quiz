@@ -16,8 +16,8 @@ describe("Team Lineup Rendering & Partitioning", () => {
       { id: "5", name: "Thomas", queuedSince: new Date(5000) },
     ];
     const { active, reserves } = partitionLineup(attendees, 4);
-    expect(active.length).toBe(4);
-    expect(reserves.length).toBe(1);
+    expect(active).toHaveLength(4);
+    expect(reserves).toHaveLength(1);
     expect(reserves[0].name).toBe("Thomas");
   });
 });

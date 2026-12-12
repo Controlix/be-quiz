@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getSessionMember } from "@/lib/auth";
 import { registerTeam } from "@/services/registrationService";
 import { toggleFeePayment } from "@/services/paymentService";
+import { getErrorMessage } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 
 export async function setRegisteredAction(teamId: string, _memberId?: string) {
@@ -28,8 +29,8 @@ export async function setRegisteredAction(teamId: string, _memberId?: string) {
     } catch {}
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -55,7 +56,7 @@ export async function toggleFeePaidAction(teamId: string, _memberId?: string) {
     } catch {}
 
     return { success: true, isPaid };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }

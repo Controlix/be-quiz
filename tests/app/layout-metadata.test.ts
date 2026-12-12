@@ -10,17 +10,31 @@ vi.mock("@/services/quizService", () => ({
 import { generateMetadata } from "@/app/layout";
 import { getConfiguredTeamName } from "@/services/quizService";
 
-function decodeRgbaPng(filePath: string) {
-  const buf = fs.readFileSync(filePath);
-  const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  expect(buf.subarray(0, 8).equals(PNG_SIG)).toBe(true);
+function paethPredictor(a: number, b: number, c: number): number {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
 
-  const width = buf.readUInt32BE(16);
-  const height = buf.readUInt32BE(20);
-  const bitDepth = buf[24];
-  const colorType = buf[25];
-  const interlace = buf[28];
+function unfilterPngByte(
+  filter: number,
+  val: number,
+  left: number,
+  up: number,
+  upLeft: number
+): number {
+  if (filter === 1) return (val + left) & 0xff;
+  if (filter === 2) return (val + up) & 0xff;
+  if (filter === 3) return (val + ((left + up) >> 1)) & 0xff;
+  if (filter === 4) return (val + paethPredictor(left, up, upLeft)) & 0xff;
+  return val;
+}
 
+function extractPngIdatData(buf: Buffer): Buffer {
   const idatChunks: Buffer[] = [];
   let offset = 8;
   while (offset < buf.length) {
@@ -32,19 +46,24 @@ function decodeRgbaPng(filePath: string) {
     offset += 12 + length;
     if (type === "IEND") break;
   }
+  return zlib.inflateSync(Buffer.concat(idatChunks));
+}
 
-  const raw = zlib.inflateSync(Buffer.concat(idatChunks));
+function decodeRgbaPng(filePath: string) {
+  const buf = fs.readFileSync(filePath);
+  const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  expect(buf.subarray(0, 8).equals(PNG_SIG)).toBe(true);
+
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  const bitDepth = buf[24];
+  const colorType = buf[25];
+  const interlace = buf[28];
+
+  const raw = extractPngIdatData(buf);
   const bpp = 4;
   const stride = width * bpp;
   const pixels = Buffer.alloc(height * stride);
-
-  const paeth = (a: number, b: number, c: number) => {
-    const p = a + b - c;
-    const pa = Math.abs(p - a);
-    const pb = Math.abs(p - b);
-    const pc = Math.abs(p - c);
-    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-  };
 
   for (let y = 0; y < height; y++) {
     const filter = raw[y * (1 + stride)];
@@ -55,12 +74,7 @@ function decodeRgbaPng(filePath: string) {
       const left = x >= bpp ? pixels[rowOut + x - bpp] : 0;
       const up = y > 0 ? pixels[rowOut - stride + x] : 0;
       const upLeft = y > 0 && x >= bpp ? pixels[rowOut - stride + x - bpp] : 0;
-      let recon = val;
-      if (filter === 1) recon = (val + left) & 0xff;
-      else if (filter === 2) recon = (val + up) & 0xff;
-      else if (filter === 3) recon = (val + ((left + up) >> 1)) & 0xff;
-      else if (filter === 4) recon = (val + paeth(left, up, upLeft)) & 0xff;
-      pixels[rowOut + x] = recon;
+      pixels[rowOut + x] = unfilterPngByte(filter, val, left, up, upLeft);
     }
   }
 

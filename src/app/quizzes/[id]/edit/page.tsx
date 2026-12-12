@@ -9,7 +9,7 @@ interface EditQuizPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function EditQuizPage({ params }: EditQuizPageProps) {
+export default async function EditQuizPage({ params }: Readonly<EditQuizPageProps>) {
   const { id } = await params;
   const quiz = await getQuizById(id);
 

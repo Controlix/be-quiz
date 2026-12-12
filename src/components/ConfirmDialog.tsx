@@ -24,7 +24,7 @@ export function ConfirmDialog({
   disabled = false,
   onConfirm,
   onCancel,
-}: ConfirmDialogProps) {
+}: Readonly<ConfirmDialogProps>) {
   if (!isOpen) return null;
 
   return (

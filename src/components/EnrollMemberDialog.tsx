@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { UserPlus, X } from "lucide-react";
+import { getErrorMessage } from "@/lib/errors";
 
 export interface EnrollMemberDialogProps {
   isOpen: boolean;
@@ -17,7 +18,7 @@ export function EnrollMemberDialog({
   availableMembers,
   onEnroll,
   isSubmitting = false,
-}: EnrollMemberDialogProps) {
+}: Readonly<EnrollMemberDialogProps>) {
   const [error, setError] = useState<string | null>(null);
   const [pendingMemberId, setPendingMemberId] = useState<string | null>(null);
 
@@ -38,8 +39,8 @@ export function EnrollMemberDialog({
     try {
       await onEnroll(member.id, member.name);
       onClose();
-    } catch (err: any) {
-      setError(err?.message || "Fout bij aanmelden van teamlid");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Fout bij aanmelden van teamlid"));
     } finally {
       setPendingMemberId(null);
     }
@@ -99,7 +100,9 @@ export function EnrollMemberDialog({
                   key={member.id}
                   type="button"
                   disabled={busy}
-                  onClick={() => handleSelectMember(member)}
+                  onClick={() => {
+                    void handleSelectMember(member);
+                  }}
                   className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-left text-sm font-medium text-slate-800 transition-colors hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <span>{member.name}</span>

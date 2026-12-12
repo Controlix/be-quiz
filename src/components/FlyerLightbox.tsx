@@ -11,12 +11,12 @@ export interface FlyerLightboxProps {
   onClose: () => void;
 }
 
-export function FlyerLightbox(props: FlyerLightboxProps) {
+export function FlyerLightbox(props: Readonly<FlyerLightboxProps>) {
   if (!props.isOpen) return null;
   return <FlyerLightboxContent {...props} />;
 }
 
-function FlyerLightboxContent({ imageUrl, title, onClose }: FlyerLightboxProps) {
+function FlyerLightboxContent({ imageUrl, title, onClose }: Readonly<FlyerLightboxProps>) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {

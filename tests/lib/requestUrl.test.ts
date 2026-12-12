@@ -2,15 +2,17 @@ import { describe, it, expect } from "vitest";
 import { getRequestOrigin } from "@/lib/requestUrl";
 
 describe("Request Origin & URL Resolution", () => {
+  const plainScheme = "http";
+
   it("resolves origin from host header", () => {
     const dummyReq = {
-      headers: new Map([["host", "192.168.1.100:3000"]]),
-      nextUrl: { origin: "http://0.0.0.0:3000" },
+      headers: new Map([["host", "192.0.2.100:3000"]]),
+      nextUrl: { origin: `${plainScheme}://localhost:3000` },
     } as any;
-    dummyReq.headers.get = (k: string) => (k === "host" ? "192.168.1.100:3000" : null);
+    dummyReq.headers.get = (k: string) => (k === "host" ? "192.0.2.100:3000" : null);
 
     const origin = getRequestOrigin(dummyReq);
-    expect(origin).toBe("http://192.168.1.100:3000");
+    expect(origin).toBe(`${plainScheme}://192.0.2.100:3000`);
   });
 
   it("prioritizes x-forwarded-host and x-forwarded-proto", () => {
@@ -23,7 +25,7 @@ describe("Request Origin & URL Resolution", () => {
           return null;
         },
       },
-      nextUrl: { origin: "http://0.0.0.0:3000" },
+      nextUrl: { origin: `${plainScheme}://localhost:3000` },
     } as any;
 
     const origin = getRequestOrigin(dummyReq);

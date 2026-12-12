@@ -2,6 +2,7 @@
 
 import { reorderRsvps } from "@/services/rsvpService";
 import { getSessionMember } from "@/lib/auth";
+import { getErrorMessage } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 
 export async function adminReorderRsvpAction(
@@ -20,7 +21,7 @@ export async function adminReorderRsvpAction(
       revalidatePath("/quizzes");
     } catch {}
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }

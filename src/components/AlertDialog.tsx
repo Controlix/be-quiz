@@ -18,7 +18,7 @@ export function AlertDialog({
   actionLabel = "Sluiten",
   variant = "error",
   onClose,
-}: AlertDialogProps) {
+}: Readonly<AlertDialogProps>) {
   if (!isOpen) return null;
 
   const iconConfig = {

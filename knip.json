@@ -3,6 +3,8 @@
   "entry": ["scripts/**/*.ts"],
   "project": [
     "src/**/*.{ts,tsx,css}!",
+    "!src/lib/devOrigins.ts!",
+    "src/lib/devOrigins.ts",
     "scripts/**/*.ts",
     "prisma/**/*.{ts,prisma}",
     "tests/**/*.{ts,tsx}"

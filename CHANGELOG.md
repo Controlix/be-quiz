@@ -5,6 +5,31 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.14.0] - 2026-12-12
+
+### Added
+
+- **Vitest V8 Coverage Gate (`vitest.config.ts`, `package.json`, `#E.8`):** Added `@vitest/coverage-v8` (`npm run test:coverage` inside `npm run check:all`) emitting `coverage/lcov.info` with calibrated thresholds (`lines: 60`, `statements: 59`, `functions: 49`, `branches: 58`) while keeping Vitest in `environment: "node"` and excluding App Router SSR shells (`page`/`layout`/`loading`/`error`/`not-found`) and `src/instrumentation.ts`.
+- **Type-Aware ESLint & SonarJS Rules (`eslint.config.mjs`, `src/lib/errors.ts`):** Upgraded ESLint 10 flat configuration to `tseslint.configs.recommendedTypeChecked` (strict `no-unsafe-*` across `src/**` and `scripts/**`; relaxed only for `no-unsafe-*` and `unbound-method` in `tests/**`) and `eslint-plugin-sonarjs` (`sonarjs.configs.recommended`), plus shared `getErrorMessage()` narrowing in `src/lib/errors.ts`.
+- **SonarQube Cloud CI Integration (`sonar-project.properties`, `.github/workflows/ci.yml`):** Configured `Controlix_be-quiz` (`controlix` org, `sonar.qualitygate.wait=true`, `coverage/lcov.info` upload, `sonar.cpd.exclusions=tests/**`) and wired SHA-pinned `SonarSource/sonarqube-scan-action` (`v8.5.1`) with `fetch-depth: 0` and `if: ${{ env.SONAR_TOKEN != '' }}` so untrusted fork/Dependabot PRs without secrets skip cleanly.
+- **Architecture Decision Record & Infrastructure Topology (`docs/adr/0015-hybrid-eslint-coverage-and-sonarcloud-ci.md`, `docs/infrastructure/`):** Accepted `ADR 0015` (with amendments to `ADR 0004` and `ADR 0011`), added SonarQube Cloud to `docs/infrastructure/overview.md` and `docs/infrastructure/backing-services.md`, and documented `DEV_ALLOWED_ORIGINS` and CI-only `SONAR_TOKEN` across `.env.example`, `DEPLOYMENT.md`, `docs/deployment/overview.md`, and `docs/architecture/overview.md`.
+
+### Changed
+
+- **Production Duplication & Core Decoupling (`src/actions/rsvpActions.ts`, `src/lib/flyerUploadRequest.ts`, `src/app/api/quizzes/`):** Extracted shared `updateRsvpAction` in `rsvpActions.ts` and shared `parseAndValidateFlyerUpload` in `src/lib/flyerUploadRequest.ts`, keeping `extract/route.ts` capability gating (`501`) ahead of rate limiting (`429`) and switching `upload-flyer/route.ts` to import `saveUploadedFlyer` directly from `@/lib/storage` with zero `@/features/vision` imports (`ADR 0002`).
+- **Environment-Driven Dev Origins (`src/lib/devOrigins.ts`, `next.config.ts`, `.env.example`):** Replaced the hardcoded LAN IP in `next.config.ts` with `parseAllowedDevOrigins(process.env.DEV_ALLOWED_ORIGINS)` merged with `["tinyx.local", "*.local", "localhost"]`.
+
+### Fixed
+
+- **ReDoS Regexes, Floating Promises & Script Hygiene (`src/lib/quizValidation.ts`, `src/services/visionService.ts`, `src/lib/rateLimit.ts`, `src/lib/events/bus.ts`, `scripts/`):** Replaced backtracking regexes with linear-time structural email checks and deterministic markdown fence slicing, attached `.catch(() => {})` to dynamic `after()` scheduling, converted `scripts/release-stats.ts` to `execFileSync("git", ...)` with a fixed safe `PATH`, and updated `scripts/stop-dev.sh` to `bash` `[[ ... ]]` conditionals.
+- **UI Accessibility & Type Safety (`src/components/`):** Associated `<label htmlFor>`/`id` inputs via `useId()`, replaced misused `<label>` group headings with semantic `<p>`/`role="group"`, removed `autoFocus` across `SetPinClient`, `LoginPinClient`, `AddGuestDialog`, and `FeedbackWidget`, converted clickable upload/thumbnail containers in `FlyerUploader` and `AdminFeedbackClient` to native `<button type="button">` controls, handled `onReorder` / `processFile` promises cleanly, and replaced `isNaN` with `Number.isNaN` in `TeamLineup`.
+
+### Security
+
+- **Hardened Dependency Installs & SHA-Pinned Actions (`Dockerfile`, `.github/workflows/ci.yml`, `.github/workflows/security.yml`):** Switched CI and `Dockerfile` `deps` to `npm ci --ignore-scripts` (with explicit `node node_modules/@prisma/engines/scripts/postinstall.js` for the offline `migrator` target and `npx prisma generate` in CI) and pinned `gitleaks/gitleaks-action` (`v3`) and `SonarSource/sonarqube-scan-action` (`v8.5.1`) to full commit SHAs while keeping `audit-ci.json` `allowlist: []` empty.
+
+---
+
 ## [v2.13.1] - 2026-12-12
 
 ### Added

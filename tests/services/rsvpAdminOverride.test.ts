@@ -21,16 +21,16 @@ describe("adminOverrideAttend Service", () => {
     const member = await prisma.member.create({ data: { name: `DeclinedPlayer-${Date.now()}` } });
 
     // Step 1: Member declines
-    await setRsvp(quiz.team!.id, member.id, "DECLINED");
+    await setRsvp(quiz.team.id, member.id, "DECLINED");
     const rsvpDeclined = await prisma.rsvp.findUnique({
-      where: { teamId_memberId: { teamId: quiz.team!.id, memberId: member.id } },
+      where: { teamId_memberId: { teamId: quiz.team.id, memberId: member.id } },
     });
     expect(rsvpDeclined?.status).toBe("DECLINED");
 
     // Step 2: Admin overrides to attend
-    await adminOverrideAttend(quiz.team!.id, member.id, admin.id);
+    await adminOverrideAttend(quiz.team.id, member.id, admin.id);
     const rsvpAttending = await prisma.rsvp.findUnique({
-      where: { teamId_memberId: { teamId: quiz.team!.id, memberId: member.id } },
+      where: { teamId_memberId: { teamId: quiz.team.id, memberId: member.id } },
     });
     expect(rsvpAttending?.status).toBe("ATTENDING");
     expect(rsvpAttending?.queuedSince).toBeInstanceOf(Date);
@@ -38,7 +38,7 @@ describe("adminOverrideAttend Service", () => {
     expect(rsvpAttending?.overriddenAt).toBeInstanceOf(Date);
 
     // Step 3: Verify they appear in the lineup
-    const { active } = await getRsvpLineup(quiz.team!.id);
+    const { active } = await getRsvpLineup(quiz.team.id);
     expect(active.some((a) => a.memberId === member.id)).toBe(true);
   });
 
@@ -59,14 +59,14 @@ describe("adminOverrideAttend Service", () => {
     const m1 = await prisma.member.create({ data: { name: `Active1-${Date.now()}` } });
     const m2 = await prisma.member.create({ data: { name: `Reserve1-${Date.now()}` } });
 
-    await setRsvp(quiz.team!.id, m1.id, "ATTENDING");
-    await setRsvp(quiz.team!.id, m2.id, "DECLINED");
+    await setRsvp(quiz.team.id, m1.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m2.id, "DECLINED");
 
-    await adminOverrideAttend(quiz.team!.id, m2.id, admin.id);
-    const { active, reserves } = await getRsvpLineup(quiz.team!.id);
-    expect(active.length).toBe(1);
+    await adminOverrideAttend(quiz.team.id, m2.id, admin.id);
+    const { active, reserves } = await getRsvpLineup(quiz.team.id);
+    expect(active).toHaveLength(1);
     expect(active[0].memberId).toBe(m1.id);
-    expect(reserves.length).toBe(1);
+    expect(reserves).toHaveLength(1);
     expect(reserves[0].memberId).toBe(m2.id);
   });
 
@@ -86,11 +86,11 @@ describe("adminOverrideAttend Service", () => {
     const activePlayer = await prisma.member.create({ data: { name: `First-${Date.now()}` } });
     const unresponded = await prisma.member.create({ data: { name: `Silent-${Date.now()}` } });
 
-    await setRsvp(quiz.team!.id, activePlayer.id, "ATTENDING");
-    const result = await adminOverrideAttend(quiz.team!.id, unresponded.id, admin.id);
+    await setRsvp(quiz.team.id, activePlayer.id, "ATTENDING");
+    const result = await adminOverrideAttend(quiz.team.id, unresponded.id, admin.id);
 
     expect(result).toEqual({ quizId: quiz.id });
-    const { active, reserves } = await getRsvpLineup(quiz.team!.id);
+    const { active, reserves } = await getRsvpLineup(quiz.team.id);
     expect(active.map((a) => a.memberId)).toEqual([activePlayer.id]);
     expect(reserves.map((r) => r.memberId)).toEqual([unresponded.id]);
     expect(reserves[0].overriddenById).toBe(admin.id);
@@ -111,16 +111,16 @@ describe("adminOverrideAttend Service", () => {
     );
     const member = await prisma.member.create({ data: { name: `AlreadyIn-${Date.now()}` } });
 
-    await setRsvp(quiz.team!.id, member.id, "ATTENDING");
+    await setRsvp(quiz.team.id, member.id, "ATTENDING");
     const before = await prisma.rsvp.findUniqueOrThrow({
-      where: { teamId_memberId: { teamId: quiz.team!.id, memberId: member.id } },
+      where: { teamId_memberId: { teamId: quiz.team.id, memberId: member.id } },
     });
 
     await new Promise((resolve) => setTimeout(resolve, 20));
-    await adminOverrideAttend(quiz.team!.id, member.id, admin.id);
+    await adminOverrideAttend(quiz.team.id, member.id, admin.id);
 
     const after = await prisma.rsvp.findUniqueOrThrow({
-      where: { teamId_memberId: { teamId: quiz.team!.id, memberId: member.id } },
+      where: { teamId_memberId: { teamId: quiz.team.id, memberId: member.id } },
     });
     expect(after.queuedSince?.getTime()).toBe(before.queuedSince?.getTime());
   });

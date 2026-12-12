@@ -49,7 +49,7 @@ export function QuizMetadataFields({
   missingFields = [],
   disabled = false,
   teamSizeControl,
-}: QuizMetadataFieldsProps) {
+}: Readonly<QuizMetadataFieldsProps>) {
   return (
     <>
       {/* Title */}

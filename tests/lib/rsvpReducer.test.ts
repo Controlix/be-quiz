@@ -33,9 +33,9 @@ describe("rsvpReducer & State Derivations", () => {
 
   it("derives active attendees and declined members cleanly", () => {
     const { attendees, declined } = deriveLineupRosters(initial, "admin-1");
-    expect(attendees.length).toBe(1);
+    expect(attendees).toHaveLength(1);
     expect(attendees[0].name).toBe("Admin Alex (jij)");
-    expect(declined.length).toBe(1);
+    expect(declined).toHaveLength(1);
     expect(declined[0].name).toBe("User Bob");
   });
 
@@ -48,8 +48,8 @@ describe("rsvpReducer & State Derivations", () => {
 
     expect(deriveCurrentUserStatus(nextState, "admin-1")).toBe("DECLINED");
     const { attendees, declined } = deriveLineupRosters(nextState, "admin-1");
-    expect(attendees.length).toBe(0);
-    expect(declined.length).toBe(2);
+    expect(attendees).toHaveLength(0);
+    expect(declined).toHaveLength(2);
     expect(declined.some((d) => d.id === "admin-1")).toBe(true);
   });
 
@@ -67,9 +67,9 @@ describe("rsvpReducer & State Derivations", () => {
 
     expect(deriveCurrentUserStatus(attendState, "admin-1")).toBe("ATTENDING");
     const { attendees, declined } = deriveLineupRosters(attendState, "admin-1");
-    expect(attendees.length).toBe(1);
+    expect(attendees).toHaveLength(1);
     expect(attendees[0].id).toBe("admin-1");
-    expect(declined.length).toBe(1);
+    expect(declined).toHaveLength(1);
     expect(declined[0].id).toBe("user-2");
   });
 
@@ -84,7 +84,7 @@ describe("rsvpReducer & State Derivations", () => {
 
     expect(deriveCurrentUserStatus(nextState, "new-user")).toBe("ATTENDING");
     const { attendees } = deriveLineupRosters(nextState, "new-user");
-    expect(attendees.length).toBe(2);
+    expect(attendees).toHaveLength(2);
   });
 
   // Review Focus #3: Reordering with declined members
@@ -120,10 +120,10 @@ describe("rsvpReducer & State Derivations", () => {
     });
 
     const { attendees, declined } = deriveLineupRosters(reordered, "m1");
-    expect(attendees.length).toBe(2);
+    expect(attendees).toHaveLength(2);
     expect(attendees[0].id).toBe("m2");
     expect(attendees[1].id).toBe("m1");
-    expect(declined.length).toBe(1);
+    expect(declined).toHaveLength(1);
     expect(declined[0].id).toBe("m3");
   });
 
@@ -136,7 +136,7 @@ describe("rsvpReducer & State Derivations", () => {
       invitedByName: "Admin Alex",
     });
 
-    expect(withGuest.length).toBe(3);
+    expect(withGuest).toHaveLength(3);
     const guest = withGuest.find((r) => r.id === "guest-rsvp-1");
     expect(guest).toBeDefined();
     expect(guest?.isGuest).toBe(true);
@@ -151,7 +151,7 @@ describe("rsvpReducer & State Derivations", () => {
       type: "REMOVE_GUEST",
       id: "guest-rsvp-1",
     });
-    expect(afterRemoval.length).toBe(2);
+    expect(afterRemoval).toHaveLength(2);
     expect(afterRemoval.find((r) => r.id === "guest-rsvp-1")).toBeUndefined();
   });
 
@@ -198,7 +198,7 @@ describe("rsvpReducer & State Derivations", () => {
     });
 
     const { attendees } = deriveLineupRosters(reordered, "m1");
-    expect(attendees.length).toBe(3);
+    expect(attendees).toHaveLength(3);
     expect(attendees[0].id).toBe("rsvp-g2");
     expect(attendees[0].name).toBe("Guest Mark");
     expect(attendees[1].id).toBe("rsvp-m1");

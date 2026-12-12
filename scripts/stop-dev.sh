@@ -7,12 +7,12 @@ PORT="${PORT:-3000}"
 PIDS=""
 if command -v lsof >/dev/null 2>&1; then
   PORT_PIDS=$(lsof -tiTCP:"$PORT" -sTCP:LISTEN 2>/dev/null || true)
-  if [ -n "$PORT_PIDS" ]; then
+  if [[ -n "$PORT_PIDS" ]]; then
     PIDS="$PIDS $PORT_PIDS"
   fi
 elif command -v fuser >/dev/null 2>&1; then
   PORT_PIDS=$(fuser "$PORT"/tcp 2>/dev/null || true)
-  if [ -n "$PORT_PIDS" ]; then
+  if [[ -n "$PORT_PIDS" ]]; then
     PIDS="$PIDS $PORT_PIDS"
   fi
 fi
@@ -20,14 +20,14 @@ fi
 # Also check for any next dev processes in this project directory
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEV_PIDS=$(pgrep -f "node.*${PROJECT_ROOT}.*next.*dev" 2>/dev/null || true)
-if [ -n "$DEV_PIDS" ]; then
+if [[ -n "$DEV_PIDS" ]]; then
   PIDS="$PIDS $DEV_PIDS"
 fi
 
 # Trim whitespace and deduplicate PIDs
 PIDS=$(echo "$PIDS" | tr ' ' '\n' | grep -v '^$' | sort -u || true)
 
-if [ -z "$PIDS" ]; then
+if [[ -z "$PIDS" ]]; then
   echo "No dev server running on port $PORT."
   exit 0
 fi
@@ -44,14 +44,14 @@ for i in 1 2 3; do
       STILL_RUNNING="$STILL_RUNNING $pid"
     fi
   done
-  if [ -z "$STILL_RUNNING" ]; then
+  if [[ -z "$STILL_RUNNING" ]]; then
     break
   fi
   sleep 1
 done
 
 # Force kill any lingering processes if still alive
-if [ -n "$STILL_RUNNING" ]; then
+if [[ -n "$STILL_RUNNING" ]]; then
   echo "Force stopping lingering process(es): $STILL_RUNNING..."
   kill -9 $STILL_RUNNING 2>/dev/null || true
 fi

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Lock } from "lucide-react";
 import { setupInitialPinAction } from "@/actions/authActions";
@@ -9,14 +9,16 @@ interface SetPinClientProps {
   memberName?: string;
 }
 
-export function SetPinClient({ memberName }: SetPinClientProps) {
+export function SetPinClient({ memberName }: Readonly<SetPinClientProps>) {
   const router = useRouter();
+  const pinId = useId();
+  const confirmPinId = useId();
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
 
@@ -60,19 +62,27 @@ export function SetPinClient({ memberName }: SetPinClientProps) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form
+        onSubmit={(e) => {
+          void handleSubmit(e);
+        }}
+        className="space-y-4"
+      >
         <div>
-          <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700">
+          <label
+            htmlFor={pinId}
+            className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700"
+          >
             <Lock className="h-3.5 w-3.5 text-blue-600" />
             <span>Kies een 4-cijferige PIN</span>
           </label>
           <input
+            id={pinId}
             type="password"
             inputMode="numeric"
             pattern="[0-9]*"
             maxLength={4}
             value={pin}
-            autoFocus
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
             placeholder="••••"
             className="w-full rounded-xl border border-slate-200 p-3 text-center font-mono text-2xl tracking-[0.5em] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-hidden"
@@ -80,10 +90,11 @@ export function SetPinClient({ memberName }: SetPinClientProps) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700">
+          <label htmlFor={confirmPinId} className="mb-1 block text-xs font-bold text-slate-700">
             Bevestig je 4-cijferige PIN
           </label>
           <input
+            id={confirmPinId}
             type="password"
             inputMode="numeric"
             pattern="[0-9]*"

@@ -62,3 +62,5 @@ We chose **Option 2 (Next.js ESLint + Prettier + Secretlint + `audit-ci`)** beca
 - Husky pre-commit hook triggers `lint-staged` on staged files.
 
 > **Amendment (2026-12-05):** Remote GitHub Actions CI was subsequently enabled via [ADR 0005](0005-ci-postgresql-service-container.md), `npm run knip` and `npm run knip:prod` were added to `npm run check:all` (`v2.6.2`), and transitive vulnerability overrides in `package.json#overrides` (`cross-spawn`, `minimatch`) continue to keep `audit-ci.json` `allowlist: []` empty (`v2.9.1`).
+>
+> **Amendment (2026-12-12):** Upgraded ESLint (`^10.16.0`) to `tseslint.configs.recommendedTypeChecked` (strict `no-unsafe-*` across `src/**` and `scripts/**`; relaxed only for `no-unsafe-*` and `unbound-method` in `tests/**/*.{ts,tsx}`) plus `eslint-plugin-sonarjs` (`sonarjs.configs.recommended`), integrated `npm run test:coverage` (`@vitest/coverage-v8`) into `npm run check:all`, hardened CI/Docker installs with `npm ci --ignore-scripts`, and wired CI-based SonarQube Cloud scanning via `SonarSource/sonarqube-scan-action` in `v2.14.0` — see [ADR 0015](0015-hybrid-eslint-coverage-and-sonarcloud-ci.md).

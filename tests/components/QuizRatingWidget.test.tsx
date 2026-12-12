@@ -73,4 +73,21 @@ describe("QuizRatingWidget Static Markup", () => {
     expect(html).toContain("3 van 4 spelers");
     expect(html).not.toContain("Hoe was deze quiz?");
   });
+
+  it("renders unrated eligible state with 5 unchecked enabled radio buttons and zero-vote footer", () => {
+    const html = renderToStaticMarkup(
+      <QuizRatingWidget
+        quizId="q1"
+        isConcluded={true}
+        isEligible={true}
+        isCancelled={false}
+        summary={{ average: null, count: 0, totalEligible: 4, userScore: null }}
+      />
+    );
+    expect(html).toContain("Hoe was deze quiz?");
+    expect(html).not.toContain("Jouw stem:");
+    expect(html).toContain("Teamscore: Nog geen stemmen (4 spelers kunnen stemmen)");
+    expect(html.match(/aria-checked="false"/g)).toHaveLength(5);
+    expect(html).not.toContain("disabled");
+  });
 });

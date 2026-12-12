@@ -5,6 +5,21 @@ export interface QuizValidationResult {
   errors: Record<string, string>;
 }
 
+function isValidEmailAddress(email: string): boolean {
+  if (email.length === 0 || /\s/.test(email)) {
+    return false;
+  }
+
+  const atIndex = email.indexOf("@");
+  if (atIndex <= 0 || email.indexOf("@", atIndex + 1) !== -1) {
+    return false;
+  }
+
+  const domain = email.slice(atIndex + 1);
+  const dotIndex = domain.indexOf(".");
+  return domain.length > 2 && dotIndex > 0 && !domain.endsWith(".");
+}
+
 export function validateQuizFields(data: {
   title?: string;
   location?: string;
@@ -28,8 +43,7 @@ export function validateQuizFields(data: {
   }
 
   if (data.organizerEmail && data.organizerEmail.trim().length > 0) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(data.organizerEmail.trim())) {
+    if (!isValidEmailAddress(data.organizerEmail.trim())) {
       errors.organizerEmail = "Ongeldig e-mailadres voor organisatie";
     }
   }

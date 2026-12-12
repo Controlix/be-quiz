@@ -78,7 +78,7 @@ describe("storagePruner", () => {
         },
       };
 
-      const keys = await getReferencedStorageKeys(mockPrisma as any);
+      const keys = await getReferencedStorageKeys(mockPrisma);
       expect(keys.has("uploads/quiz-flyer.jpg")).toBe(true);
       expect(keys.has("uploads/blob-flyer.png")).toBe(true);
       expect(keys.has("uploads/feedback/screen.jpg")).toBe(true);
@@ -102,40 +102,40 @@ describe("storagePruner", () => {
       };
 
       // Mock fs.readdir
-      vi.spyOn(fs, "readdir").mockImplementation(async (dirPath) => {
+      vi.spyOn(fs, "readdir").mockImplementation((dirPath) => {
         const str = String(dirPath);
         if (str.endsWith(path.join("public", "uploads"))) {
-          return [
+          return Promise.resolve([
             { name: "referenced.jpg", isFile: () => true, isDirectory: () => false },
             { name: "old-orphan.jpg", isFile: () => true, isDirectory: () => false },
             { name: "young-orphan.jpg", isFile: () => true, isDirectory: () => false },
             { name: "feedback", isFile: () => false, isDirectory: () => true },
-          ] as any;
+          ]) as any;
         }
         if (str.endsWith(path.join("public", "uploads", "feedback"))) {
-          return [
+          return Promise.resolve([
             { name: "old-feedback-orphan.png", isFile: () => true, isDirectory: () => false },
-          ] as any;
+          ]) as any;
         }
-        return [] as any;
+        return Promise.resolve([]);
       });
 
       // Mock fs.stat
-      vi.spyOn(fs, "stat").mockImplementation(async (filePath) => {
+      vi.spyOn(fs, "stat").mockImplementation((filePath) => {
         const str = String(filePath);
         if (str.includes("referenced.jpg")) {
-          return { mtimeMs: olderThan24h, size: 5000 } as any;
+          return Promise.resolve({ mtimeMs: olderThan24h, size: 5000 }) as any;
         }
         if (str.includes("old-orphan.jpg")) {
-          return { mtimeMs: olderThan24h, size: 10000 } as any;
+          return Promise.resolve({ mtimeMs: olderThan24h, size: 10000 }) as any;
         }
         if (str.includes("young-orphan.jpg")) {
-          return { mtimeMs: youngerThan24h, size: 8000 } as any;
+          return Promise.resolve({ mtimeMs: youngerThan24h, size: 8000 }) as any;
         }
         if (str.includes("old-feedback-orphan.png")) {
-          return { mtimeMs: olderThan24h, size: 12000 } as any;
+          return Promise.resolve({ mtimeMs: olderThan24h, size: 12000 }) as any;
         }
-        return { mtimeMs: now, size: 0 } as any;
+        return Promise.resolve({ mtimeMs: now, size: 0 }) as any;
       });
 
       const unlinkSpy = vi.spyOn(fs, "unlink").mockResolvedValue(undefined);
@@ -143,7 +143,7 @@ describe("storagePruner", () => {
       const summary = await pruneOrphanedUploads({
         dryRun: false,
         now,
-        prismaClient: mockPrisma as any,
+        prismaClient: mockPrisma,
       });
 
       expect(summary.mode).toBe("local");
@@ -163,12 +163,14 @@ describe("storagePruner", () => {
         feedback: { findMany: vi.fn().mockResolvedValue([]) },
       };
 
-      vi.spyOn(fs, "readdir").mockImplementation(async (dirPath) => {
+      vi.spyOn(fs, "readdir").mockImplementation((dirPath) => {
         const str = String(dirPath);
         if (str.endsWith(path.join("public", "uploads"))) {
-          return [{ name: "old-orphan.jpg", isFile: () => true, isDirectory: () => false }] as any;
+          return Promise.resolve([
+            { name: "old-orphan.jpg", isFile: () => true, isDirectory: () => false },
+          ]) as any;
         }
-        return [] as any;
+        return Promise.resolve([]);
       });
 
       vi.spyOn(fs, "stat").mockResolvedValue({ mtimeMs: olderThan24h, size: 10000 } as any);
@@ -177,7 +179,7 @@ describe("storagePruner", () => {
       const summary = await pruneOrphanedUploads({
         dryRun: true,
         now,
-        prismaClient: mockPrisma as any,
+        prismaClient: mockPrisma,
       });
 
       expect(summary.deleted).toBe(1);
@@ -194,14 +196,14 @@ describe("storagePruner", () => {
         feedback: { findMany: vi.fn().mockResolvedValue([]) },
       };
 
-      vi.spyOn(fs, "readdir").mockImplementation(async (dirPath) => {
+      vi.spyOn(fs, "readdir").mockImplementation((dirPath) => {
         const str = String(dirPath);
         if (str.endsWith(path.join("public", "uploads"))) {
-          return [
+          return Promise.resolve([
             { name: "young-orphan.jpg", isFile: () => true, isDirectory: () => false },
-          ] as any;
+          ]) as any;
         }
-        return [] as any;
+        return Promise.resolve([]);
       });
 
       vi.spyOn(fs, "stat").mockResolvedValue({ mtimeMs: youngerThan24h, size: 4000 } as any);
@@ -210,7 +212,7 @@ describe("storagePruner", () => {
       const summary = await pruneOrphanedUploads({
         force: true,
         now,
-        prismaClient: mockPrisma as any,
+        prismaClient: mockPrisma,
       });
 
       expect(summary.deleted).toBe(1);
@@ -280,7 +282,7 @@ describe("storagePruner", () => {
       const summary = await pruneOrphanedUploads({
         dryRun: false,
         now,
-        prismaClient: mockPrisma as any,
+        prismaClient: mockPrisma,
       });
 
       expect(summary.mode).toBe("blob");

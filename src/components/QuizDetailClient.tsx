@@ -18,6 +18,7 @@ import { setRegisteredAction, toggleFeePaidAction } from "@/actions/registration
 import { addGuestAction, removeGuestAction } from "@/actions/guestActions";
 import { updateQuizDetailsAction, UpdateQuizMetadataInput } from "@/actions/quizActions";
 import { formatEuropeanDateTime } from "@/lib/formatters";
+import { getErrorMessage } from "@/lib/errors";
 import {
   rsvpReducer,
   deriveCurrentUserStatus,
@@ -40,13 +41,82 @@ import {
   Maximize2,
 } from "lucide-react";
 
+export type NullableQuizDate = Date | string | null;
+
+export interface QuizDetailRsvpInput {
+  id?: string;
+  memberId?: string | null;
+  guestName?: string | null;
+  invitedById?: string | null;
+  invitedBy?: { name: string } | null;
+  member?: { id?: string; name: string } | null;
+  status: string;
+  queuedSince?: NullableQuizDate;
+  createdAt?: NullableQuizDate;
+}
+
+export interface QuizDetailTeamInput {
+  id: string;
+  name?: string | null;
+  maxTeamSize: number;
+  registeredAt: Date | string | null;
+  paidAt: Date | string | null;
+  paidBy?: { name: string } | null;
+  rsvps?: QuizDetailRsvpInput[];
+}
+
+export interface QuizDetailQuizInput {
+  id: string;
+  title: string;
+  startsAt: Date | string;
+  durationMinutes?: number;
+  location: string;
+  organizerEmail?: string | null;
+  registrationUrl?: string | null;
+  registrationNote?: string | null;
+  entryFee?: string | null;
+  flyerImageUrl?: string | null;
+  status?: string;
+  team: QuizDetailTeamInput | null;
+}
+
 interface QuizDetailClientProps {
-  quiz: any;
+  quiz: QuizDetailQuizInput;
   currentMemberId: string;
   currentMemberName?: string;
   isAdmin?: boolean;
   initialRatingSummary?: QuizRatingSummary;
   allMembers?: Array<{ id: string; name: string }>;
+}
+
+function normalizeQuizStatus(status?: string): "OPEN" | "CANCELLED" | "ARCHIVED" {
+  if (status === "CANCELLED" || status === "ARCHIVED") {
+    return status;
+  }
+  return "OPEN";
+}
+
+function resolveQueuedDate(
+  queuedSince?: NullableQuizDate,
+  createdAt?: NullableQuizDate
+): Date | null {
+  if (queuedSince) return new Date(queuedSince);
+  if (createdAt) return new Date(createdAt);
+  return null;
+}
+
+function mapInitialRsvps(team: QuizDetailTeamInput | null): ClientRsvp[] {
+  return (team?.rsvps || []).map((r, index) => ({
+    id: r.id ?? r.memberId ?? `rsvp-${index}`,
+    memberId: r.memberId ?? null,
+    guestName: r.guestName ?? null,
+    invitedById: r.invitedById ?? null,
+    invitedByName: r.invitedBy?.name ?? null,
+    isGuest: Boolean(r.guestName || r.invitedById),
+    name: r.member?.name || r.guestName || "Lid",
+    status: r.status === "DECLINED" ? "DECLINED" : "ATTENDING",
+    queuedSince: resolveQueuedDate(r.queuedSince, r.createdAt),
+  }));
 }
 
 export function QuizDetailClient({
@@ -56,23 +126,9 @@ export function QuizDetailClient({
   isAdmin = false,
   initialRatingSummary,
   allMembers = [],
-}: QuizDetailClientProps) {
+}: Readonly<QuizDetailClientProps>) {
   const team = quiz.team;
-  const initialRsvps: ClientRsvp[] = (team?.rsvps || []).map((r: any) => ({
-    id: r.id,
-    memberId: r.memberId ?? null,
-    guestName: r.guestName ?? null,
-    invitedById: r.invitedById ?? null,
-    invitedByName: r.invitedBy?.name ?? null,
-    isGuest: Boolean(r.guestName || r.invitedById),
-    name: r.member?.name || r.guestName || "Lid",
-    status: r.status as "ATTENDING" | "DECLINED",
-    queuedSince: r.queuedSince
-      ? new Date(r.queuedSince)
-      : r.createdAt
-        ? new Date(r.createdAt)
-        : null,
-  }));
+  const initialRsvps = mapInitialRsvps(team);
 
   const [rsvps, dispatchRsvp] = useReducer(rsvpReducer, initialRsvps);
 
@@ -81,17 +137,17 @@ export function QuizDetailClient({
   const enrollableMembers = deriveUnrespondedMembers(allMembers, rsvps, currentMemberId);
 
   const [quizDetails, setQuizDetails] = useState({
-    id: quiz.id as string,
-    title: quiz.title as string,
-    startsAt: quiz.startsAt as Date | string,
-    location: quiz.location as string,
-    organizerEmail: (quiz.organizerEmail ?? null) as string | null,
-    registrationUrl: (quiz.registrationUrl ?? null) as string | null,
-    registrationNote: (quiz.registrationNote ?? null) as string | null,
-    entryFee: (quiz.entryFee ?? null) as string | null,
-    flyerImageUrl: (quiz.flyerImageUrl ?? null) as string | null,
-    status: (quiz.status ?? "OPEN") as "OPEN" | "CANCELLED" | "ARCHIVED",
-    durationMinutes: (quiz.durationMinutes ?? 180) as number,
+    id: quiz.id,
+    title: quiz.title,
+    startsAt: quiz.startsAt,
+    location: quiz.location,
+    organizerEmail: quiz.organizerEmail ?? null,
+    registrationUrl: quiz.registrationUrl ?? null,
+    registrationNote: quiz.registrationNote ?? null,
+    entryFee: quiz.entryFee ?? null,
+    flyerImageUrl: quiz.flyerImageUrl ?? null,
+    status: normalizeQuizStatus(quiz.status),
+    durationMinutes: quiz.durationMinutes ?? 180,
   });
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isFlyerOpen, setIsFlyerOpen] = useState(false);
@@ -120,6 +176,7 @@ export function QuizDetailClient({
   };
 
   const handleRsvpChange = async (status: "ATTENDING" | "DECLINED") => {
+    if (!team) return;
     try {
       const res =
         status === "ATTENDING"
@@ -141,12 +198,13 @@ export function QuizDetailClient({
       if (res.ratingSummary) {
         setRatingSummary(res.ratingSummary);
       }
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Fout bij bijwerken van deelname");
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, "Fout bij bijwerken van deelname"));
     }
   };
 
   const handleAddGuest = async (guestName: string) => {
+    if (!team) return;
     setIsAddingGuest(true);
     try {
       const res = await addGuestAction(team.id, guestName);
@@ -166,6 +224,7 @@ export function QuizDetailClient({
   };
 
   const handleRemoveGuest = async (rsvpId: string) => {
+    if (!team) return;
     try {
       const res = await removeGuestAction(rsvpId, team.id);
       if (!res.success) {
@@ -173,8 +232,8 @@ export function QuizDetailClient({
         return;
       }
       dispatchRsvp({ type: "REMOVE_GUEST", id: rsvpId });
-    } catch (err: any) {
-      setErrorMessage(err.message || "Fout bij verwijderen van gast");
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, "Fout bij verwijderen van gast"));
     }
   };
 
@@ -183,7 +242,7 @@ export function QuizDetailClient({
   };
 
   const confirmAdminOverrideDecline = async () => {
-    if (!selectedMemberToDecline) return;
+    if (!selectedMemberToDecline || !team) return;
     const memberId = selectedMemberToDecline;
     setSelectedMemberToDecline(null);
 
@@ -194,12 +253,13 @@ export function QuizDetailClient({
         return;
       }
       dispatchRsvp({ type: "ADMIN_OVERRIDE_DECLINE", memberId });
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Fout bij afzeggen van speler");
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, "Fout bij afzeggen van speler"));
     }
   };
 
   const handleAdminOverrideAttend = async (memberId: string) => {
+    if (!team) return;
     try {
       const res = await adminOverrideAttendAction(team.id, memberId, currentMemberId);
       if (!res.success) {
@@ -207,12 +267,13 @@ export function QuizDetailClient({
         return;
       }
       dispatchRsvp({ type: "ADMIN_OVERRIDE_ATTEND", memberId });
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Fout bij aanmelden van speler");
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, "Fout bij aanmelden van speler"));
     }
   };
 
   const handleEnrollMember = async (memberId: string, memberName: string) => {
+    if (!team) return;
     setIsEnrollingMember(true);
     try {
       const res = await adminOverrideAttendAction(team.id, memberId, currentMemberId);
@@ -226,6 +287,7 @@ export function QuizDetailClient({
   };
 
   const handleReorder = async (sourceIndex: number, destinationIndex: number) => {
+    if (!team) return;
     try {
       const res = await adminReorderRsvpAction(team.id, sourceIndex, destinationIndex);
       if (!res.success) {
@@ -233,12 +295,13 @@ export function QuizDetailClient({
         return;
       }
       dispatchRsvp({ type: "ADMIN_REORDER", sourceIndex, destinationIndex });
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Fout bij herordenen van opstelling");
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, "Fout bij herordenen van opstelling"));
     }
   };
 
   const handleRegisterToggle = async () => {
+    if (!team) return;
     try {
       const res = await setRegisteredAction(team.id, currentMemberId);
       if (!res.success) {
@@ -246,12 +309,13 @@ export function QuizDetailClient({
         return;
       }
       setIsRegistered((prev) => !prev);
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Fout bij bijwerken van inschrijving");
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, "Fout bij bijwerken van inschrijving"));
     }
   };
 
   const handlePaymentToggle = async () => {
+    if (!team) return;
     try {
       const res = await toggleFeePaidAction(team.id, currentMemberId);
       if (!res.success) {
@@ -259,14 +323,15 @@ export function QuizDetailClient({
         return;
       }
       setIsPaid(typeof res.isPaid === "boolean" ? res.isPaid : !isPaid);
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Fout bij bijwerken van betaalstatus");
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, "Fout bij bijwerken van betaalstatus"));
     }
   };
 
+  const maxTeamSize = team?.maxTeamSize || 4;
   const currentUserIndex = attendees.findIndex((a) => a.memberId === currentMemberId);
-  const isReserve = currentUserIndex >= (team?.maxTeamSize || 4);
-  const reservePosition = isReserve ? currentUserIndex - (team?.maxTeamSize || 4) + 1 : null;
+  const isReserve = currentUserIndex >= maxTeamSize;
+  const reservePosition = isReserve ? currentUserIndex - maxTeamSize + 1 : null;
   const isEligible = currentUserIndex !== -1 && !isReserve;
   const isConcluded = isQuizConcluded(new Date(quizDetails.startsAt), quizDetails.durationMinutes);
   const isPersonalLocked = isPersonalRsvpLocked(quizDetails);
@@ -383,7 +448,9 @@ export function QuizDetailClient({
       {/* Interactive RSVP Control */}
       <RsvpControl
         currentStatus={currentUserRsvp}
-        onRsvpChange={handleRsvpChange}
+        onRsvpChange={(status) => {
+          void handleRsvpChange(status);
+        }}
         reservePosition={reservePosition}
         isLocked={isPersonalLocked}
         isAdmin={isAdmin}
@@ -417,13 +484,17 @@ export function QuizDetailClient({
       <TeamLineup
         attendees={attendees}
         declinedMembers={declinedMembers}
-        maxTeamSize={team?.maxTeamSize || 4}
+        maxTeamSize={maxTeamSize}
         isAdmin={isAdmin}
         isLocked={isLockedForUser}
         currentMemberId={currentMemberId}
         onAdminOverrideDecline={handleAdminOverrideDecline}
-        onAdminOverrideAttend={handleAdminOverrideAttend}
-        onRemoveGuest={handleRemoveGuest}
+        onAdminOverrideAttend={(memberId) => {
+          void handleAdminOverrideAttend(memberId);
+        }}
+        onRemoveGuest={(rsvpId) => {
+          void handleRemoveGuest(rsvpId);
+        }}
         onReorder={handleReorder}
       />
 
@@ -443,8 +514,12 @@ export function QuizDetailClient({
         teamName={team?.name || "De Quizvrienden"}
         contactName={currentMemberName}
         isLocked={isLockedForUser}
-        onRegisterToggle={handleRegisterToggle}
-        onPaymentToggle={handlePaymentToggle}
+        onRegisterToggle={() => {
+          void handleRegisterToggle();
+        }}
+        onPaymentToggle={() => {
+          void handlePaymentToggle();
+        }}
       />
 
       {quizDetails.flyerImageUrl && (
@@ -469,7 +544,9 @@ export function QuizDetailClient({
         message="Ben je zeker dat je deze speler namens hen wilt afzeggen?"
         confirmLabel="Ja, Afzeggen"
         isDestructive={true}
-        onConfirm={confirmAdminOverrideDecline}
+        onConfirm={() => {
+          void confirmAdminOverrideDecline();
+        }}
         onCancel={() => setSelectedMemberToDecline(null)}
       />
 

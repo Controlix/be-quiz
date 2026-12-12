@@ -29,26 +29,27 @@ High-level schematic of the production providers, DNS records, hosting stack, an
 │      GitHub       │   │   ├─ app ─────────▶ [uploads_data]                    │
 │ Controlix/be-quiz │──▶│   ├─ migrate                                          │
 │ (main, manual)    │   │   └─ postgres ────▶ [postgres_data]                   │
-╰───────────────────╯   ╰──────┬───────────────────────────┬────────────────────╯
-                               │ HTTPS (TLS)               │ S3 (TLS)
-                               │ failure alerts            │ daily: 03:00 DB (30)
-                               │ (DB + Volume)             │ · 03:15 uploads (14)
-                               ▼                           ▼
-           ╭────────────────────────────────╮  ╭────────────────────────────────╮
-           │      Resend (Alert Email)      │  │     Backblaze B2 (S3 Store)    │
-           │  Sender: @notify.marcbogaerts.be  │  │  Bucket:   be-quiz-backups-mb│
-           │  api.resend.com                │  │  Region:   eu-central          │
-           ╰────────────────────────────────╯  │  Endpoint: s3.eu-central-003   │
-                                               │            .backblazeb2.com    │
-                                               ╰────────────────────────────────╯
+╰─────────┬─────────╯   ╰──────┬───────────────────────────────┬────────────────╯
+          │                    │ HTTPS (TLS)                   │ S3 (TLS)
+          │ CI (lcov.info      │ failure alerts                │ daily: 03:00 DB (30)
+          │ + SONAR_TOKEN)     │ (DB + Volume)                 │ · 03:15 uploads (14)
+          ▼                    ▼                               ▼
+╭───────────────────╮  ╭─────────────────────────────────╮  ╭────────────────────────────────╮
+│  SonarQube Cloud  │  │      Resend (Alert Email)       │  │    Backblaze B2 (S3 Store)     │
+│ Controlix_be-quiz │  │ Sender: @notify.marcbogaerts.be │  │ Bucket:   be-quiz-backups-mb   │
+│ org: controlix    │  │ api.resend.com                  │  │ Region:   eu-central           │
+│ sonarcloud.io     │  ╰─────────────────────────────────╯  │ Endpoint: s3.eu-central-003    │
+╰───────────────────╯                                       │           .backblazeb2.com     │
+                                                            ╰────────────────────────────────╯
 ```
 
 ## Provider & Binding Summary
 
-| Layer                 | Provider      | Active Binding / Location                                                                                                |
-| :-------------------- | :------------ | :----------------------------------------------------------------------------------------------------------------------- |
-| **Domain & DNS**      | OVHcloud      | `marcbogaerts.be` (`be-quiz.marcbogaerts.be`, `dokploy.marcbogaerts.be`, `notify.marcbogaerts.be`)                       |
-| **Source**            | GitHub        | `Controlix/be-quiz` (`main`, manual deploy trigger)                                                                      |
-| **Hosting & Runtime** | Hostinger VPS | Paris, France — Dokploy + Traefik + `be-quiz-8c0dsm` stack                                                               |
-| **S3 Object Store**   | Backblaze B2  | `be-quiz-backups-mb` (`eu-central` / `s3.eu-central-003.backblazeb2.com`, Dokploy destination `backblaze-b2-be-quiz`)    |
-| **Backup Alerts**     | Resend        | `notify.marcbogaerts.be` (`alerts@notify.marcbogaerts.be`, Dokploy `Resend Backup Alerts` for DB & Volume backup events) |
+| Layer                   | Provider        | Active Binding / Location                                                                                                          |
+| :---------------------- | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| **Domain & DNS**        | OVHcloud        | `marcbogaerts.be` (`be-quiz.marcbogaerts.be`, `dokploy.marcbogaerts.be`, `notify.marcbogaerts.be`)                                 |
+| **Source**              | GitHub          | `Controlix/be-quiz` (`main`, manual deploy trigger; Actions CI runs `check:all` + `docker-smoke`)                                  |
+| **Code Quality & SAST** | SonarQube Cloud | `Controlix_be-quiz` (`controlix` org, `sonarcloud.io` — GitHub Actions CI-only scan via `SONAR_TOKEN`, Quality Gate + `lcov.info`) |
+| **Hosting & Runtime**   | Hostinger VPS   | Paris, France — Dokploy + Traefik + `be-quiz-8c0dsm` stack                                                                         |
+| **S3 Object Store**     | Backblaze B2    | `be-quiz-backups-mb` (`eu-central` / `s3.eu-central-003.backblazeb2.com`, Dokploy destination `backblaze-b2-be-quiz`)              |
+| **Backup Alerts**       | Resend          | `notify.marcbogaerts.be` (`alerts@notify.marcbogaerts.be`, Dokploy `Resend Backup Alerts` for DB & Volume backup events)           |

@@ -5,7 +5,7 @@ import { resetRateLimitersForTest } from "../helpers/rateLimitTestHelpers";
 // Mock getSessionMember
 let mockSessionMember: any = null;
 vi.mock("@/lib/auth", () => ({
-  getSessionMember: vi.fn(async () => mockSessionMember),
+  getSessionMember: vi.fn(() => Promise.resolve(mockSessionMember)),
 }));
 
 // Import actions after mock
@@ -50,7 +50,7 @@ describe("Feedback Actions", () => {
     expect(result.feedbackId).toBeDefined();
     createdId = result.feedbackId!;
 
-    const item = await prisma.feedback.findUnique({ where: { id: createdId! } });
+    const item = await prisma.feedback.findUnique({ where: { id: createdId } });
     expect(item?.message).toBe("Knop werkt niet goed op mobile");
     expect(item?.category).toBe("BUG");
     expect(item?.isResolved).toBe(false);

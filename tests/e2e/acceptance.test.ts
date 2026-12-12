@@ -34,9 +34,9 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
       admin.id
     );
 
-    const mailto = generateRegistrationMailto(quiz, quiz.team!, admin.name);
+    const mailto = generateRegistrationMailto(quiz, quiz.team, admin.name);
     expect(mailto.startsWith("mailto:org@zero.be?")).toBe(true);
-    expect(mailto).toContain(encodeURIComponent(quiz.team!.name));
+    expect(mailto).toContain(encodeURIComponent(quiz.team.name));
     expect(mailto).toContain(encodeURIComponent(admin.name));
   });
 
@@ -76,12 +76,12 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
     }
 
     for (const player of players) {
-      await setRsvp(quiz.team!.id, player.id, "ATTENDING");
+      await setRsvp(quiz.team.id, player.id, "ATTENDING");
     }
 
-    const { active, reserves } = await getRsvpLineup(quiz.team!.id);
-    expect(active.length).toBe(4);
-    expect(reserves.length).toBe(1);
+    const { active, reserves } = await getRsvpLineup(quiz.team.id);
+    expect(active).toHaveLength(4);
+    expect(reserves).toHaveLength(1);
     expect(reserves[0].memberId).toBe(players[4].id);
   });
 
@@ -102,19 +102,19 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
     const m2 = await prisma.member.create({ data: { name: `P2-${Date.now()}` } });
     const m3 = await prisma.member.create({ data: { name: `P3-${Date.now()}` } });
 
-    await setRsvp(quiz.team!.id, m1.id, "ATTENDING");
-    await setRsvp(quiz.team!.id, m2.id, "ATTENDING");
-    await setRsvp(quiz.team!.id, m3.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m1.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m2.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m3.id, "ATTENDING");
 
-    const before = await getRsvpLineup(quiz.team!.id);
-    expect(before.active.length).toBe(2);
+    const before = await getRsvpLineup(quiz.team.id);
+    expect(before.active).toHaveLength(2);
     expect(before.reserves[0].memberId).toBe(m3.id);
 
     // Active m1 declines
-    await setRsvp(quiz.team!.id, m1.id, "DECLINED");
-    const after = await getRsvpLineup(quiz.team!.id);
-    expect(after.active.length).toBe(2);
-    expect(after.reserves.length).toBe(0);
+    await setRsvp(quiz.team.id, m1.id, "DECLINED");
+    const after = await getRsvpLineup(quiz.team.id);
+    expect(after.active).toHaveLength(2);
+    expect(after.reserves).toHaveLength(0);
     expect(after.active.map((a) => a.memberId)).toContain(m3.id);
   });
 
@@ -154,10 +154,10 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
       admin.id
     );
 
-    const isPaid = await toggleFeePayment(quiz.team!.id, admin.id);
+    const isPaid = await toggleFeePayment(quiz.team.id, admin.id);
     expect(isPaid).toBe(true);
 
-    const updatedTeam = await prisma.team.findUnique({ where: { id: quiz.team!.id } });
+    const updatedTeam = await prisma.team.findUnique({ where: { id: quiz.team.id } });
     expect(updatedTeam?.paidAt).not.toBeNull();
     expect(updatedTeam?.paidById).toBe(admin.id);
   });
@@ -207,12 +207,12 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
     const pB = await prisma.member.create({ data: { name: `P-B-${Date.now()}` } });
 
     await Promise.all([
-      setRsvp(quiz.team!.id, pA.id, "ATTENDING"),
-      setRsvp(quiz.team!.id, pB.id, "ATTENDING"),
+      setRsvp(quiz.team.id, pA.id, "ATTENDING"),
+      setRsvp(quiz.team.id, pB.id, "ATTENDING"),
     ]);
 
-    const { active, reserves } = await getRsvpLineup(quiz.team!.id);
-    expect(active.length).toBe(1);
-    expect(reserves.length).toBe(1);
+    const { active, reserves } = await getRsvpLineup(quiz.team.id);
+    expect(active).toHaveLength(1);
+    expect(reserves).toHaveLength(1);
   });
 });

@@ -15,7 +15,7 @@ export function normalizeRegistrationUrl(raw?: string | null): NormalizeRegistra
     return { url: null };
   }
 
-  if (/[\s\u0000-\u001f\u007f]/.test(trimmed)) {
+  if (/[\s\u0000-\u0008\u000e-\u001f\u007f]/.test(trimmed)) {
     return { url: null, error: INVALID_URL_ERROR };
   }
 

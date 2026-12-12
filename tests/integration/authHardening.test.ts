@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -32,8 +33,8 @@ const { mockCookieStore, mockState, redirectSentinel, notFoundSentinel } = vi.ho
 });
 
 vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => mockCookieStore),
-  headers: vi.fn(async () => mockState.headers),
+  cookies: vi.fn(() => Promise.resolve(mockCookieStore)),
+  headers: vi.fn(() => Promise.resolve(mockState.headers)),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -305,7 +306,7 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
         role: "USER",
         pin: null,
       });
-      const tokenNoPin = `join-nopin-${Date.now()}-${Math.random()}`;
+      const tokenNoPin = `join-nopin-${Date.now()}-${crypto.randomUUID()}`;
       await prisma.invite.create({
         data: {
           memberId: newMember.id,
@@ -325,7 +326,7 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
         role: "USER",
         pin: "7777",
       });
-      const tokenHasPin = `join-haspin-${Date.now()}-${Math.random()}`;
+      const tokenHasPin = `join-haspin-${Date.now()}-${crypto.randomUUID()}`;
       await prisma.invite.create({
         data: {
           memberId: existingMember.id,

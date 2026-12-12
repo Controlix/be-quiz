@@ -75,4 +75,14 @@ describe("Vision Extraction Validation & Error Handling", () => {
       expect(result.data.registrationNote).toBeUndefined();
     }
   });
+
+  it("rejects unclosed fenced JSON blocks with long trailing whitespace in linear time", () => {
+    const adversarialOutput = '```json\n{"title":"Q"}' + " ".repeat(25000);
+    const start = performance.now();
+    const result = parseVisionExtractionResponse(adversarialOutput);
+    const elapsedMs = performance.now() - start;
+
+    expect(result.isValid).toBe(false);
+    expect(elapsedMs).toBeLessThan(50);
+  });
 });

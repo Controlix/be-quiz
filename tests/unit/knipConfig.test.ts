@@ -29,6 +29,8 @@ describe("Knip Configuration Contract (Phase 2)", () => {
     expect(knipConfig.entry).toEqual(["scripts/**/*.ts"]);
     expect(knipConfig.project).toEqual([
       "src/**/*.{ts,tsx,css}!",
+      "!src/lib/devOrigins.ts!",
+      "src/lib/devOrigins.ts",
       "scripts/**/*.ts",
       "prisma/**/*.{ts,prisma}",
       "tests/**/*.{ts,tsx}",

@@ -1,6 +1,8 @@
+import type { Dirent } from "node:fs";
 import fs from "fs/promises";
 import path from "path";
 import { prisma as defaultPrisma } from "@/lib/db";
+import { getErrorCode } from "@/lib/errors";
 import { list, del } from "@vercel/blob";
 
 export interface PruneSummary {
@@ -12,11 +14,26 @@ export interface PruneSummary {
   mode: "local" | "blob";
 }
 
+export interface PrunePrismaClient {
+  quiz: {
+    findMany: (args: {
+      where: { flyerImageUrl: { not: null } };
+      select: { flyerImageUrl: true };
+    }) => Promise<Array<{ flyerImageUrl: string | null }>>;
+  };
+  feedback: {
+    findMany: (args: {
+      where: { screenshot: { not: null } };
+      select: { screenshot: true };
+    }) => Promise<Array<{ screenshot: string | null }>>;
+  };
+}
+
 export interface PruneOptions {
   dryRun?: boolean;
   force?: boolean;
   ttlMs?: number;
-  prismaClient?: any;
+  prismaClient?: PrunePrismaClient;
   now?: number;
 }
 
@@ -27,7 +44,6 @@ export function extractStorageKey(urlOrPath: string): string | null {
     return null;
   }
 
-  // Handle local relative path (e.g., /uploads/flyer.jpg or uploads/flyer.jpg)
   if (urlOrPath.startsWith("/uploads/")) {
     return urlOrPath.slice(1);
   }
@@ -35,7 +51,6 @@ export function extractStorageKey(urlOrPath: string): string | null {
     return urlOrPath;
   }
 
-  // Handle absolute URLs (e.g., Vercel Blob URLs or external URLs)
   if (urlOrPath.startsWith("http://") || urlOrPath.startsWith("https://")) {
     try {
       const parsed = new URL(urlOrPath);
@@ -53,8 +68,10 @@ export function extractStorageKey(urlOrPath: string): string | null {
   return null;
 }
 
-export async function getReferencedStorageKeys(prismaClient?: any): Promise<Set<string>> {
-  const db = prismaClient ?? defaultPrisma;
+export async function getReferencedStorageKeys(
+  prismaClient?: PrunePrismaClient
+): Promise<Set<string>> {
+  const db: PrunePrismaClient = prismaClient ?? defaultPrisma;
 
   const [quizzes, feedback] = await Promise.all([
     db.quiz.findMany({
@@ -90,6 +107,118 @@ export async function getReferencedStorageKeys(prismaClient?: any): Promise<Set<
   return protectedKeys;
 }
 
+interface PruneCounters {
+  examined: number;
+  referenced: number;
+  deleted: number;
+  reclaimedBytes: number;
+}
+
+interface PruneContext {
+  protectedKeys: Set<string>;
+  now: number;
+  ttlMs: number;
+  dryRun: boolean;
+  counters: PruneCounters;
+}
+
+async function pruneBlobUploads(ctx: PruneContext): Promise<void> {
+  let cursor: string | undefined;
+  let hasMore = true;
+
+  while (hasMore) {
+    const response: Awaited<ReturnType<typeof list>> = await list({
+      prefix: "uploads/",
+      cursor,
+    });
+
+    for (const blob of response.blobs) {
+      ctx.counters.examined++;
+      const key = extractStorageKey(blob.url) ?? blob.pathname;
+
+      if (ctx.protectedKeys.has(key)) {
+        ctx.counters.referenced++;
+        continue;
+      }
+
+      const ageMs = ctx.now - new Date(blob.uploadedAt).getTime();
+      if (ageMs < ctx.ttlMs) {
+        continue;
+      }
+
+      ctx.counters.deleted++;
+      ctx.counters.reclaimedBytes += blob.size;
+
+      if (!ctx.dryRun) {
+        await del(blob.url);
+      }
+    }
+
+    hasMore = Boolean(response.hasMore);
+    cursor = response.hasMore ? response.cursor : undefined;
+  }
+}
+
+async function readDirEntriesSafe(currentDir: string): Promise<Dirent[] | null> {
+  try {
+    return await fs.readdir(currentDir, { withFileTypes: true });
+  } catch (err: unknown) {
+    if (getErrorCode(err) === "ENOENT") {
+      return null;
+    }
+    throw err;
+  }
+}
+
+async function handleLocalFile(
+  fullPath: string,
+  relativeKey: string,
+  ctx: PruneContext
+): Promise<void> {
+  ctx.counters.examined++;
+
+  if (ctx.protectedKeys.has(relativeKey)) {
+    ctx.counters.referenced++;
+    return;
+  }
+
+  const stat = await fs.stat(fullPath);
+  if (ctx.now - stat.mtimeMs < ctx.ttlMs) {
+    return;
+  }
+
+  ctx.counters.deleted++;
+  ctx.counters.reclaimedBytes += stat.size;
+
+  if (!ctx.dryRun) {
+    await fs.unlink(fullPath);
+  }
+}
+
+async function scanLocalDirectory(
+  currentDir: string,
+  relativePrefix: string,
+  ctx: PruneContext
+): Promise<void> {
+  const entries = await readDirEntriesSafe(currentDir);
+  if (!entries) return;
+
+  for (const entry of entries) {
+    if (entry.name.startsWith(".")) {
+      continue;
+    }
+
+    const fullPath = path.join(currentDir, entry.name);
+    const relativeKey = path.posix.join(relativePrefix, entry.name);
+
+    if (entry.isDirectory()) {
+      await scanLocalDirectory(fullPath, relativeKey, ctx);
+    } else if (entry.isFile()) {
+      await handleLocalFile(fullPath, relativeKey, ctx);
+    }
+  }
+}
+
 export async function pruneOrphanedUploads(options: PruneOptions = {}): Promise<PruneSummary> {
   const startTime = Date.now();
   const dryRun = Boolean(options.dryRun);
@@ -101,108 +230,28 @@ export async function pruneOrphanedUploads(options: PruneOptions = {}): Promise<
   const mode: "local" | "blob" = isBlobMode ? "blob" : "local";
 
   const protectedKeys = await getReferencedStorageKeys(options.prismaClient);
-
-  let examined = 0;
-  let referenced = 0;
-  let deleted = 0;
-  let reclaimedBytes = 0;
+  const ctx: PruneContext = {
+    protectedKeys,
+    now,
+    ttlMs,
+    dryRun,
+    counters: {
+      examined: 0,
+      referenced: 0,
+      deleted: 0,
+      reclaimedBytes: 0,
+    },
+  };
 
   if (isBlobMode) {
-    let cursor: string | undefined = undefined;
-    let hasMore = true;
-
-    while (hasMore) {
-      const response: Awaited<ReturnType<typeof list>> = await list({
-        prefix: "uploads/",
-        cursor,
-      });
-
-      for (const blob of response.blobs) {
-        examined++;
-        const key = extractStorageKey(blob.url) ?? blob.pathname;
-
-        if (protectedKeys.has(key)) {
-          referenced++;
-          continue;
-        }
-
-        const uploadedAtMs = new Date(blob.uploadedAt).getTime();
-        const ageMs = now - uploadedAtMs;
-
-        if (ageMs < ttlMs) {
-          // File is younger than safe retention window
-          continue;
-        }
-
-        deleted++;
-        reclaimedBytes += blob.size;
-
-        if (!dryRun) {
-          await del(blob.url);
-        }
-      }
-
-      hasMore = Boolean(response.hasMore);
-      cursor = response.hasMore ? response.cursor : undefined;
-    }
+    await pruneBlobUploads(ctx);
   } else {
     const rootUploadsDir = path.join(process.cwd(), "public", "uploads");
-
-    async function scanDirectory(currentDir: string, relativePrefix: string): Promise<void> {
-      let entries: any[] = [];
-      try {
-        entries = await fs.readdir(currentDir, { withFileTypes: true });
-      } catch (err: any) {
-        if (err.code === "ENOENT") {
-          return;
-        }
-        throw err;
-      }
-
-      for (const entry of entries) {
-        if (entry.name.startsWith(".")) {
-          continue;
-        }
-
-        const fullPath = path.join(currentDir, entry.name);
-        const relativeKey = path.posix.join(relativePrefix, entry.name);
-
-        if (entry.isDirectory()) {
-          await scanDirectory(fullPath, relativeKey);
-        } else if (entry.isFile()) {
-          examined++;
-
-          if (protectedKeys.has(relativeKey)) {
-            referenced++;
-            continue;
-          }
-
-          const stat = await fs.stat(fullPath);
-          const ageMs = now - stat.mtimeMs;
-
-          if (ageMs < ttlMs) {
-            // File is younger than safe retention window
-            continue;
-          }
-
-          deleted++;
-          reclaimedBytes += stat.size;
-
-          if (!dryRun) {
-            await fs.unlink(fullPath);
-          }
-        }
-      }
-    }
-
-    await scanDirectory(rootUploadsDir, "uploads");
+    await scanLocalDirectory(rootUploadsDir, "uploads", ctx);
   }
 
   return {
-    examined,
-    referenced,
-    deleted,
-    reclaimedBytes,
+    ...ctx.counters,
     durationMs: Date.now() - startTime,
     mode,
   };

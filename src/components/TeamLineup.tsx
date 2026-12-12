@@ -53,6 +53,18 @@ interface TeamLineupProps {
   onReorder?: (sourceIndex: number, destinationIndex: number) => Promise<void> | void;
 }
 
+function getActiveRowClass(isBeingDragged: boolean, isTarget: boolean): string {
+  if (isBeingDragged) return "bg-slate-100 opacity-40";
+  if (isTarget) return "border border-blue-300 bg-blue-50";
+  return "hover:bg-slate-50";
+}
+
+function getReserveRowClass(isBeingDragged: boolean, isTarget: boolean): string {
+  if (isBeingDragged) return "border-amber-300 bg-amber-100/50 opacity-40";
+  if (isTarget) return "border-blue-400 bg-blue-50";
+  return "border-amber-200 bg-amber-50/70 text-amber-900";
+}
+
 export function TeamLineup({
   attendees,
   declinedMembers = [],
@@ -64,7 +76,7 @@ export function TeamLineup({
   onAdminOverrideAttend,
   onRemoveGuest,
   onReorder,
-}: TeamLineupProps) {
+}: Readonly<TeamLineupProps>) {
   const sortedAttendees = [...attendees].sort(
     (a, b) => new Date(a.queuedSince).getTime() - new Date(b.queuedSince).getTime()
   );
@@ -107,7 +119,7 @@ export function TeamLineup({
   const handleDrop = (e: React.DragEvent, targetIndex: number) => {
     e.preventDefault();
     if (draggedIndex !== null && draggedIndex !== targetIndex) {
-      onReorder?.(draggedIndex, targetIndex);
+      void Promise.resolve(onReorder?.(draggedIndex, targetIndex)).catch(() => {});
     }
     setDraggedIndex(null);
     setDragOverIndex(null);
@@ -124,7 +136,7 @@ export function TeamLineup({
     const row = target?.closest("[data-roster-index]");
     if (row) {
       const idx = Number(row.getAttribute("data-roster-index"));
-      if (!isNaN(idx) && idx !== dragOverIndex) {
+      if (!Number.isNaN(idx) && idx !== dragOverIndex) {
         setDragOverIndex(idx);
       }
     }
@@ -136,7 +148,7 @@ export function TeamLineup({
       dragOverIndex !== null &&
       touchStartIndexRef.current !== dragOverIndex
     ) {
-      onReorder?.(touchStartIndexRef.current, dragOverIndex);
+      void Promise.resolve(onReorder?.(touchStartIndexRef.current, dragOverIndex)).catch(() => {});
     }
     setDraggedIndex(null);
     setDragOverIndex(null);
@@ -183,13 +195,7 @@ export function TeamLineup({
               onDragStart={(e) => handleDragStart(e, overallIndex)}
               onDragOver={(e) => handleDragOver(e, overallIndex)}
               onDrop={(e) => handleDrop(e, overallIndex)}
-              className={`flex items-center justify-between rounded-xl px-2 py-1.5 text-sm transition-all ${
-                isBeingDragged
-                  ? "bg-slate-100 opacity-40"
-                  : isTarget
-                    ? "border border-blue-300 bg-blue-50"
-                    : "hover:bg-slate-50"
-              }`}
+              className={`flex items-center justify-between rounded-xl px-2 py-1.5 text-sm transition-all ${getActiveRowClass(isBeingDragged, isTarget)}`}
             >
               <div className="flex min-w-0 items-center gap-2">
                 {isAdmin && (
@@ -277,13 +283,7 @@ export function TeamLineup({
                   onDragStart={(e) => handleDragStart(e, overallIndex)}
                   onDragOver={(e) => handleDragOver(e, overallIndex)}
                   onDrop={(e) => handleDrop(e, overallIndex)}
-                  className={`flex items-center justify-between rounded-xl border px-2 py-1.5 text-xs transition-all ${
-                    isBeingDragged
-                      ? "border-amber-300 bg-amber-100/50 opacity-40"
-                      : isTarget
-                        ? "border-blue-400 bg-blue-50"
-                        : "border-amber-200 bg-amber-50/70 text-amber-900"
-                  }`}
+                  className={`flex items-center justify-between rounded-xl border px-2 py-1.5 text-xs transition-all ${getReserveRowClass(isBeingDragged, isTarget)}`}
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     {isAdmin && (

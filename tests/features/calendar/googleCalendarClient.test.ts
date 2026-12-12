@@ -3,6 +3,11 @@ import crypto from "node:crypto";
 import { getGoogleCalendarClient } from "@/features/calendar/shared/googleCalendarClient";
 import { GoogleCalendarEventPayload } from "@/features/calendar/shared/formatter";
 
+function toUrlString(input: string | URL | Request): string {
+  if (typeof input === "string") return input;
+  return input instanceof URL ? input.toString() : input.url;
+}
+
 describe("GoogleCalendarClient", () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -50,12 +55,14 @@ describe("GoogleCalendarClient", () => {
   });
 
   it("inserts event by exchanging token and calling Google Calendar REST API", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
-      const urlStr = url.toString();
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => {
+      const urlStr = toUrlString(url);
       if (urlStr.includes("oauth2.googleapis.com/token")) {
-        return new Response(
-          JSON.stringify({ access_token: "mock-bearer-token", expires_in: 3600 }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "mock-bearer-token", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
         );
       }
       if (urlStr.includes("/events")) {
@@ -68,12 +75,14 @@ describe("GoogleCalendarClient", () => {
         );
         const parsedBody = JSON.parse(init?.body as string);
         expect(parsedBody.summary).toBe("Test Pub Quiz");
-        return new Response(JSON.stringify({ id: "gcal-event-123" }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
+        return Promise.resolve(
+          new Response(JSON.stringify({ id: "gcal-event-123" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
       }
-      return new Response("Not found", { status: 404 });
+      return Promise.resolve(new Response("Not found", { status: 404 }));
     });
 
     const client = getGoogleCalendarClient(validEnv);
@@ -85,22 +94,26 @@ describe("GoogleCalendarClient", () => {
   });
 
   it("updates event with PUT request", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
-      const urlStr = url.toString();
+    vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => {
+      const urlStr = toUrlString(url);
       if (urlStr.includes("oauth2.googleapis.com/token")) {
-        return new Response(
-          JSON.stringify({ access_token: "mock-bearer-token", expires_in: 3600 }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "mock-bearer-token", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
         );
       }
       if (urlStr.includes("/events/gcal-event-123")) {
         expect(init?.method).toBe("PUT");
-        return new Response(JSON.stringify({ id: "gcal-event-123" }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
+        return Promise.resolve(
+          new Response(JSON.stringify({ id: "gcal-event-123" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
       }
-      return new Response("Not found", { status: 404 });
+      return Promise.resolve(new Response("Not found", { status: 404 }));
     });
 
     const client = getGoogleCalendarClient(validEnv);
@@ -109,21 +122,23 @@ describe("GoogleCalendarClient", () => {
   });
 
   it("handles 404 and 410 cleanly on updateEvent returning notFound status", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
-      const urlStr = url.toString();
+    vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
+      const urlStr = toUrlString(url);
       if (urlStr.includes("oauth2.googleapis.com/token")) {
-        return new Response(
-          JSON.stringify({ access_token: "mock-bearer-token", expires_in: 3600 }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "mock-bearer-token", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
         );
       }
       if (urlStr.includes("event-404")) {
-        return new Response("Not Found", { status: 404 });
+        return Promise.resolve(new Response("Not Found", { status: 404 }));
       }
       if (urlStr.includes("event-410")) {
-        return new Response("Gone", { status: 410 });
+        return Promise.resolve(new Response("Gone", { status: 410 }));
       }
-      return new Response(JSON.stringify({ id: "ok" }), { status: 200 });
+      return Promise.resolve(new Response(JSON.stringify({ id: "ok" }), { status: 200 }));
     });
 
     const client = getGoogleCalendarClient(validEnv);
@@ -135,21 +150,23 @@ describe("GoogleCalendarClient", () => {
   });
 
   it("handles 404 and 410 cleanly on deleteEvent without throwing", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (url, _init) => {
-      const urlStr = url.toString();
+    vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
+      const urlStr = toUrlString(url);
       if (urlStr.includes("oauth2.googleapis.com/token")) {
-        return new Response(
-          JSON.stringify({ access_token: "mock-bearer-token", expires_in: 3600 }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "mock-bearer-token", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
         );
       }
       if (urlStr.includes("event-404")) {
-        return new Response("Not Found", { status: 404 });
+        return Promise.resolve(new Response("Not Found", { status: 404 }));
       }
       if (urlStr.includes("event-410")) {
-        return new Response("Gone", { status: 410 });
+        return Promise.resolve(new Response("Gone", { status: 410 }));
       }
-      return new Response(null, { status: 204 });
+      return Promise.resolve(new Response(null, { status: 204 }));
     });
 
     const client = getGoogleCalendarClient(validEnv);
@@ -158,18 +175,22 @@ describe("GoogleCalendarClient", () => {
   });
 
   it("re-uses cached access token for subsequent requests within expiry", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
-      const urlStr = url.toString();
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
+      const urlStr = toUrlString(url);
       if (urlStr.includes("oauth2.googleapis.com/token")) {
-        return new Response(
-          JSON.stringify({ access_token: "cached-bearer-token", expires_in: 3600 }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "cached-bearer-token", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
         );
       }
-      return new Response(JSON.stringify({ id: "gcal-event-123" }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return Promise.resolve(
+        new Response(JSON.stringify({ id: "gcal-event-123" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
     });
 
     const client = getGoogleCalendarClient(validEnv);
@@ -181,18 +202,22 @@ describe("GoogleCalendarClient", () => {
   });
 
   it("throws error when API returns non-2xx status (not 404/410 on delete)", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
-      const urlStr = url.toString();
+    vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
+      const urlStr = toUrlString(url);
       if (urlStr.includes("oauth2.googleapis.com/token")) {
-        return new Response(JSON.stringify({ access_token: "mock-token", expires_in: 3600 }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "mock-token", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
       }
-      return new Response("Internal Server Error", {
-        status: 500,
-        statusText: "Internal Server Error",
-      });
+      return Promise.resolve(
+        new Response("Internal Server Error", {
+          status: 500,
+          statusText: "Internal Server Error",
+        })
+      );
     });
 
     const client = getGoogleCalendarClient(validEnv);

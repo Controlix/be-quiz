@@ -15,8 +15,8 @@ describe("Domain Event Bus Singleton & Subscriber Idempotency", () => {
 
   it("registers calendar subscribers idempotently without duplicate handlers", () => {
     const fakeClient = {
-      insertEvent: async () => ({ id: "ext-1" }),
-      updateEvent: async () => ({ updated: true }),
+      insertEvent: () => Promise.resolve({ id: "ext-1" }),
+      updateEvent: () => Promise.resolve({ updated: true }),
       deleteEvent: async () => {},
     };
 

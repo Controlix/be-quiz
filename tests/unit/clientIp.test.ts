@@ -4,9 +4,11 @@ import { getClientIp, UNIDENTIFIED_IP } from "@/lib/clientIp";
 describe("getClientIp", () => {
   it("extracts first non-empty x-forwarded-for hop and normalizes ::ffff: prefix", async () => {
     expect(
-      await getClientIp(new Headers({ "x-forwarded-for": " ::ffff:203.0.113.9 , 10.0.0.1 " }))
+      await getClientIp(new Headers({ "x-forwarded-for": " ::ffff:203.0.113.9 , 203.0.113.10 " }))
     ).toBe("203.0.113.9");
-    expect(await getClientIp(new Headers({ "x-forwarded-for": " , 10.0.0.1 " }))).toBe("10.0.0.1");
+    expect(await getClientIp(new Headers({ "x-forwarded-for": " , 203.0.113.10 " }))).toBe(
+      "203.0.113.10"
+    );
   });
 
   it("falls back to x-real-ip, cf-connecting-ip, then UNIDENTIFIED_IP outside request scope", async () => {

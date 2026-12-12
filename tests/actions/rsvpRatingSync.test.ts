@@ -51,12 +51,12 @@ describe("RSVP Attendee Status & Rating Sync", () => {
     expect(jefSummary.userScore).toBe(5);
 
     // Step 3: Player Jef cannot self-decline after quiz start
-    vi.spyOn(auth, "getSessionMember").mockResolvedValue(p2 as any);
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(p2);
     const lockedDecline = await declineQuizRsvpAction(quiz.team!.id, p2.id, quiz.id);
     expect(lockedDecline).toEqual({ success: false, error: QUIZ_LOCKED_RSVP_ERROR });
 
     // Step 4: Admin benches Jef -> only Marc's 4-star rating remains active
-    vi.spyOn(auth, "getSessionMember").mockResolvedValue(creator as any);
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue(creator);
     const adminDecline = await adminOverrideDeclineAction(quiz.team!.id, p2.id, creator.id);
     expect(adminDecline.success).toBe(true);
     const afterDeclineSummary = await getQuizRatingSummary(quiz.id, p2.id);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loginWithPinAction } from "@/actions/authActions";
 import { User, Lock, AlertCircle, ArrowRight, Link2 } from "lucide-react";
@@ -16,8 +16,13 @@ interface LoginPinClientProps {
   initialSelectedMemberId?: string;
 }
 
-export function LoginPinClient({ members, initialSelectedMemberId = "" }: LoginPinClientProps) {
+export function LoginPinClient({
+  members,
+  initialSelectedMemberId = "",
+}: Readonly<LoginPinClientProps>) {
   const router = useRouter();
+  const memberSelectLabelId = useId();
+  const pinInputId = useId();
   const [selectedMemberId, setSelectedMemberId] = useState<string>(initialSelectedMemberId);
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +32,7 @@ export function LoginPinClient({ members, initialSelectedMemberId = "" }: LoginP
 
   const selectedMember = members.find((m) => m.id === selectedMemberId);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedMember || !selectedMember.hasPin) return;
     setError(null);
@@ -51,7 +56,7 @@ export function LoginPinClient({ members, initialSelectedMemberId = "" }: LoginP
     }
   };
 
-  const handleInviteSubmit = (e: React.FormEvent) => {
+  const handleInviteSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = inviteToken.trim();
     if (!trimmed) return;
@@ -61,33 +66,33 @@ export function LoginPinClient({ members, initialSelectedMemberId = "" }: LoginP
         const url = new URL(trimmed);
         token = url.searchParams.get("token") || trimmed;
       } catch {
-        const match = trimmed.match(/token=([^&]+)/);
+        const match = /token=([^&]+)/.exec(trimmed);
         if (match) token = match[1];
       }
     }
     router.push(`/auth/join?token=${encodeURIComponent(token)}`);
   };
 
-  return (
-    <div className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-      {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-          <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {!selectedMember ? (
+  const renderMainStep = () => {
+    if (!selectedMember) {
+      return (
         <div className="space-y-4">
           <div>
-            <label className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700">
+            <p
+              id={memberSelectLabelId}
+              className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700"
+            >
               <User className="h-4 w-4 text-blue-600" />
               <span>Wie ben jij?</span>
-            </label>
+            </p>
             <p className="mb-3 text-xs text-slate-500">
               Kies jouw naam om aan te melden met je persoonlijke 4-cijferige pincode.
             </p>
-            <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto pr-1">
+            <div
+              role="group"
+              aria-labelledby={memberSelectLabelId}
+              className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto pr-1"
+            >
               {members.map((m) => (
                 <button
                   key={m.id}
@@ -108,7 +113,11 @@ export function LoginPinClient({ members, initialSelectedMemberId = "" }: LoginP
             </div>
           </div>
         </div>
-      ) : !selectedMember.hasPin ? (
+      );
+    }
+
+    if (!selectedMember.hasPin) {
+      return (
         <div className="space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
@@ -145,54 +154,77 @@ export function LoginPinClient({ members, initialSelectedMemberId = "" }: LoginP
             <span>Plak uitnodigingslink of code</span>
           </button>
         </div>
-      ) : (
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <p className="text-xs text-slate-500">Aanmelden als:</p>
-              <h3 className="text-base font-bold text-slate-900">{selectedMember.name}</h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedMemberId("");
-                setPin("");
-                setError(null);
-              }}
-              className="text-xs font-medium text-blue-600 hover:underline"
-            >
-              Wijzig
-            </button>
-          </div>
+      );
+    }
 
+    return (
+      <form
+        onSubmit={(e) => {
+          void handleLogin(e);
+        }}
+        className="space-y-4"
+      >
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
-            <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-              <Lock className="h-3.5 w-3.5 text-blue-600" />
-              <span>Voer je 4-cijferige PIN in</span>
-            </label>
-            <input
-              type="password"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={4}
-              value={pin}
-              autoFocus
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-              placeholder="••••"
-              className="w-full rounded-xl border border-slate-200 p-3 text-center font-mono text-2xl tracking-[0.5em] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-hidden"
-            />
+            <p className="text-xs text-slate-500">Aanmelden als:</p>
+            <h3 className="text-base font-bold text-slate-900">{selectedMember.name}</h3>
           </div>
-
           <button
-            type="submit"
-            disabled={loading || pin.length !== 4}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-black active:scale-[0.99] disabled:opacity-50"
+            type="button"
+            onClick={() => {
+              setSelectedMemberId("");
+              setPin("");
+              setError(null);
+            }}
+            className="text-xs font-medium text-blue-600 hover:underline"
           >
-            <span>{loading ? "Bezig..." : "Aanmelden"}</span>
-            <ArrowRight className="h-4 w-4" />
+            Wijzig
           </button>
-        </form>
+        </div>
+
+        <div>
+          <label
+            htmlFor={pinInputId}
+            className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700"
+          >
+            <Lock className="h-3.5 w-3.5 text-blue-600" />
+            <span>Voer je 4-cijferige PIN in</span>
+          </label>
+          <input
+            id={pinInputId}
+            type="password"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={4}
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+            placeholder="••••"
+            className="w-full rounded-xl border border-slate-200 p-3 text-center font-mono text-2xl tracking-[0.5em] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-hidden"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading || pin.length !== 4}
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-black active:scale-[0.99] disabled:opacity-50"
+        >
+          <span>{loading ? "Bezig..." : "Aanmelden"}</span>
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </form>
+    );
+  };
+
+  return (
+    <div className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+          <span>{error}</span>
+        </div>
       )}
+
+      {renderMainStep()}
 
       {/* Alternative: Invite Code */}
       <div className="border-t border-slate-100 pt-2">

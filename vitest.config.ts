@@ -11,6 +11,23 @@ export default defineConfig({
     env: {
       DATABASE_URL: "postgresql://quiz:quiz@localhost:5432/be_quiz?schema=test",
     },
+    coverage: {
+      provider: "v8",
+      reporter: ["text-summary", "lcov"],
+      reportsDirectory: "./coverage",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/**/*.d.ts",
+        "src/app/**/{page,layout,loading,error,not-found}.tsx",
+        "src/instrumentation.ts",
+      ],
+      thresholds: {
+        lines: 60,
+        statements: 59,
+        functions: 49,
+        branches: 58,
+      },
+    },
   },
   resolve: {
     alias: {

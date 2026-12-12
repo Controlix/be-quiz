@@ -1,6 +1,7 @@
 node_modules/
 .next/
 .superpowers/
+coverage/
 .env
 public/uploads/
 

@@ -64,6 +64,9 @@ describe("AdminFeedbackClient Render & Filtering", () => {
 
     expect(htmlWithShot).toContain('alt="Screenshot voor fb-open-with-shot"');
     expect(htmlWithShot).toContain('src="/uploads/feedback-1.png"');
+    expect(htmlWithShot).toMatch(
+      /<button[^>]*type="button"[^>]*aria-label="Screenshot vergroten"[^>]*>.*<img[^>]*alt="Screenshot voor fb-open-with-shot"/
+    );
     expect(htmlWithShot).not.toContain("Screenshot bekijken");
     expect(htmlWithoutShot).not.toContain("<img");
   });

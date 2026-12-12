@@ -18,7 +18,7 @@ interface EditQuizClientProps {
   currentCapacity: number;
 }
 
-export function EditQuizClient({ quizId, teamId, currentCapacity }: EditQuizClientProps) {
+export function EditQuizClient({ quizId, teamId, currentCapacity }: Readonly<EditQuizClientProps>) {
   const router = useRouter();
 
   const [capacity, setCapacity] = useState(String(currentCapacity));
@@ -28,24 +28,34 @@ export function EditQuizClient({ quizId, teamId, currentCapacity }: EditQuizClie
 
   const handleUpdateCapacity = async () => {
     setLoading(true);
-    await adminUpdateTeamCapacityAction(teamId, Number(capacity));
-    setLoading(false);
-    router.refresh();
+    try {
+      await adminUpdateTeamCapacityAction(teamId, Number(capacity));
+      router.refresh();
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCancelQuiz = async () => {
     setShowCancelDialog(false);
     setLoading(true);
-    await adminCancelQuizAction(quizId);
-    router.push("/quizzes");
+    try {
+      await adminCancelQuizAction(quizId);
+      router.push("/quizzes");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleResetRegistration = async () => {
     setShowResetDialog(false);
     setLoading(true);
-    await adminResetRegistrationAction(teamId);
-    setLoading(false);
-    router.push(`/quizzes/${quizId}`);
+    try {
+      await adminResetRegistrationAction(teamId);
+      router.push(`/quizzes/${quizId}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -68,9 +78,9 @@ export function EditQuizClient({ quizId, teamId, currentCapacity }: EditQuizClie
 
         {/* Capacity adjustment */}
         <div className="border-b border-slate-100 pb-4">
-          <label className="mb-1 block text-xs font-bold text-slate-700">
+          <p className="mb-1 block text-xs font-bold text-slate-700">
             Maximum Ploeggrootte Wijzigen
-          </label>
+          </p>
           <p className="mb-2 text-[11px] text-slate-500">
             Bij het verlagen van de ploeggrootte worden de laatst toegevoegde spelers automatisch
             naar de reservelijst verplaatst.
@@ -84,7 +94,9 @@ export function EditQuizClient({ quizId, teamId, currentCapacity }: EditQuizClie
             />
             <button
               type="button"
-              onClick={handleUpdateCapacity}
+              onClick={() => {
+                void handleUpdateCapacity();
+              }}
               disabled={loading}
               className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-black"
             >
@@ -131,7 +143,9 @@ export function EditQuizClient({ quizId, teamId, currentCapacity }: EditQuizClie
         message="Ben je zeker dat je deze quiz wilt annuleren? De quiz wordt verplaatst naar het Archief met een 'Geannuleerd' label."
         confirmLabel="Ja, Annuleer Quiz"
         isDestructive={true}
-        onConfirm={handleCancelQuiz}
+        onConfirm={() => {
+          void handleCancelQuiz();
+        }}
         onCancel={() => setShowCancelDialog(false)}
       />
 
@@ -141,7 +155,9 @@ export function EditQuizClient({ quizId, teamId, currentCapacity }: EditQuizClie
         message="Ben je zeker dat je de inschrijvingsstatus wilt resetten? De quiz keert terug naar 'In Beraad'."
         confirmLabel="Ja, Reset Status"
         isDestructive={true}
-        onConfirm={handleResetRegistration}
+        onConfirm={() => {
+          void handleResetRegistration();
+        }}
         onCancel={() => setShowResetDialog(false)}
       />
     </div>

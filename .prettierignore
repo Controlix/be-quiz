@@ -1,6 +1,7 @@
 .next/
 node_modules/
 dist/
+coverage/
 public/uploads/
 package-lock.json
 prisma/migrations/

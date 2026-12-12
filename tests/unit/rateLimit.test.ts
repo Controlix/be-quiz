@@ -172,4 +172,32 @@ describe("rateLimit (RateLimiterPrisma + globalThis)", () => {
     expect(results.filter((r) => r.allowed)).toHaveLength(3);
     expect(results.filter((r) => !r.allowed)).toHaveLength(3);
   });
+
+  it("does not emit an unhandled rejection when next/server import rejects during opportunistic prune", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", onUnhandled);
+
+    try {
+      vi.resetModules();
+      vi.doMock("next/server", () => {
+        throw new Error("next/server unavailable");
+      });
+      (
+        globalThis as unknown as { __beQuizRateLimitPrunedAt__: number }
+      ).__beQuizRateLimitPrunedAt__ = 0;
+
+      const { consumeRateLimit: freshConsumeRateLimit } = await import("@/lib/rateLimit");
+      const res = await freshConsumeRateLimit("feedback_ip", `reject-after-${Date.now()}`);
+      expect(res.allowed).toBe(true);
+      await new Promise((r) => setTimeout(r, 25));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+      vi.doUnmock("next/server");
+      vi.resetModules();
+    }
+  });
 });

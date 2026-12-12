@@ -19,6 +19,21 @@ describe("Quiz Input Validation", () => {
     expect(invalidEmail.errors.organizerEmail).toBeDefined();
   });
 
+  it("rejects adversarial long invalid emails in linear time without backtracking", () => {
+    const adversarialEmail = "a@" + "b.".repeat(10000) + " ";
+    const start = performance.now();
+    const result = validateQuizFields({
+      title: "Quiz",
+      location: "Gent",
+      organizerEmail: adversarialEmail,
+    });
+    const elapsedMs = performance.now() - start;
+
+    expect(result.isValid).toBe(false);
+    expect(result.errors.organizerEmail).toBeDefined();
+    expect(elapsedMs).toBeLessThan(50);
+  });
+
   it("accepts valid email and lengths", () => {
     const valid = validateQuizFields({
       title: "Quiz",

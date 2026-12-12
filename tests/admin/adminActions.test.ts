@@ -22,18 +22,18 @@ describe("Admin Override & Capacity Demotion Logic", () => {
     const m1 = await prisma.member.create({ data: { name: `Player 1-${Date.now()}` } });
     const m2 = await prisma.member.create({ data: { name: `Player 2-${Date.now()}` } });
 
-    await setRsvp(quiz.team!.id, m1.id, "ATTENDING");
-    await setRsvp(quiz.team!.id, m2.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m1.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m2.id, "ATTENDING");
 
-    await adminOverrideDecline(quiz.team!.id, m1.id, admin.id);
+    await adminOverrideDecline(quiz.team.id, m1.id, admin.id);
     const rsvp1 = await prisma.rsvp.findUnique({
-      where: { teamId_memberId: { teamId: quiz.team!.id, memberId: m1.id } },
+      where: { teamId_memberId: { teamId: quiz.team.id, memberId: m1.id } },
     });
     expect(rsvp1?.status).toBe("DECLINED");
     expect(rsvp1?.overriddenById).toBe(admin.id);
     expect(rsvp1?.overriddenAt).not.toBeNull();
 
-    const { active } = await getRsvpLineup(quiz.team!.id);
+    const { active } = await getRsvpLineup(quiz.team.id);
     expect(active[0].memberId).toBe(m2.id);
   });
 
@@ -54,14 +54,14 @@ describe("Admin Override & Capacity Demotion Logic", () => {
     const m1 = await prisma.member.create({ data: { name: `Player A-${Date.now()}` } });
     const m2 = await prisma.member.create({ data: { name: `Player B-${Date.now()}` } });
 
-    await setRsvp(quiz.team!.id, m1.id, "ATTENDING");
-    await setRsvp(quiz.team!.id, m2.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m1.id, "ATTENDING");
+    await setRsvp(quiz.team.id, m2.id, "ATTENDING");
 
-    await updateTeamCapacity(quiz.team!.id, 1);
-    const { active, reserves } = await getRsvpLineup(quiz.team!.id);
-    expect(active.length).toBe(1);
+    await updateTeamCapacity(quiz.team.id, 1);
+    const { active, reserves } = await getRsvpLineup(quiz.team.id);
+    expect(active).toHaveLength(1);
     expect(active[0].memberId).toBe(m1.id);
-    expect(reserves.length).toBe(1);
+    expect(reserves).toHaveLength(1);
     expect(reserves[0].memberId).toBe(m2.id);
   });
 });

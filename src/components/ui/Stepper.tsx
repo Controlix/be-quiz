@@ -19,7 +19,7 @@ export function Stepper({
   onChange,
   label,
   className = "",
-}: StepperProps) {
+}: Readonly<StepperProps>) {
   const handleDecrement = (e: React.MouseEvent) => {
     e.preventDefault();
     if (value > min) {

@@ -9,9 +9,26 @@ import {
 } from "@/actions/adminActions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AlertDialog } from "@/components/AlertDialog";
+import { getErrorMessage } from "@/lib/errors";
+
+export interface RosterMember {
+  id: string;
+  name: string;
+  role: string;
+  pinHash?: string | null;
+}
+
+interface AlertState {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  actionLabel?: string;
+  variant?: "error" | "warning" | "info" | "success";
+  onAction?: () => void;
+}
 
 interface MemberRosterClientProps {
-  initialMembers: any[];
+  initialMembers: RosterMember[];
   currentMemberId?: string;
   initialPinResetMember?: { id: string; name: string } | null;
   initialResetUrl?: string | null;
@@ -22,15 +39,15 @@ export function MemberRosterClient({
   currentMemberId,
   initialPinResetMember = null,
   initialResetUrl = null,
-}: MemberRosterClientProps) {
-  const [members, setMembers] = useState(initialMembers);
+}: Readonly<MemberRosterClientProps>) {
+  const [members, setMembers] = useState<RosterMember[]>(initialMembers);
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [newInviteUrl, setNewInviteUrl] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<"invite" | "reset" | null>(null);
 
   const [selectedRoleChange, setSelectedRoleChange] = useState<{
-    member: any;
+    member: RosterMember;
     targetRole: "USER" | "ADMIN";
   } | null>(null);
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
@@ -40,59 +57,73 @@ export function MemberRosterClient({
   const [isResettingPin, setIsResettingPin] = useState(false);
   const [resetUrl, setResetUrl] = useState<string | null>(initialResetUrl);
   const [resetMemberName, setResetMemberName] = useState<string | null>(null);
-
-  const [alertState, setAlertState] = useState<{
-    isOpen: boolean;
-    title: string;
-    message: string;
-    actionLabel?: string;
-    variant?: "error" | "warning" | "info" | "success";
-    onAction?: () => void;
-  } | null>(null);
+  const [alertState, setAlertState] = useState<AlertState | null>(null);
 
   // Pure state derivations (Invariant 6)
   const admins = members.filter((m) => m.role === "ADMIN");
   const regularMembers = members.filter((m) => m.role === "USER");
 
-  const handleAddMember = async (e: React.FormEvent) => {
+  const showUnauthorizedAlert = (isSelfReset: boolean) => {
+    setAlertState({
+      isOpen: true,
+      title: "Toegang Gewijzigd",
+      message: isSelfReset
+        ? "Je sessie is beëindigd of je PIN is gereset. Meld je opnieuw aan."
+        : "Je beheerdersrechten zijn gewijzigd of ingetrokken door een andere beheerder. Je kunt deze actie niet meer uitvoeren.",
+      actionLabel: isSelfReset ? "Opnieuw Aanmelden" : "Naar Quizzen",
+      variant: "warning",
+      onAction: () => {
+        window.location.href = isSelfReset ? "/auth/login" : "/quizzes";
+      },
+    });
+  };
+
+  const handleAddMember = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    const trimmed = name.trim();
+    if (!trimmed) return;
 
     setLoading(true);
-    const res = await adminAddMemberAction(name.trim());
-    setLoading(false);
-
-    if (res.success && res.inviteUrl) {
-      setNewInviteUrl(res.inviteUrl);
-      setMembers((prev) => [...prev, { id: res.memberId, name: name.trim(), role: "USER" }]);
-      setName("");
-    }
-  };
-
-  const copyToClipboard = (text: string, key: "invite" | "reset") => {
-    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).catch(() => copyFallback(text));
-    } else {
-      copyFallback(text);
-    }
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
-  };
-
-  const copyFallback = (text: string) => {
     try {
-      const textArea = document.createElement("textarea");
-      textArea.value = text;
-      textArea.style.position = "fixed";
-      textArea.style.left = "-999999px";
-      textArea.style.top = "-999999px";
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textArea);
-    } catch (err) {
-      console.warn("Copy fallback failed:", err);
+      const res = await adminAddMemberAction(trimmed);
+      if (res.success && res.inviteUrl && res.memberId) {
+        setNewInviteUrl(res.inviteUrl);
+        setMembers((prev) => [...prev, { id: res.memberId, name: trimmed, role: "USER" }]);
+        setName("");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const copyToClipboard = async (text: string, key: "invite" | "reset") => {
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      setCopiedKey(null);
+      setAlertState({
+        isOpen: true,
+        title: "Kopiëren Mislukt",
+        message:
+          "Je browser ondersteunt automatisch kopiëren niet. Kopieer de link handmatig uit het tekstvak.",
+        variant: "warning",
+      });
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2000);
+    } catch (err: unknown) {
+      setCopiedKey(null);
+      setAlertState({
+        isOpen: true,
+        title: "Kopiëren Mislukt",
+        message: getErrorMessage(
+          err,
+          "Kon de link niet kopiëren naar het klembord. Kopieer de link handmatig."
+        ),
+        variant: "error",
+      });
     }
   };
 
@@ -105,31 +136,9 @@ export function MemberRosterClient({
       const res = await adminResetMemberPinAction(memberId);
       setPinResetMember(null);
 
-      if (res.success) {
-        setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, pinHash: null } : m)));
-        if (memberId === currentMemberId) {
-          window.location.href = "/auth/login";
-          return;
-        }
-        if (res.resetUrl) {
-          setResetUrl(res.resetUrl);
-          setResetMemberName(memberName);
-        }
-      } else {
+      if (!res.success) {
         if (res.error === "Niet geautoriseerd.") {
-          const isSelfReset = memberId === currentMemberId;
-          setAlertState({
-            isOpen: true,
-            title: "Toegang Gewijzigd",
-            message: isSelfReset
-              ? "Je sessie is beëindigd of je PIN is gereset. Meld je opnieuw aan."
-              : "Je beheerdersrechten zijn gewijzigd of ingetrokken door een andere beheerder. Je kunt deze actie niet meer uitvoeren.",
-            actionLabel: isSelfReset ? "Opnieuw Aanmelden" : "Naar Quizzen",
-            variant: "warning",
-            onAction: () => {
-              window.location.href = isSelfReset ? "/auth/login" : "/quizzes";
-            },
-          });
+          showUnauthorizedAlert(memberId === currentMemberId);
         } else {
           setAlertState({
             isOpen: true,
@@ -138,13 +147,24 @@ export function MemberRosterClient({
             variant: "error",
           });
         }
+        return;
       }
-    } catch (err: any) {
+
+      setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, pinHash: null } : m)));
+      if (memberId === currentMemberId) {
+        window.location.href = "/auth/login";
+        return;
+      }
+      if (res.resetUrl) {
+        setResetUrl(res.resetUrl);
+        setResetMemberName(memberName);
+      }
+    } catch (err: unknown) {
       setPinResetMember(null);
       setAlertState({
         isOpen: true,
         title: "Actie Mislukt",
-        message: err?.message || "Kon PIN niet resetten.",
+        message: getErrorMessage(err, "Kon PIN niet resetten."),
         variant: "error",
       });
     } finally {
@@ -157,26 +177,16 @@ export function MemberRosterClient({
 
     setIsSubmittingRole(true);
     const { member, targetRole } = selectedRoleChange;
-    const res = await adminUpdateMemberRoleAction(member.id, targetRole);
-    setIsSubmittingRole(false);
-
-    if (res.success) {
-      setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, role: targetRole } : m)));
-      setSelectedRoleChange(null);
-    } else {
-      if (res.error === "Niet geautoriseerd.") {
+    try {
+      const res = await adminUpdateMemberRoleAction(member.id, targetRole);
+      if (res.success) {
+        setMembers((prev) =>
+          prev.map((m) => (m.id === member.id ? { ...m, role: targetRole } : m))
+        );
         setSelectedRoleChange(null);
-        setAlertState({
-          isOpen: true,
-          title: "Toegang Gewijzigd",
-          message:
-            "Je beheerdersrechten zijn gewijzigd of ingetrokken door een andere beheerder. Je kunt deze actie niet meer uitvoeren.",
-          actionLabel: "Naar Quizzen",
-          variant: "warning",
-          onAction: () => {
-            window.location.href = "/quizzes";
-          },
-        });
+      } else if (res.error === "Niet geautoriseerd.") {
+        setSelectedRoleChange(null);
+        showUnauthorizedAlert(false);
       } else {
         setAlertState({
           isOpen: true,
@@ -185,6 +195,8 @@ export function MemberRosterClient({
           variant: "error",
         });
       }
+    } finally {
+      setIsSubmittingRole(false);
     }
   };
 
@@ -197,7 +209,12 @@ export function MemberRosterClient({
           <span>Nieuwe Vriend Toevoegen</span>
         </h3>
 
-        <form onSubmit={handleAddMember} className="space-y-3">
+        <form
+          onSubmit={(e) => {
+            void handleAddMember(e);
+          }}
+          className="space-y-3"
+        >
           <input
             type="text"
             value={name}
@@ -224,7 +241,10 @@ export function MemberRosterClient({
               <span className="flex-1 truncate text-slate-600">{newInviteUrl}</span>
               <button
                 type="button"
-                onClick={() => copyToClipboard(newInviteUrl, "invite")}
+                onClick={() => {
+                  void copyToClipboard(newInviteUrl, "invite");
+                }}
+                aria-label="Kopieer uitnodigingslink"
                 className="rounded p-1 text-emerald-700 hover:bg-emerald-50"
               >
                 {copiedKey === "invite" ? (
@@ -249,7 +269,9 @@ export function MemberRosterClient({
             <span className="flex-1 truncate text-slate-600">{resetUrl}</span>
             <button
               type="button"
-              onClick={() => copyToClipboard(resetUrl, "reset")}
+              onClick={() => {
+                void copyToClipboard(resetUrl, "reset");
+              }}
               aria-label="Kopieer reset-link"
               className="rounded p-1 text-emerald-700 hover:bg-emerald-50"
             >
@@ -360,19 +382,21 @@ export function MemberRosterClient({
         isOpen={selectedRoleChange !== null}
         title={
           selectedRoleChange?.targetRole === "ADMIN"
-            ? `${selectedRoleChange?.member?.name} promoveren naar Beheerder?`
-            : `${selectedRoleChange?.member?.name} degraderen naar Lid?`
+            ? `${selectedRoleChange?.member.name} promoveren naar Beheerder?`
+            : `${selectedRoleChange?.member.name} degraderen naar Lid?`
         }
         message={
           selectedRoleChange?.targetRole === "ADMIN"
-            ? `${selectedRoleChange?.member?.name} krijgt volledige rechten om quizzen toe te voegen, details te bewerken, teaminschrijvingen te wijzigen en vrienden te beheren.`
-            : `${selectedRoleChange?.member?.name} verliest beheerderstoegang en wordt een gewone speler.`
+            ? `${selectedRoleChange?.member.name} krijgt volledige rechten om quizzen toe te voegen, details te bewerken, teaminschrijvingen te wijzigen en vrienden te beheren.`
+            : `${selectedRoleChange?.member.name} verliest beheerderstoegang en wordt een gewone speler.`
         }
         confirmLabel={
           selectedRoleChange?.targetRole === "ADMIN" ? "Ja, Maak Beheerder" : "Ja, Maak Lid"
         }
         isDestructive={selectedRoleChange?.targetRole === "USER"}
-        onConfirm={handleConfirmRoleChange}
+        onConfirm={() => {
+          void handleConfirmRoleChange();
+        }}
         onCancel={() => setSelectedRoleChange(null)}
       />
 
@@ -384,7 +408,9 @@ export function MemberRosterClient({
         confirmLabel={isResettingPin ? "Bezig..." : "Ja, Reset PIN"}
         cancelLabel="Annuleren"
         disabled={isResettingPin}
-        onConfirm={handleConfirmResetPin}
+        onConfirm={() => {
+          void handleConfirmResetPin();
+        }}
         onCancel={() => {
           if (!isResettingPin) {
             setPinResetMember(null);

@@ -1,6 +1,6 @@
 # Pub Quiz App (BE-Quiz) — Roadmap & Feature Backlog
 
-**Current App Version:** `v2.13.1` (App Version Footer)  
+**Current App Version:** `v2.14.0` (App Version Footer)  
 This document is the **single source of truth for active and planned roadmap items**. For past releases and completed milestone notes, see [CHANGELOG.md](../CHANGELOG.md) and [Feedback Archives](superpowers/feedback/).
 
 ---
@@ -47,37 +47,36 @@ To maximize development impact, enforce uncompromising architectural quality, an
 
 ### Value Ranking Summary
 
-| Rank   | Item                                                                                              | Category           | Key Benefit                                                      |
-| :----- | :------------------------------------------------------------------------------------------------ | :----------------- | :--------------------------------------------------------------- |
-|        | **Tier 1 — Resilience & Core Workflow**                                                           |                    |                                                                  |
-| **1**  | **[#F.1 Date & Time Input Picker](#f-quiz-entry-ux--visual-polish)**                              | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile                |
-| **2**  | **[#F.4 Admin Unread Feedback Indicator](#f-quiz-entry-ux--visual-polish)**                       | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed       |
-|        | **Tier 2 — E2E Browser Safety & Quick Wins**                                                      |                    |                                                                  |
-| **3**  | **[#E.4 Playwright E2E Browser Smoke Suite](#e-infrastructure-backups--cicd)**                    | Quality / E2E      | Automates 5–8 core browser/cookie flows (~80% less manual QA)    |
-| **4**  | **[#A.4 WhatsApp Share for Invites](#a-integrations--logistics)**                                 | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                           |
-|        | **Tier 3 — Coordination, Conflicts & Game-Night Navigation**                                      |                    |                                                                  |
-| **5**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**                      | Event Coordination | Ambient warning for overlapping events on the calendar           |
-| **6**  | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                              | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
-| **7**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                                  | Team Operations    | Visual warning for double-booked players on registered quizzes   |
-| **8**  | **[#A.3 Venue Maps Integration](#a-integrations--logistics)**                                     | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
-| **9**  | **[#A.6 Client-Side QR Code Decoding for Flyers](#a-integrations--logistics)**                    | Flyer Scanning     | Reads signup QR codes before upload & filters payment QRs        |
-|        | **Tier 4 — Responsive UX, Accessibility, Quality Metrics, Roster Admin & Hygiene**                |                    |                                                                  |
-| **10** | **[#F.6 Responsive Tablet & Rotation Layout](#f-quiz-entry-ux--visual-polish)**                   | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
-| **11** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**            | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
-| **12** | **[#E.8 Sonar-Equivalent Quality, Coverage & Complexity Gates](#e-infrastructure-backups--cicd)** | Quality / CI       | Adds test coverage %, cognitive complexity & duplication gates   |
-| **13** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**                     | Admin Management   | Clean roster management without breaking history                 |
-| **14** | **[#F.5 Custom Team Logo & Branding](#f-quiz-entry-ux--visual-polish)**                           | Visual Polish      | Custom logo upload in settings & header                          |
-| **15** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                             | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `v2.10.0`)   |
-|        | **Tier 5 — Heavy v2 Architecture, Scheduled Tooling & Speculative / Deferred**                    |                    |                                                                  |
-| **16** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                           | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
-| **17** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                                       | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
-| **18** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                          | Admin Utility      | Permanent removal of test/erroneous entries                      |
-| **19** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**                  | CI / CD            | Coordinated migration path (Dependabot guards active)            |
-| **20** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**               | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
-| **21** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**                 | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack   |
-| **22** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                                  | Feature            | Complex; already handled organically in WhatsApp                 |
-| **23** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**              | Insights           | Suggests past ratings on entry (Deferred)                        |
-| **24** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**           | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
+| Rank   | Item                                                                                    | Category           | Key Benefit                                                      |
+| :----- | :-------------------------------------------------------------------------------------- | :----------------- | :--------------------------------------------------------------- |
+|        | **Tier 1 — Resilience & Core Workflow**                                                 |                    |                                                                  |
+| **1**  | **[#F.1 Date & Time Input Picker](#f-quiz-entry-ux--visual-polish)**                    | Admin Ergonomics   | Eliminates manual typing of dates/times on mobile                |
+| **2**  | **[#F.4 Admin Unread Feedback Indicator](#f-quiz-entry-ux--visual-polish)**             | Core Admin         | Ambient badge ensures member bugs & feedback aren't missed       |
+|        | **Tier 2 — E2E Browser Safety & Quick Wins**                                            |                    |                                                                  |
+| **3**  | **[#E.4 Playwright E2E Browser Smoke Suite](#e-infrastructure-backups--cicd)**          | Quality / E2E      | Automates 5–8 core browser/cookie flows (~80% less manual QA)    |
+| **4**  | **[#A.4 WhatsApp Share for Invites](#a-integrations--logistics)**                       | Admin Ergonomics   | 1-tap invite link sharing via WhatsApp                           |
+|        | **Tier 3 — Coordination, Conflicts & Game-Night Navigation**                            |                    |                                                                  |
+| **5**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**            | Event Coordination | Ambient warning for overlapping events on the calendar           |
+| **6**  | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                    | Data Hygiene       | Prevents split RSVPs and duplicate events                        |
+| **7**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                        | Team Operations    | Visual warning for double-booked players on registered quizzes   |
+| **8**  | **[#A.3 Venue Maps Integration](#a-integrations--logistics)**                           | Player Experience  | 1-tap route navigation on quiz night (needs address spec)        |
+| **9**  | **[#A.6 Client-Side QR Code Decoding for Flyers](#a-integrations--logistics)**          | Flyer Scanning     | Reads signup QR codes before upload & filters payment QRs        |
+|        | **Tier 4 — Responsive UX, Accessibility, Quality Metrics, Roster Admin & Hygiene**      |                    |                                                                  |
+| **10** | **[#F.6 Responsive Tablet & Rotation Layout](#f-quiz-entry-ux--visual-polish)**         | UX / Responsive    | Optimizes screen usage on tablets and rotated smartphones        |
+| **11** | **[#E.5 Playwright A11y & Viewport Overflow Checks](#e-infrastructure-backups--cicd)**  | Quality / UX       | Automated `axe` & mobile/tablet overflow checks in Playwright    |
+| **12** | **[#C.2 / C.3 Member Soft-Delete & Details](#c-member-management--security)**           | Admin Management   | Clean roster management without breaking history                 |
+| **13** | **[#F.5 Custom Team Logo & Branding](#f-quiz-entry-ux--visual-polish)**                 | Visual Polish      | Custom logo upload in settings & header                          |
+| **14** | **[#C.1 Secure PIN Storage Upgrade](#c-member-management--security)**                   | Security Hygiene   | Offline DB-leak salted/scrypt PIN hash (complements `v2.10.0`)   |
+|        | **Tier 5 — Heavy v2 Architecture, Scheduled Tooling & Speculative / Deferred**          |                    |                                                                  |
+| **15** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                 | Team Operations    | Major v2 refactor: allows fielding 2 teams when 8 people sign up |
+| **16** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                             | Growth / Subbing   | Shareable preview link for WhatsApp group chats                  |
+| **17** | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                | Admin Utility      | Permanent removal of test/erroneous entries                      |
+| **18** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**        | CI / CD            | Coordinated migration path (Dependabot guards active)            |
+| **19** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**     | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance    |
+| **20** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**       | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack   |
+| **21** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                        | Feature            | Complex; already handled organically in WhatsApp                 |
+| **22** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**    | Insights           | Suggests past ratings on entry (Deferred)                        |
+| **23** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)** | Infrastructure     | Isolated Compose stacks (subdomain vs. `basePath`; ADR 0012)     |
 
 ### Tier Guide
 
@@ -182,16 +181,7 @@ To maximize development impact, enforce uncompromising architectural quality, an
    - **Target Environment (Full Write Access):** Run against a **dedicated isolated test instance with its own database** (disposable seed data), allowing full write/mutation testing (quiz creation, RSVPs, lineup management, admin actions) without risking production data.
    - **Deferred Architectural Decisions (At Spec Time):** Decide whether `#E.7` lives in a standalone repository or an isolated workspace (e.g., `tools/ai-explorer/`) and complete the required ADR evaluation for new runtime dependencies (`openai`, `better-sqlite3`, etc.).
    - **Scope:** TBD (`standalone repo` vs. `tools/ai-explorer/`, isolated test Compose/DB config).
-6. **Sonar-Equivalent Code Quality, Coverage & Complexity Gates (`#E.8`):**
-   - **Status:** `[ ] Open (Needs Spec)` (Aligned with [ADR 0004](adr/0004-code-quality-and-security-tooling.md) & [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md))
-   - **Existing Baseline:** SAST (`CodeQL`), secret scanning (`Gitleaks`, `secretlint`), CVE auditing (`audit-ci`), dead-code analysis (`knip`, `knip:prod`), type checking (`tsc --noEmit`), and Next.js/TS ESLint + Prettier are already active.
-   - **Remaining Gaps vs. SonarQube:** No automated **test coverage %** reporting/thresholds (`vitest.config.ts`), no **cognitive complexity / code-smell rules** (`eslint.config.mjs`), and no **copy-paste duplication %** check.
-   - **Options to Evaluate at Spec Time:**
-     - **Option A (Node-Native "Sonar in CI" — Fits `ADR 0004` / `ADR 0011`):** Add `@vitest/coverage-v8` (`lcov` + thresholds), `eslint-plugin-sonarjs` (SonarSource's cognitive complexity & maintainability rules inside ESLint), `jscpd` (copy-paste duplication threshold), and optionally tighten `eslint.config.mjs` to `tseslint.configs.recommendedTypeChecked`. Zero extra servers or recurring cost.
-     - **Option B (SonarQube Cloud / Self-Hosted Community Build):** Connect `SonarSource/sonarqube-scan-action` in `.github/workflows/ci.yml` ingesting Vitest `lcov.info` for PR decoration and Quality Gates (free on SonarQube Cloud for public repos; self-hosted `sonarqube:community` requires 2–4 GB RAM and should not be co-located on the small Dokploy app VPS).
-   - **ADR Note (At Spec Time):** Evaluate whether new quality gates/tooling require amending `ADR 0004` and/or `ADR 0011`.
-   - **Scope:** `package.json`, `vitest.config.ts`, `eslint.config.mjs`, `.github/workflows/ci.yml`.
-7. **On-Demand Penetration Testing (Strix Open Source) (`#E.9`):**
+6. **On-Demand Penetration Testing (Strix Open Source) (`#E.9`):**
    - **Status:** `[ ] Open (Needs Spec)` (Source: [docs/superpowers/feedback/inbox/2026-12-09-penetration-testing-strix.md](superpowers/feedback/inbox/2026-12-09-penetration-testing-strix.md); aligned with [ADR 0011](adr/0011-testing-strategy-and-scope-boundaries.md))
    - **Complements `v2.10.0` (`#C.5` / `#C.6`) & `#E.7`:** Runs the Apache-2.0 **Strix** (`usestrix/strix`) Dockerized AI penetration testing agent externally against `be-quiz` + `docs/api/openapi.yaml` (using BYO LLM keys or local Ollama) to probe auth boundaries, PIN cooldowns, BOLA/IDOR, file upload validation, SSRF, and injection—without adding npm dependencies to `package.json`.
    - **Constraints & Safety:**

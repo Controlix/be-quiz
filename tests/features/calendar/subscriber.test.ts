@@ -9,7 +9,7 @@ describe("Shared Calendar Subscriber", () => {
   let unsubscribe: () => void;
   let mockClient: GoogleCalendarClient;
 
-  beforeEach(async () => {
+  beforeEach(() => {
     domainEvents.clear();
 
     mockClient = {

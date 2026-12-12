@@ -18,6 +18,7 @@ import {
   parseEuropeanDateTime,
 } from "@/lib/formatters";
 import { AlertCircle } from "lucide-react";
+import { getErrorMessage } from "@/lib/errors";
 
 export function QuizEntryForm() {
   const router = useRouter();
@@ -66,7 +67,7 @@ export function QuizEntryForm() {
     setMissingFields(result.missingFields || []);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorBanner(null);
 
@@ -132,10 +133,10 @@ export function QuizEntryForm() {
       if (res.success && res.quizId) {
         router.push(`/quizzes/${res.quizId}`);
       } else {
-        setErrorBanner(res.error || "Fout bij opslaan van de quiz.");
+        setErrorBanner(res.error ?? "Fout bij opslaan van de quiz.");
       }
-    } catch (err: any) {
-      setErrorBanner(err.message || "Fout bij opslaan.");
+    } catch (err: unknown) {
+      setErrorBanner(getErrorMessage(err, "Fout bij opslaan."));
     } finally {
       setLoading(false);
     }
@@ -205,7 +206,9 @@ export function QuizEntryForm() {
 
       {/* Review & Edit Form */}
       <form
-        onSubmit={handleSubmit}
+        onSubmit={(e) => {
+          void handleSubmit(e);
+        }}
         className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
       >
         <h3 className="mb-2 text-sm font-bold text-slate-900">Quiz Gegevens Controleren</h3>
@@ -245,7 +248,7 @@ export function QuizEntryForm() {
           disabled={loading}
           teamSizeControl={
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Max Spelers *</label>
+              <p className="mb-1 block text-xs font-bold text-slate-700">Max Spelers *</p>
               <Stepper
                 value={Number(maxTeamSize) || 4}
                 min={1}

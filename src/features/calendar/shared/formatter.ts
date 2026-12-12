@@ -6,6 +6,22 @@ export interface GoogleCalendarEventPayload {
   description: string;
 }
 
+function formatAttendeeDisplayName(attendee: {
+  member?: { name: string } | null;
+  guestName?: string | null;
+  invitedBy?: { name: string } | null;
+}): string {
+  if (attendee.member?.name) {
+    return attendee.member.name;
+  }
+  if (!attendee.guestName) {
+    return "Gast";
+  }
+  return attendee.invitedBy
+    ? `${attendee.guestName} (Gast van ${attendee.invitedBy.name})`
+    : attendee.guestName;
+}
+
 export function formatLineupSummary(
   attendees: Array<{
     member?: { name: string } | null;
@@ -13,15 +29,19 @@ export function formatLineupSummary(
     invitedBy?: { name: string } | null;
   }>
 ): string[] {
-  return attendees.map(
-    (r) =>
-      r.member?.name ??
-      (r.guestName
-        ? r.invitedBy
-          ? `${r.guestName} (Gast van ${r.invitedBy.name})`
-          : r.guestName
-        : "Gast")
-  );
+  return attendees.map(formatAttendeeDisplayName);
+}
+
+function formatPaymentStatusText(payment: {
+  fee: string | null;
+  isPaid: boolean;
+  payerName?: string | null;
+}): string {
+  if (payment.isPaid) {
+    const paidLabel = payment.payerName ? `Betaald door ${payment.payerName}` : "Betaald";
+    return payment.fee ? `${payment.fee} (${paidLabel})` : paidLabel;
+  }
+  return payment.fee ? `${payment.fee} (Nog niet betaald)` : "Nog niet betaald";
 }
 
 export function formatGoogleCalendarPayload(params: {
@@ -47,23 +67,7 @@ export function formatGoogleCalendarPayload(params: {
   const end = new Date(start.getTime() + quiz.durationMinutes * 60000);
 
   const lineupText = lineup.length > 0 ? lineup.join(", ") : "Geen spelers";
-
-  let paymentText = "";
-  if (payment.fee) {
-    if (payment.isPaid) {
-      paymentText = payment.payerName
-        ? `${payment.fee} (Betaald door ${payment.payerName})`
-        : `${payment.fee} (Betaald)`;
-    } else {
-      paymentText = `${payment.fee} (Nog niet betaald)`;
-    }
-  } else {
-    if (payment.isPaid) {
-      paymentText = payment.payerName ? `Betaald door ${payment.payerName}` : `Betaald`;
-    } else {
-      paymentText = "Nog niet betaald";
-    }
-  }
+  const paymentText = formatPaymentStatusText(payment);
 
   const baseUrl = appUrl || process.env.APP_URL;
   const lines: string[] = [`Ploeg: ${lineupText}`, `Inschrijvingsgeld: ${paymentText}`];

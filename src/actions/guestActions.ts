@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { isQuizLockedForUser, QUIZ_LOCKED_MUTATION_ERROR } from "@/lib/quizLock";
 import { consumeRateLimit } from "@/lib/rateLimit";
 import { addGuestRsvp, removeGuestRsvp } from "@/services/rsvpService";
+import { getErrorMessage } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 
 function formatGuestCooldownError(retryAfterSeconds: number): string {
@@ -80,8 +81,8 @@ export async function addGuestAction(
         queuedSince: rsvp.queuedSince || new Date(),
       },
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Fout bij toevoegen van gast" };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Fout bij toevoegen van gast") };
   }
 }
 
@@ -123,7 +124,7 @@ export async function removeGuestAction(
     } catch {}
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Fout bij verwijderen van gast" };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Fout bij verwijderen van gast") };
   }
 }

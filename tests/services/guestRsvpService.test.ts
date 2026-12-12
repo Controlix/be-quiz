@@ -59,7 +59,7 @@ describe("Guest Players Domain Service (guestRsvpService)", () => {
     expect(rsvp.invitedBy?.name).toBe(memberAlice.name);
 
     const lineup = await getRsvpLineup(team.id);
-    expect(lineup.active.length).toBe(1);
+    expect(lineup.active).toHaveLength(1);
     expect(lineup.active[0].guestName).toBe("Sarah");
   });
 
@@ -88,7 +88,7 @@ describe("Guest Players Domain Service (guestRsvpService)", () => {
     expect(found).toBeNull();
 
     const lineup = await getRsvpLineup(team.id);
-    expect(lineup.active.length).toBe(0);
+    expect(lineup.active).toHaveLength(0);
   });
 
   it("allows an admin to remove any guest", async () => {
@@ -134,20 +134,20 @@ describe("Guest Players Domain Service (guestRsvpService)", () => {
     });
 
     let lineup = await getRsvpLineup(team.id);
-    expect(lineup.active.length).toBe(2);
+    expect(lineup.active).toHaveLength(2);
     expect(lineup.active[0].memberId).toBe(memberAlice.id);
     expect(lineup.active[1].id).toBe(guestSarah.id);
-    expect(lineup.reserves.length).toBe(1);
+    expect(lineup.reserves).toHaveLength(1);
     expect(lineup.reserves[0].memberId).toBe(memberBob.id);
 
     // Remove active guest Sarah
     await removeGuestRsvp(guestSarah.id, memberAlice.id, "USER");
 
     lineup = await getRsvpLineup(team.id);
-    expect(lineup.active.length).toBe(2);
+    expect(lineup.active).toHaveLength(2);
     expect(lineup.active[0].memberId).toBe(memberAlice.id);
     expect(lineup.active[1].memberId).toBe(memberBob.id);
-    expect(lineup.reserves.length).toBe(0);
+    expect(lineup.reserves).toHaveLength(0);
   });
 
   it("ignores active guest players when calculating totalEligible for rating summary", async () => {
@@ -201,7 +201,7 @@ describe("Guest Players Domain Service (guestRsvpService)", () => {
       },
     ];
 
-    const formatted = formatLineupSummary(attendees as any);
+    const formatted = formatLineupSummary(attendees);
     expect(formatted).toContain("Alice");
     expect(formatted).toContain("Sarah (Gast van Alice)");
   });

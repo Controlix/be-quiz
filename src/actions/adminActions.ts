@@ -15,6 +15,7 @@ import { revalidatePath } from "next/cache";
 
 import { adminResetMemberPinAction } from "@/actions/authActions";
 import { getAppOriginFromHeaders } from "@/lib/requestUrl";
+import { getErrorMessage } from "@/lib/errors";
 export { adminResetMemberPinAction };
 
 export async function adminCancelQuizAction(quizId: string) {
@@ -29,8 +30,8 @@ export async function adminCancelQuizAction(quizId: string) {
       revalidatePath("/quizzes");
     } catch {}
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -46,8 +47,8 @@ export async function adminResetRegistrationAction(teamId: string) {
       revalidatePath("/quizzes");
     } catch {}
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -67,8 +68,8 @@ export async function adminOverrideDeclineAction(
       revalidatePath("/quizzes");
     } catch {}
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -87,8 +88,8 @@ export async function adminUpdateTeamCapacityAction(teamId: string, newMaxTeamSi
       revalidatePath("/quizzes");
     } catch {}
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -123,8 +124,8 @@ export async function adminAddMemberAction(name: string) {
       revalidatePath("/admin/members");
     } catch {}
     return { success: true, inviteUrl, memberId: member.id };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -144,8 +145,8 @@ export async function adminUpdateDefaultTeamNameAction(newName: string) {
       revalidatePath("/quizzes");
     } catch {}
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -168,8 +169,8 @@ export async function adminOverrideAttendAction(
       }
     } catch {}
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -188,7 +189,7 @@ export async function adminUpdateMemberRoleAction(
       revalidatePath("/admin/members");
     } catch {}
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }

@@ -14,6 +14,7 @@ import { generateSecureToken, hashToken } from "@/lib/crypto";
 import { getClientIp, UNIDENTIFIED_IP } from "@/lib/clientIp";
 import { checkLockout, recordFailure, resetRateLimit } from "@/lib/rateLimit";
 import { getAppOriginFromHeaders } from "@/lib/requestUrl";
+import { getErrorMessage } from "@/lib/errors";
 
 function formatPinCooldownError(retryAfterSeconds: number): string {
   const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
@@ -71,8 +72,8 @@ export async function loginWithPinAction(
     });
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Fout bij aanmelden." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Fout bij aanmelden.") };
   }
 }
 
@@ -93,8 +94,8 @@ export async function setupInitialPinAction(
     await resetRateLimit("pin_member", sessionMember.id);
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Fout bij instellen van PIN." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Fout bij instellen van PIN.") };
   }
 }
 
@@ -118,7 +119,7 @@ export async function adminResetMemberPinAction(
       revalidatePath("/admin/members");
     } catch {}
     return { success: true, resetUrl };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Fout bij resetten van PIN." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Fout bij resetten van PIN.") };
   }
 }

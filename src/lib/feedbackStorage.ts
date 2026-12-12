@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { put, del } from "@vercel/blob";
 import { domainEvents } from "@/lib/events";
 import type { AllowedImageMimeType } from "@/lib/imageValidation";
+import { getErrorCode } from "@/lib/errors";
 
 const FEEDBACK_UPLOADS_DIR = path.join(process.cwd(), "public", "uploads", "feedback");
 
@@ -57,7 +58,7 @@ export async function deleteFeedbackImage(relativeUrl: string): Promise<void> {
     if (process.env.BLOB_READ_WRITE_TOKEN) {
       try {
         await del(relativeUrl);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn("Could not delete feedback image from blob:", err);
       }
     }
@@ -72,8 +73,8 @@ export async function deleteFeedbackImage(relativeUrl: string): Promise<void> {
   const filePath = path.join(process.cwd(), "public", relativeUrl);
   try {
     await fs.unlink(filePath);
-  } catch (err: any) {
-    if (err.code !== "ENOENT") {
+  } catch (err: unknown) {
+    if (getErrorCode(err) !== "ENOENT") {
       console.warn("Could not delete feedback image:", err);
     }
   }

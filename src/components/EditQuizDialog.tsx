@@ -7,6 +7,7 @@ import { validateQuizFields } from "@/lib/quizValidation";
 import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 import { formatStructuredEntryFee, parseStructuredEntryFee } from "@/services/quizService";
 import { formatEuropeanDate, formatEuropeanTime, parseEuropeanDateTime } from "@/lib/formatters";
+import { getErrorMessage } from "@/lib/errors";
 import type { UpdateQuizMetadataInput } from "@/actions/quizActions";
 
 export interface EditableQuizMetadata {
@@ -26,12 +27,12 @@ export interface EditQuizDialogProps {
   onSave: (payload: UpdateQuizMetadataInput) => Promise<void>;
 }
 
-export function EditQuizDialog(props: EditQuizDialogProps) {
+export function EditQuizDialog(props: Readonly<EditQuizDialogProps>) {
   if (!props.isOpen) return null;
   return <EditQuizDialogContent {...props} />;
 }
 
-function EditQuizDialogContent({ quiz, onClose, onSave }: EditQuizDialogProps) {
+function EditQuizDialogContent({ quiz, onClose, onSave }: Readonly<EditQuizDialogProps>) {
   const initialFee = parseStructuredEntryFee(quiz.entryFee);
 
   const [title, setTitle] = useState(quiz.title);
@@ -47,7 +48,7 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: EditQuizDialogProps) {
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorBanner(null);
 
@@ -102,8 +103,8 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: EditQuizDialogProps) {
         entryFee: formattedFee,
       });
       onClose();
-    } catch (err: any) {
-      setErrorBanner(err?.message || "Fout bij opslaan van quizgegevens.");
+    } catch (err: unknown) {
+      setErrorBanner(getErrorMessage(err, "Fout bij opslaan van quizgegevens."));
     } finally {
       setIsSubmitting(false);
     }
@@ -130,7 +131,12 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: EditQuizDialogProps) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(e);
+          }}
+          className="space-y-3"
+        >
           {errorBanner && (
             <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
               <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />

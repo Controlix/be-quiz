@@ -51,7 +51,7 @@ describe("memberService.updateMemberRole", () => {
       data: { name: `Other-Actor-${Date.now()}`, role: "USER" },
     });
 
-    const txSpy = vi.spyOn(prisma, "$transaction").mockImplementation(async (callback: any) => {
+    const txSpy = vi.spyOn(prisma, "$transaction").mockImplementation((callback: any) => {
       const mockTx = {
         member: {
           findUnique: () => Promise.resolve({ id: admin.id, role: "ADMIN" }),
@@ -116,6 +116,9 @@ describe("memberService.getAllMembers", () => {
 
     expect(annaIndex).toBeGreaterThanOrEqual(0);
     expect(zaraIndex).toBeGreaterThan(annaIndex);
-    expect(Object.keys(members[annaIndex]).sort()).toEqual(["id", "name"]);
+    expect(Object.keys(members[annaIndex]).sort((a, b) => a.localeCompare(b))).toEqual([
+      "id",
+      "name",
+    ]);
   });
 });

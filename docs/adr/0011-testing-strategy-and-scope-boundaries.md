@@ -59,3 +59,5 @@ We chose **Option 3 (Targeted 4-Layer Pyramid with Explicit Exclusions)** becaus
 
 - Roadmap items `#E.3`, `#E.4`, and `#E.5` tracked in `docs/roadmap.md` with ROI-aligned priority; excluded low-ROI layers recorded in `docs/superpowers/feedback/archive-retired-items.md`.
 - Each adopted layer (`#E.3`–`#E.5`) will be validated in `.github/workflows/ci.yml` upon implementation (with `ADR 0005` amended when CI moves to `Node 24` / `postgres:17-alpine`).
+
+> **Amendment (2026-12-12):** Layer 1 (Fast Core) was extended in `v2.14.0` (`#E.8`) with `@vitest/coverage-v8` (`npm run test:coverage`, emitting `coverage/lcov.info` with calibrated thresholds in `vitest.config.ts`) while keeping Vitest strictly in `environment: "node"` without `jsdom` or `@testing-library/react`. App Router SSR entrypoints (`page`, `layout`, `loading`, `error`, `not-found`) and `src/instrumentation.ts` are excluded from unit coverage thresholds and mirrored in `sonar-project.properties` (`sonar.coverage.exclusions`) so Layer 2 (`docker-smoke`) and Layer 3 (`#E.4` Playwright) own their verification — see [ADR 0015](0015-hybrid-eslint-coverage-and-sonarcloud-ci.md).

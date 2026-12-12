@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
+
+vi.mock("@/features/vision", () => {
+  throw new Error("upload-flyer must not load @/features/vision");
+});
+
 import { POST } from "@/app/api/quizzes/upload-flyer/route";
 import * as storage from "@/lib/storage";
 import * as auth from "@/lib/auth";

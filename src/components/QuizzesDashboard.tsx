@@ -6,12 +6,107 @@ import { TimelineTabs, TabCategory, categorizeQuizForTabs } from "@/components/T
 import { QuizCard } from "@/components/QuizCard";
 import { Plus, Trophy, LogOut, Shield } from "lucide-react";
 
+export interface DashboardQuizItem {
+  id: string;
+  title: string;
+  startsAt: Date | string;
+  location?: string;
+  entryFee?: string | null;
+  status: "OPEN" | "CANCELLED" | "ARCHIVED";
+  team: {
+    name?: string | null;
+    maxTeamSize: number;
+    registeredAt: Date | string | null;
+    paidAt?: Date | string | null;
+    paidBy?: { name: string } | null;
+    rsvps: Array<{
+      id?: string;
+      member?: { name: string } | null;
+      guestName?: string | null;
+      status: string;
+    }>;
+  } | null;
+}
+
 interface QuizzesDashboardProps {
-  initialQuizzes: any[];
+  initialQuizzes: DashboardQuizItem[];
   isAdmin?: boolean;
   teamName?: string;
   ratingsMap?: Record<string, { average: number; count: number }>;
   initialTab?: TabCategory;
+}
+
+function DashboardQuizList({
+  initialQuizzes,
+  filteredQuizzes,
+  ratingsMap,
+}: Readonly<{
+  initialQuizzes: DashboardQuizItem[];
+  filteredQuizzes: DashboardQuizItem[];
+  ratingsMap?: Record<string, { average: number; count: number }>;
+}>) {
+  if (initialQuizzes.length === 0) {
+    return (
+      <div className="my-4 space-y-4 rounded-3xl border border-slate-200 bg-white px-4 py-16 text-center shadow-xs">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-2xl text-blue-600">
+          🏆
+        </div>
+        <div>
+          <h3 className="text-base font-bold text-slate-900">Nog geen quizzen gepland</h3>
+          <p className="mx-auto mt-1 max-w-xs text-xs text-slate-500">
+            Nog geen quizzen gepland. Tik op &apos;+ Nieuwe Quiz&apos; om de eerste quiz toe te
+            voegen!
+          </p>
+        </div>
+        <Link
+          href="/quizzes/new"
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Eerste Quiz Toevoegen</span>
+        </Link>
+      </div>
+    );
+  }
+
+  if (filteredQuizzes.length === 0) {
+    return (
+      <div className="px-4 py-12 text-center text-slate-400">
+        <p className="text-sm">Geen quizzen gevonden in deze categorie.</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {filteredQuizzes.map((quiz) => (
+        <QuizCard
+          key={quiz.id}
+          rating={ratingsMap?.[quiz.id]}
+          quiz={{
+            id: quiz.id,
+            title: quiz.title,
+            startsAt: new Date(quiz.startsAt),
+            location: quiz.location ?? "",
+            entryFee: quiz.entryFee || undefined,
+            status: quiz.status,
+            team: {
+              name: quiz.team?.name || "Ben in Black",
+              maxTeamSize: quiz.team?.maxTeamSize || 4,
+              registeredAt: quiz.team?.registeredAt ? new Date(quiz.team.registeredAt) : null,
+              paidAt: quiz.team?.paidAt ? new Date(quiz.team.paidAt) : null,
+              paidByName: quiz.team?.paidBy?.name,
+              rsvps: (quiz.team?.rsvps || []).map((r, index) => ({
+                id: r.id ?? `rsvp-${index}`,
+                memberName: r.member?.name || r.guestName || "Gast",
+                status: r.status === "DECLINED" ? "DECLINED" : "ATTENDING",
+              })),
+            },
+          }}
+        />
+      ))}
+    </>
+  );
 }
 
 export function QuizzesDashboard({
@@ -20,7 +115,7 @@ export function QuizzesDashboard({
   teamName,
   ratingsMap,
   initialTab = "IN_BERAAD",
-}: QuizzesDashboardProps) {
+}: Readonly<QuizzesDashboardProps>) {
   const [activeTab, setActiveTab] = useState<TabCategory>(initialTab);
   const resolvedTeamName = teamName?.trim() ? teamName.trim() : "KwisVrienden";
 
@@ -81,58 +176,11 @@ export function QuizzesDashboard({
 
       {/* List */}
       <div className="flex-1">
-        {initialQuizzes.length === 0 ? (
-          <div className="my-4 space-y-4 rounded-3xl border border-slate-200 bg-white px-4 py-16 text-center shadow-xs">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-2xl text-blue-600">
-              🏆
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Nog geen quizzen gepland</h3>
-              <p className="mx-auto mt-1 max-w-xs text-xs text-slate-500">
-                Nog geen quizzen gepland. Tik op &apos;+ Nieuwe Quiz&apos; om de eerste quiz toe te
-                voegen!
-              </p>
-            </div>
-            <Link
-              href="/quizzes/new"
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Eerste Quiz Toevoegen</span>
-            </Link>
-          </div>
-        ) : filteredQuizzes.length > 0 ? (
-          filteredQuizzes.map((quiz) => (
-            <QuizCard
-              key={quiz.id}
-              rating={ratingsMap?.[quiz.id]}
-              quiz={{
-                id: quiz.id,
-                title: quiz.title,
-                startsAt: new Date(quiz.startsAt),
-                location: quiz.location,
-                entryFee: quiz.entryFee || undefined,
-                status: quiz.status,
-                team: {
-                  name: quiz.team?.name || "Ben in Black",
-                  maxTeamSize: quiz.team?.maxTeamSize || 4,
-                  registeredAt: quiz.team?.registeredAt ? new Date(quiz.team.registeredAt) : null,
-                  paidAt: quiz.team?.paidAt ? new Date(quiz.team.paidAt) : null,
-                  paidByName: quiz.team?.paidBy?.name,
-                  rsvps: (quiz.team?.rsvps || []).map((r: any) => ({
-                    id: r.id,
-                    memberName: r.member?.name || r.guestName || "Gast",
-                    status: r.status,
-                  })),
-                },
-              }}
-            />
-          ))
-        ) : (
-          <div className="px-4 py-12 text-center text-slate-400">
-            <p className="text-sm">Geen quizzen gevonden in deze categorie.</p>
-          </div>
-        )}
+        <DashboardQuizList
+          initialQuizzes={initialQuizzes}
+          filteredQuizzes={filteredQuizzes}
+          ratingsMap={ratingsMap}
+        />
       </div>
     </div>
   );

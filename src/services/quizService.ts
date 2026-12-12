@@ -20,7 +20,7 @@ export function formatStructuredEntryFee(
   amount?: number | string,
   unit: "TEAM" | "PERSON" = "TEAM"
 ): string | undefined {
-  if (amount === undefined || amount === null) return undefined;
+  if (amount === undefined) return undefined;
   const cleanAmount = String(amount)
     .replace(/[^0-9.,]/g, "")
     .trim();
@@ -38,7 +38,7 @@ export function parseStructuredEntryFee(entryFee?: string | null): {
     return { amount: "", unit: "TEAM" };
   }
   const unit: "TEAM" | "PERSON" = /persoon|pp|p\.p\./i.test(entryFee) ? "PERSON" : "TEAM";
-  const match = entryFee.match(/[0-9]+([.,][0-9]+)?/);
+  const match = /\d+([.,]\d+)?/.exec(entryFee);
   return {
     amount: match ? match[0] : "",
     unit,
@@ -183,27 +183,39 @@ export interface UpdateQuizDetailsInput {
   maxTeamSize?: number;
 }
 
-export async function updateQuizDetails(
-  quizId: string,
-  data: UpdateQuizDetailsInput
-): Promise<Quiz> {
-  let normalizedRegistrationUrl: string | null | undefined;
+function normalizeRegistrationFields(data: UpdateQuizDetailsInput): {
+  registrationUrl?: string | null;
+  registrationNote?: string | null;
+} {
+  let registrationUrl: string | null | undefined;
   if (data.registrationUrl !== undefined) {
     const urlCheck = normalizeRegistrationUrl(data.registrationUrl);
     if (urlCheck.error) {
       throw new Error(urlCheck.error);
     }
-    normalizedRegistrationUrl = urlCheck.url;
+    registrationUrl = urlCheck.url;
   }
 
-  let normalizedRegistrationNote: string | null | undefined;
+  let registrationNote: string | null | undefined;
   if (data.registrationNote !== undefined) {
     const trimmedNote = data.registrationNote?.trim() ?? "";
     if (trimmedNote.length > 300) {
       throw new Error("Inschrijfinstructies mogen maximaal 300 tekens bevatten");
     }
-    normalizedRegistrationNote = trimmedNote.length > 0 ? trimmedNote : null;
+    registrationNote = trimmedNote.length > 0 ? trimmedNote : null;
   }
+
+  return { registrationUrl, registrationNote };
+}
+
+export async function updateQuizDetails(
+  quizId: string,
+  data: UpdateQuizDetailsInput
+): Promise<Quiz> {
+  const {
+    registrationUrl: normalizedRegistrationUrl,
+    registrationNote: normalizedRegistrationNote,
+  } = normalizeRegistrationFields(data);
 
   const quiz = await prisma.quiz.update({
     where: { id: quizId },

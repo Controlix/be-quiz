@@ -1,4 +1,5 @@
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
+import { existsSync } from "fs";
 
 interface TagInfo {
   tag: string;
@@ -24,24 +25,54 @@ interface ReleaseRow {
   deltaTest: string;
 }
 
+const GIT_ENV: NodeJS.ProcessEnv = {
+  ...process.env,
+  PATH: "/usr/local/bin:/usr/bin:/bin",
+};
+
+const GIT_BINARY =
+  ["/usr/bin/git", "/usr/local/bin/git", "/bin/git"].find((candidate) => existsSync(candidate)) ??
+  "/usr/bin/git";
+
+function runGit(args: string[], maxBuffer?: number): string {
+  return execFileSync(GIT_BINARY, args, {
+    encoding: "utf-8",
+    env: GIT_ENV,
+    ...(maxBuffer !== undefined ? { maxBuffer } : {}),
+  });
+}
+
 function getTags(): string[] {
-  return execSync('git tag -l "v*" --sort=version:refname', { encoding: "utf-8" })
+  return runGit(["tag", "-l", "v*", "--sort=version:refname"])
     .split("\n")
     .map((t) => t.trim())
     .filter(Boolean);
 }
 
 function getTagInfo(tag: string): TagInfo {
-  const date = execSync(`git log -1 --format="%as" "${tag}"`, { encoding: "utf-8" }).trim();
+  const date = runGit(["log", "-1", "--format=%as", tag]).trim();
   const rawSubject =
-    execSync(`git tag -l --format="%(contents:subject)" "${tag}"`, { encoding: "utf-8" }).trim() ||
-    execSync(`git log -1 --format="%s" "${tag}"`, { encoding: "utf-8" }).trim();
+    runGit(["tag", "-l", "--format=%(contents:subject)", tag]).trim() ||
+    runGit(["log", "-1", "--format=%s", tag]).trim();
   const subject = rawSubject.replace(/^Release [^:]+:\s*/i, "");
   return { tag, date, subject };
 }
 
+function countLinesInFiles(tag: string, targetFiles: string[]): number {
+  let totalLines = 0;
+  for (const f of targetFiles) {
+    try {
+      const content = runGit(["show", `${tag}:${f}`], 10 * 1024 * 1024);
+      totalLines += content.split("\n").length;
+    } catch {
+      // Ignore removed / binary edge cases
+    }
+  }
+  return totalLines;
+}
+
 function countLinesAtTag(tag: string): CodeMetrics {
-  const files = execSync(`git ls-tree -r --name-only "${tag}"`, { encoding: "utf-8" })
+  const files = runGit(["ls-tree", "-r", "--name-only", tag])
     .split("\n")
     .map((f) => f.trim())
     .filter(Boolean);
@@ -55,33 +86,16 @@ function countLinesAtTag(tag: string): CodeMetrics {
   const prodFiles = files.filter(isProd);
   const testFiles = files.filter(isTest);
 
-  let prodLines = 0;
-  for (const f of prodFiles) {
-    try {
-      const content = execSync(`git show "${tag}":"${f}"`, {
-        encoding: "utf-8",
-        maxBuffer: 10 * 1024 * 1024,
-      });
-      prodLines += content.split("\n").length;
-    } catch {
-      // Ignore removed / binary edge cases
-    }
-  }
-
-  let testLines = 0;
-  for (const f of testFiles) {
-    try {
-      const content = execSync(`git show "${tag}":"${f}"`, {
-        encoding: "utf-8",
-        maxBuffer: 10 * 1024 * 1024,
-      });
-      testLines += content.split("\n").length;
-    } catch {
-      // Ignore removed / binary edge cases
-    }
-  }
+  const prodLines = countLinesInFiles(tag, prodFiles);
+  const testLines = countLinesInFiles(tag, testFiles);
 
   return { prodLines, testLines, testFileCount: testFiles.length };
+}
+
+function formatDelta(current: number, previous: number): string {
+  if (previous <= 0) return "-";
+  const diff = current - previous;
+  return diff >= 0 ? `+${diff}` : `${diff}`;
 }
 
 export function generateReleaseStats(): ReleaseRow[] {
@@ -95,19 +109,8 @@ export function generateReleaseStats(): ReleaseRow[] {
     const { prodLines, testLines, testFileCount } = countLinesAtTag(tag);
     const ratio = prodLines > 0 ? `${((testLines / prodLines) * 100).toFixed(1)}%` : "0.0%";
 
-    const deltaProd =
-      prevProd > 0
-        ? prodLines - prevProd >= 0
-          ? `+${prodLines - prevProd}`
-          : `${prodLines - prevProd}`
-        : "-";
-
-    const deltaTest =
-      prevTest > 0
-        ? testLines - prevTest >= 0
-          ? `+${testLines - prevTest}`
-          : `${testLines - prevTest}`
-        : "-";
+    const deltaProd = formatDelta(prodLines, prevProd);
+    const deltaTest = formatDelta(testLines, prevTest);
 
     prevProd = prodLines;
     prevTest = testLines;

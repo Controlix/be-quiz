@@ -28,7 +28,7 @@ describe("Domain Services Event Emission", () => {
     const spy = vi.fn();
     domainEvents.subscribe("team.registered", spy);
 
-    await registerTeam(quiz.team!.id, admin.id);
+    await registerTeam(quiz.team.id, admin.id);
 
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
@@ -54,12 +54,12 @@ describe("Domain Services Event Emission", () => {
       admin.id
     );
 
-    await registerTeam(quiz.team!.id, admin.id);
+    await registerTeam(quiz.team.id, admin.id);
 
     const spy = vi.fn();
     domainEvents.subscribe("team.registration_cancelled", spy);
 
-    await unregisterTeam(quiz.team!.id);
+    await unregisterTeam(quiz.team.id);
 
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
@@ -149,7 +149,7 @@ describe("Domain Services Event Emission", () => {
     const spy = vi.fn();
     domainEvents.subscribe("team.roster_changed", spy);
 
-    await setRsvp(quiz.team!.id, member.id, "ATTENDING");
+    await setRsvp(quiz.team.id, member.id, "ATTENDING");
 
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
@@ -178,7 +178,7 @@ describe("Domain Services Event Emission", () => {
     const spy = vi.fn();
     domainEvents.subscribe("team.payment_changed", spy);
 
-    await markTeamPaid(quiz.team!.id, admin.id);
+    await markTeamPaid(quiz.team.id, admin.id);
 
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
@@ -204,12 +204,12 @@ describe("Domain Services Event Emission", () => {
       admin.id
     );
 
-    await markTeamPaid(quiz.team!.id, admin.id);
+    await markTeamPaid(quiz.team.id, admin.id);
 
     const spy = vi.fn();
     domainEvents.subscribe("team.payment_changed", spy);
 
-    await markTeamUnpaid(quiz.team!.id);
+    await markTeamUnpaid(quiz.team.id);
 
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
