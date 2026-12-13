@@ -17,7 +17,7 @@ export default async function AdminHomePage() {
   ]);
 
   return (
-    <div className="flex flex-1 flex-col p-4 pb-20">
+    <div className="flex flex-1 flex-col p-4 pb-20 sm:px-6 landscape-short:pb-16">
       {/* Header */}
       <div className="mb-6 flex items-center justify-between pt-2">
         <Link
@@ -41,18 +41,18 @@ export default async function AdminHomePage() {
       </div>
 
       {/* Navigation Cards */}
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
         {/* Feedback & Bug Reporting */}
         <Link
           href="/admin/feedback"
-          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-blue-400 hover:shadow-md"
+          className="group flex h-full items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-blue-400 hover:shadow-md"
         >
-          <div className="flex items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-3.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
               <MessageSquare className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-900 transition-colors group-hover:text-blue-600">
                   Feedback & Problemen
                 </h3>
@@ -77,14 +77,14 @@ export default async function AdminHomePage() {
         {/* Member & PIN Management */}
         <Link
           href="/admin/members"
-          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-blue-400 hover:shadow-md"
+          className="group flex h-full items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-blue-400 hover:shadow-md"
         >
-          <div className="flex items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-3.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <Users className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-900 transition-colors group-hover:text-blue-600">
                   Vrienden & PIN Beheer
                 </h3>
@@ -103,14 +103,14 @@ export default async function AdminHomePage() {
         {/* Team Settings */}
         <Link
           href="/admin/settings"
-          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-blue-400 hover:shadow-md"
+          className="group flex h-full items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-blue-400 hover:shadow-md"
         >
-          <div className="flex items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-3.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
               <Settings className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-900 transition-colors group-hover:text-blue-600">
                   Teaminstellingen
                 </h3>

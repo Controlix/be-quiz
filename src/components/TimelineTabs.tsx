@@ -29,7 +29,7 @@ export function TimelineTabs({ activeTab, onTabChange, counts }: Readonly<Timeli
   ];
 
   return (
-    <div className="mb-4 flex rounded-xl bg-slate-100 p-1 text-sm font-medium">
+    <div className="mb-4 flex w-full rounded-xl bg-slate-100 p-1 text-sm font-medium landscape-short:mb-3">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (

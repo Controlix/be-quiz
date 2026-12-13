@@ -23,7 +23,7 @@ export default async function AdminFeedbackPage() {
   });
 
   return (
-    <div className="flex flex-1 flex-col p-4 pb-20">
+    <div className="flex flex-1 flex-col p-4 pb-20 sm:px-6 landscape-short:pb-16">
       {/* Header */}
       <div className="mb-4 flex items-center justify-between pt-1">
         <Link
@@ -33,7 +33,7 @@ export default async function AdminFeedbackPage() {
           <ArrowLeft className="h-4 w-4" />
           <span>Admin Hub</span>
         </Link>
-        <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-600">
+        <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700">
           Feedback & Meldingen
         </span>
       </div>

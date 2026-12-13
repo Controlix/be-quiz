@@ -201,180 +201,202 @@ export function MemberRosterClient({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Add member card */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-slate-900">
-          <UserPlus className="h-4 w-4 text-blue-600" />
-          <span>Nieuwe Vriend Toevoegen</span>
-        </h3>
+    <>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start md:gap-6">
+        <div className="space-y-4 md:col-span-5">
+          {/* Add member card */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-slate-900">
+              <UserPlus className="h-4 w-4 text-blue-600" />
+              <span>Nieuwe Vriend Toevoegen</span>
+            </h3>
 
-        <form
-          onSubmit={(e) => {
-            void handleAddMember(e);
-          }}
-          className="space-y-3"
-        >
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Voornaam (bv. Laura)"
-            className="w-full rounded-xl border border-slate-200 p-2.5 text-sm"
-          />
-
-          <button
-            type="submit"
-            disabled={loading || !name.trim()}
-            className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition-all hover:bg-blue-700 disabled:opacity-50"
-          >
-            {loading ? "Toevoegen..." : "Vriend Toevoegen & Link Maken"}
-          </button>
-        </form>
-
-        {newInviteUrl && (
-          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-            <p className="mb-1 text-xs font-semibold text-emerald-800">
-              Uitnodigingslink gegenereerd:
-            </p>
-            <div className="flex items-center gap-1 rounded-lg border border-emerald-200 bg-white p-1.5 text-xs">
-              <span className="flex-1 truncate text-slate-600">{newInviteUrl}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  void copyToClipboard(newInviteUrl, "invite");
-                }}
-                aria-label="Kopieer uitnodigingslink"
-                className="rounded p-1 text-emerald-700 hover:bg-emerald-50"
-              >
-                {copiedKey === "invite" ? (
-                  <Check className="h-4 w-4" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {resetUrl && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
-          <p className="mb-1 text-xs font-semibold text-emerald-800">
-            {resetMemberName
-              ? `Persoonlijke PIN reset-link voor ${resetMemberName}:`
-              : "Persoonlijke PIN reset-link gegenereerd:"}
-          </p>
-          <div className="flex items-center gap-1 rounded-lg border border-emerald-200 bg-white p-1.5 text-xs">
-            <span className="flex-1 truncate text-slate-600">{resetUrl}</span>
-            <button
-              type="button"
-              onClick={() => {
-                void copyToClipboard(resetUrl, "reset");
+            <form
+              onSubmit={(e) => {
+                void handleAddMember(e);
               }}
-              aria-label="Kopieer reset-link"
-              className="rounded p-1 text-emerald-700 hover:bg-emerald-50"
+              className="space-y-3"
             >
-              {copiedKey === "reset" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            </button>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Voornaam (bv. Laura)"
+                className="w-full rounded-xl border border-slate-200 p-2.5 text-sm"
+              />
+
+              <button
+                type="submit"
+                disabled={loading || !name.trim()}
+                className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition-all hover:bg-blue-700 disabled:opacity-50"
+              >
+                {loading ? "Toevoegen..." : "Vriend Toevoegen & Link Maken"}
+              </button>
+            </form>
+
+            {newInviteUrl && (
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <p className="mb-1 text-xs font-semibold text-emerald-800">
+                  Uitnodigingslink gegenereerd:
+                </p>
+                <div className="flex items-center gap-1 rounded-lg border border-emerald-200 bg-white p-1.5 text-xs">
+                  <span className="flex-1 truncate text-slate-600">{newInviteUrl}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void copyToClipboard(newInviteUrl, "invite");
+                    }}
+                    aria-label="Kopieer uitnodigingslink"
+                    className="rounded p-1 text-emerald-700 hover:bg-emerald-50"
+                  >
+                    {copiedKey === "invite" ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {resetUrl && (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+              <p className="mb-1 text-xs font-semibold text-emerald-800">
+                {resetMemberName
+                  ? `Persoonlijke PIN reset-link voor ${resetMemberName}:`
+                  : "Persoonlijke PIN reset-link gegenereerd:"}
+              </p>
+              <div className="flex items-center gap-1 rounded-lg border border-emerald-200 bg-white p-1.5 text-xs">
+                <span className="flex-1 truncate text-slate-600">{resetUrl}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void copyToClipboard(resetUrl, "reset");
+                  }}
+                  aria-label="Kopieer reset-link"
+                  className="rounded p-1 text-emerald-700 hover:bg-emerald-50"
+                >
+                  {copiedKey === "reset" ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4 md:col-span-7">
+          {/* Section 1: Beheerders */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                <Shield className="h-4 w-4 text-blue-600" />
+                <span>Beheerders ({admins.length})</span>
+              </h3>
+              <span className="text-[11px] text-slate-500">
+                Volledig beheer van quizzen & vrienden
+              </span>
+            </div>
+
+            <ul className="divide-y divide-slate-100">
+              {admins.map((m) => {
+                const isSelf = m.id === currentMemberId;
+                return (
+                  <li
+                    key={m.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-medium text-slate-800">{m.name}</span>
+                      {isSelf && (
+                        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-600 uppercase">
+                          JIJ
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {isSelf ? (
+                        <span className="text-[10px] text-slate-500 italic">
+                          Geen zelf-degradatie
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRoleChange({ member: m, targetRole: "USER" })}
+                          disabled={isSubmittingRole}
+                          className="flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 hover:text-red-700 disabled:opacity-50"
+                        >
+                          <ArrowDown className="h-3 w-3" />
+                          <span>Naar Leden</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setPinResetMember({ id: m.id, name: m.name })}
+                        className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700 transition-colors hover:bg-amber-100 hover:text-amber-800"
+                      >
+                        Reset PIN
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Section 2: Leden */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                <Users className="h-4 w-4 text-blue-600" />
+                <span>Leden ({regularMembers.length})</span>
+              </h3>
+              <span className="text-[11px] text-slate-500">Quiz teamgenoten</span>
+            </div>
+
+            <ul className="divide-y divide-slate-100">
+              {regularMembers.length === 0 ? (
+                <li className="py-2.5 text-xs text-slate-500 italic">
+                  Geen gewone leden aanwezig.
+                </li>
+              ) : (
+                regularMembers.map((m) => (
+                  <li
+                    key={m.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                  >
+                    <span className="min-w-0 truncate font-medium text-slate-800">{m.name}</span>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRoleChange({ member: m, targetRole: "ADMIN" })}
+                        disabled={isSubmittingRole}
+                        className="flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-600 transition-colors hover:bg-blue-100 hover:text-blue-700 disabled:opacity-50"
+                      >
+                        <ArrowUp className="h-3 w-3" />
+                        <span>Maak Beheerder</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setPinResetMember({ id: m.id, name: m.name })}
+                        className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700 transition-colors hover:bg-amber-100 hover:text-amber-800"
+                      >
+                        Reset PIN
+                      </button>
+                    </div>
+                  </li>
+                ))
+              )}
+            </ul>
           </div>
         </div>
-      )}
-
-      {/* Section 1: Beheerders */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-            <Shield className="h-4 w-4 text-blue-600" />
-            <span>Beheerders ({admins.length})</span>
-          </h3>
-          <span className="text-[11px] text-slate-500">Volledig beheer van quizzen & vrienden</span>
-        </div>
-
-        <ul className="divide-y divide-slate-100">
-          {admins.map((m) => {
-            const isSelf = m.id === currentMemberId;
-            return (
-              <li key={m.id} className="flex items-center justify-between py-2.5 text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-slate-800">{m.name}</span>
-                  {isSelf && (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-600 uppercase">
-                      JIJ
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {isSelf ? (
-                    <span className="text-[10px] text-slate-400 italic">Geen zelf-degradatie</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRoleChange({ member: m, targetRole: "USER" })}
-                      disabled={isSubmittingRole}
-                      className="flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-600 transition-colors hover:bg-red-100 hover:text-red-700 disabled:opacity-50"
-                    >
-                      <ArrowDown className="h-3 w-3" />
-                      <span>Naar Leden</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setPinResetMember({ id: m.id, name: m.name })}
-                    className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700 transition-colors hover:bg-amber-100 hover:text-amber-800"
-                  >
-                    Reset PIN
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      {/* Section 2: Leden */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-            <Users className="h-4 w-4 text-blue-600" />
-            <span>Leden ({regularMembers.length})</span>
-          </h3>
-          <span className="text-[11px] text-slate-500">Quiz teamgenoten</span>
-        </div>
-
-        <ul className="divide-y divide-slate-100">
-          {regularMembers.length === 0 ? (
-            <li className="py-2.5 text-xs text-slate-400 italic">Geen gewone leden aanwezig.</li>
-          ) : (
-            regularMembers.map((m) => (
-              <li key={m.id} className="flex items-center justify-between py-2.5 text-sm">
-                <span className="font-medium text-slate-800">{m.name}</span>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedRoleChange({ member: m, targetRole: "ADMIN" })}
-                    disabled={isSubmittingRole}
-                    className="flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-600 transition-colors hover:bg-blue-100 hover:text-blue-700 disabled:opacity-50"
-                  >
-                    <ArrowUp className="h-3 w-3" />
-                    <span>Maak Beheerder</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPinResetMember({ id: m.id, name: m.name })}
-                    className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700 transition-colors hover:bg-amber-100 hover:text-amber-800"
-                  >
-                    Reset PIN
-                  </button>
-                </div>
-              </li>
-            ))
-          )}
-        </ul>
       </div>
 
       {/* Role Change Confirmation Dialog */}
@@ -433,6 +455,6 @@ export function MemberRosterClient({
           }
         }}
       />
-    </div>
+    </>
   );
 }

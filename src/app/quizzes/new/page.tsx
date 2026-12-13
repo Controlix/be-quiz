@@ -16,7 +16,7 @@ export default async function NewQuizPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col p-4 pb-20">
+    <div className="flex flex-1 flex-col p-4 pb-20 sm:px-6 landscape-short:pb-16">
       <div className="mb-4 flex items-center justify-between pt-1">
         <Link
           href="/quizzes"
@@ -25,7 +25,7 @@ export default async function NewQuizPage() {
           <ArrowLeft className="h-4 w-4" />
           <span>Overzicht</span>
         </Link>
-        <span className="text-xs font-medium text-slate-400">Nieuwe Quiz</span>
+        <span className="text-xs font-medium text-slate-500">Nieuwe Quiz</span>
       </div>
 
       <QuizEntryForm />

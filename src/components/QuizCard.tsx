@@ -72,37 +72,41 @@ export function QuizCard({ quiz, rating }: Readonly<QuizCardProps>) {
   const dateStr = formatEuropeanDateTime(quiz.startsAt);
 
   return (
-    <Link href={`/quizzes/${quiz.id}`} className="block">
-      <div className="mb-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md active:scale-[0.99]">
-        <div className="mb-2 flex items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base leading-snug font-bold text-slate-900">{quiz.title}</h3>
-            {rating && rating.count > 0 && !isCancelled && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                ★ {rating.average.toFixed(1)}
-              </span>
-            )}
+    <Link href={`/quizzes/${quiz.id}`} className="block h-full min-w-0">
+      <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md active:scale-[0.99]">
+        <div className="mb-3 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <h3 className="min-w-0 text-base leading-snug font-bold break-words text-slate-900">
+                {quiz.title}
+              </h3>
+              {rating && rating.count > 0 && !isCancelled && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                  ★ {rating.average.toFixed(1)}
+                </span>
+              )}
+            </div>
+            <QuizStatusBadge
+              isCancelled={isCancelled}
+              isRegistered={isRegistered}
+              isFull={isFull}
+              spotsRemaining={quiz.team.maxTeamSize - attendingCount}
+            />
           </div>
-          <QuizStatusBadge
-            isCancelled={isCancelled}
-            isRegistered={isRegistered}
-            isFull={isFull}
-            spotsRemaining={quiz.team.maxTeamSize - attendingCount}
-          />
+
+          <div className="space-y-1 text-xs text-slate-600">
+            <div className="flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <span suppressHydrationWarning>{dateStr}</span>
+            </div>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <span className="truncate">{quiz.location}</span>
+            </div>
+          </div>
         </div>
 
-        <div className="mb-3 space-y-1 text-xs text-slate-600">
-          <div className="flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-            <span suppressHydrationWarning>{dateStr}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-            <span className="truncate">{quiz.location}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-slate-100 pt-2.5 text-xs">
           <div className="flex items-center gap-1 font-medium text-slate-700">
             <span>
               👥 {attendingCount} / {quiz.team.maxTeamSize}

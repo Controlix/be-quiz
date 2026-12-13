@@ -16,7 +16,7 @@ export default async function AdminSettingsPage() {
   });
 
   return (
-    <div className="flex flex-1 flex-col p-4 pb-20">
+    <div className="flex flex-1 flex-col p-4 pb-20 sm:px-6 landscape-short:pb-16">
       <div className="mb-4 flex items-center justify-between pt-1">
         <Link
           href="/quizzes"
@@ -30,7 +30,9 @@ export default async function AdminSettingsPage() {
         </span>
       </div>
 
-      <TeamSettingsClient defaultTeamName={setting?.defaultTeamName || "De Quizvrienden"} />
+      <div className="mx-auto w-full max-w-xl">
+        <TeamSettingsClient defaultTeamName={setting?.defaultTeamName || "De Quizvrienden"} />
+      </div>
     </div>
   );
 }

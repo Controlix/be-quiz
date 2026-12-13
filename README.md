@@ -144,7 +144,7 @@ To run tests in watch mode:
 npx vitest
 ```
 
-To run the Playwright browser E2E, `@axe-core/playwright` WCAG A/AA, and 3-viewport horizontal overflow checks locally (against an isolated `schema=e2e` PostgreSQL schema on port `3100`):
+To run the Playwright browser E2E, `@axe-core/playwright` WCAG A/AA, and 4-viewport (`390×844`, `844×390`, `768×1024`, `1280×800`) layout geometry & horizontal overflow checks locally (against an isolated `schema=e2e` PostgreSQL schema on port `3100`):
 
 ```bash
 DATABASE_URL="postgresql://quiz:quiz@localhost:5432/be_quiz?schema=e2e" ./node_modules/.bin/prisma migrate deploy

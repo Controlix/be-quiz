@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant landscape-short (@media (orientation: landscape) and (max-height: 500px));
+
 body {
   font-family:
     system-ui,

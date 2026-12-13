@@ -156,7 +156,7 @@ export function TeamLineup({
   };
 
   return (
-    <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       {/* Header */}
       <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
         <div>

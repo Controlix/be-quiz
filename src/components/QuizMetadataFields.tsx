@@ -165,7 +165,7 @@ export function QuizMetadataFields({
             Inschrijvingsgeld
           </label>
           <div className="flex items-center gap-1.5">
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <span className="absolute top-1/2 left-2.5 -translate-y-1/2 text-xs font-bold text-slate-400">
                 €
               </span>
@@ -190,7 +190,7 @@ export function QuizMetadataFields({
                 className={`rounded-lg px-2.5 py-1.5 text-[11px] transition-all disabled:opacity-60 ${
                   entryFeeUnit === "TEAM"
                     ? "bg-white text-blue-600 shadow-xs"
-                    : "text-slate-500 hover:text-slate-800"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 / ploeg
@@ -203,7 +203,7 @@ export function QuizMetadataFields({
                 className={`rounded-lg px-2.5 py-1.5 text-[11px] transition-all disabled:opacity-60 ${
                   entryFeeUnit === "PERSON"
                     ? "bg-white text-blue-600 shadow-xs"
-                    : "text-slate-500 hover:text-slate-800"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 / persoon

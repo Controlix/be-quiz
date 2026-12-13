@@ -16,7 +16,7 @@ export function RsvpControl({
   isAdmin = false,
 }: Readonly<RsvpControlProps>) {
   return (
-    <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-bold text-slate-900">Jouw Deelname</h3>
         {currentStatus === "ATTENDING" && (

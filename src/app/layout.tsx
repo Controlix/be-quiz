@@ -53,7 +53,7 @@ export default async function RootLayout({
   return (
     <html lang="nl">
       <body className="flex min-h-screen flex-col items-center bg-slate-50 text-slate-900 antialiased">
-        <main className="relative flex min-h-screen w-full max-w-md flex-col border-x border-slate-200 bg-white shadow-sm">
+        <main className="relative flex min-h-screen w-full flex-col bg-white shadow-sm sm:max-w-2xl sm:border-x sm:border-slate-200 md:max-w-4xl lg:max-w-6xl">
           <CapabilitiesProvider capabilities={capabilities}>
             {children}
             <AppFooter />

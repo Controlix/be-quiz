@@ -5,6 +5,28 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.17.0] - 2026-12-13
+
+### Added
+
+- **App-Wide Responsive Tablet, Landscape & Desktop Layout (`#F.6`, `src/app/layout.tsx`, `src/app/globals.css`, `src/components/`, `src/app/admin/`, `src/app/auth/`):**
+  - Expanded `<main>` in `RootLayout` progressively (`w-full sm:max-w-2xl sm:border-x sm:border-slate-200 md:max-w-4xl lg:max-w-6xl`) while keeping phone portrait (`<640px`) single-column flow unchanged and adding `@custom-variant landscape-short (@media (orientation: landscape) and (max-height: 500px));` in `src/app/globals.css` (with `"tailwindStylesheet": "./src/app/globals.css"` in `.prettierrc.json`) to compact headers, flyer banners, and auth hero spacing on rotated phones.
+  - Upgraded `/quizzes` (`QuizzesDashboard.tsx`, `QuizCard.tsx`, `TimelineTabs.tsx`) to render `1` → `2` (`sm:`) → `3` (`lg:`) column Z-pattern row-major grids with equal-height cards (`min-w-0`, grouped upper card content, `flex-wrap` footer) while keeping `In Beraad` / `Gepland` / `Archief` tabs full width (`w-full`) on every viewport.
+  - Upgraded `/quizzes/[id]` (`QuizDetailClient.tsx`, `RsvpControl.tsx`, `TeamLineup.tsx`, `QuizRatingWidget.tsx`) to split into two independent columns at `md:`+ (`Left`: Flyer, Meta, Rating, `ActionToolbar`; `Right`: `RsvpControl`, Guest/Enroll actions, `TeamLineup`) using `contents md:block` + `order-1..7 md:order-none` so `<768px` portrait order remains exact without phantom gaps.
+  - Upgraded `/quizzes/new` (`QuizEntryForm.tsx` 2-col flyer/form split), `/quizzes/[id]/edit` (`EditQuizClient.tsx` `max-w-2xl` cap), `/admin` (`md:grid-cols-2 lg:grid-cols-3` hub), `/admin/members` (`MemberRosterClient.tsx` 2-col add/roster split), `/admin/feedback` (`AdminFeedbackClient.tsx` full-width `w-full` filters + `md:grid-cols-2` equal-height cards), `/admin/settings` (`max-w-xl` cap), and `/auth/login` + `/auth/set-pin` (`landscape-short` spacing).
+- **4-Viewport Playwright Geometry & Component Layout Tests (`tests/components/ResponsiveLayout.test.tsx`, `tests/e2e-browser/a11y-viewports.spec.ts`, `tests/e2e-browser/helpers/e2eDb.ts`):**
+  - Added `ResponsiveLayout.test.tsx` (`renderToStaticMarkup` under Vitest `environment: "node"`) and `seedMultiQuizE2eState()` (keeping `seedE2eState()` backward-compatible).
+  - Expanded Playwright + `@axe-core/playwright` overflow and WCAG 2.0/2.1 A/AA coverage across 4 viewports (`390×844`, `844×390`, `768×1024`, `1280×800`) and 9 routes (`/auth/login`, `/quizzes`, `/quizzes/[id]`, `/quizzes/new`, `/quizzes/[id]/edit`, `/admin`, `/admin/members`, `/admin/feedback`, `/admin/settings`), including strict non-overlapping bounding-box assertions for 1/2/3-column Z-pattern and split-view geometry.
+- **Implementation Effort & AI Cost Ledger (`docs/superpowers/audit/implementation-costs.md`):**
+  - Created a permanent ledger tracking initial vs. updated scope estimates and actual delivery costs across milestones independently of `docs/roadmap.md`.
+
+### Fixed
+
+- **WCAG 2.0/2.1 AA Color-Contrast Hardening (`src/app/quizzes/new/page.tsx`, `src/components/QuizMetadataFields.tsx`, `src/components/EditQuizClient.tsx`, `src/components/MemberRosterClient.tsx`, `src/app/admin/feedback/page.tsx`, `src/components/AdminFeedbackClient.tsx`):**
+  - Strengthened low-contrast `text-slate-400`/`500` labels, `text-red-600` on `bg-red-50` badges/buttons (including `"Admin Beheer"` and `"Naar Leden"`), `text-rose-600` on `bg-rose-50`, and `bg-emerald-600` action buttons to WCAG 2 AA `4.5:1`-compliant Tailwind shades surfaced by the expanded `@axe-core/playwright` audit.
+
+---
+
 ## [v2.16.0] - 2026-12-13
 
 ### Changed

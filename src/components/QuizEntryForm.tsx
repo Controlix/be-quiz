@@ -143,134 +143,138 @@ export function QuizEntryForm() {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Tab selection (only if vision capability is enabled) */}
-      {vision && (
-        <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setTab("SCAN")}
-            className={`flex-1 rounded-lg px-3 py-2 transition-all ${
-              tab === "SCAN" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600"
-            }`}
-          >
-            📷 Flyer Scannen
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("MANUAL")}
-            className={`flex-1 rounded-lg px-3 py-2 transition-all ${
-              tab === "MANUAL" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600"
-            }`}
-          >
-            ✏️ Manueel Invoeren
-          </button>
-        </div>
-      )}
-
-      {vision && tab === "SCAN" && !flyerImageUrl && (
-        <FlyerUploader onExtractionComplete={handleExtraction} />
-      )}
-
-      {!vision && !flyerImageUrl && <FlyerUploader onExtractionComplete={handleExtraction} />}
-
-      {flyerImageUrl && (
-        <div className="relative flex items-center justify-between overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
-          <div className="flex items-center gap-3">
-            <Image
-              src={flyerImageUrl}
-              alt="Flyer preview"
-              width={48}
-              height={48}
-              unoptimized
-              className="h-12 w-12 rounded-lg border border-slate-200 object-cover"
-            />
-            <span className="text-xs font-semibold text-slate-700">Flyer toegevoegd</span>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start md:gap-6">
+      <div className="space-y-4 md:col-span-5">
+        {/* Tab selection (only if vision capability is enabled) */}
+        {vision && (
+          <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setTab("SCAN")}
+              className={`flex-1 rounded-lg px-3 py-2 transition-all ${
+                tab === "SCAN" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600"
+              }`}
+            >
+              📷 Flyer Scannen
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("MANUAL")}
+              className={`flex-1 rounded-lg px-3 py-2 transition-all ${
+                tab === "MANUAL" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600"
+              }`}
+            >
+              ✏️ Manueel Invoeren
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setFlyerImageUrl(undefined)}
-            className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:text-red-700"
-          >
-            Verwijderen
-          </button>
-        </div>
-      )}
+        )}
 
-      {errorBanner && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-          <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-          <span>{errorBanner}</span>
-        </div>
-      )}
+        {vision && tab === "SCAN" && !flyerImageUrl && (
+          <FlyerUploader onExtractionComplete={handleExtraction} />
+        )}
 
-      {/* Review & Edit Form */}
-      <form
-        onSubmit={(e) => {
-          void handleSubmit(e);
-        }}
-        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-      >
-        <h3 className="mb-2 text-sm font-bold text-slate-900">Quiz Gegevens Controleren</h3>
+        {!vision && !flyerImageUrl && <FlyerUploader onExtractionComplete={handleExtraction} />}
 
-        <QuizMetadataFields
-          title={title}
-          onTitleChange={(value) => {
-            setTitle(value);
-            setMissingFields((prev) => prev.filter((f) => f !== "title"));
-          }}
-          date={date}
-          onDateChange={(value) => {
-            setDate(value);
-            setMissingFields((prev) => prev.filter((f) => f !== "date"));
-          }}
-          time={time}
-          onTimeChange={(value) => {
-            setTime(value);
-            setMissingFields((prev) => prev.filter((f) => f !== "time"));
-          }}
-          location={location}
-          onLocationChange={(value) => {
-            setLocation(value);
-            setMissingFields((prev) => prev.filter((f) => f !== "location"));
-          }}
-          organizerEmail={organizerEmail}
-          onOrganizerEmailChange={setOrganizerEmail}
-          registrationUrl={registrationUrl}
-          onRegistrationUrlChange={setRegistrationUrl}
-          registrationNote={registrationNote}
-          onRegistrationNoteChange={setRegistrationNote}
-          entryFeeAmount={entryFeeAmount}
-          onEntryFeeAmountChange={setEntryFeeAmount}
-          entryFeeUnit={entryFeeUnit}
-          onEntryFeeUnitChange={setEntryFeeUnit}
-          missingFields={missingFields}
-          disabled={loading}
-          teamSizeControl={
-            <div>
-              <p className="mb-1 block text-xs font-bold text-slate-700">Max Spelers *</p>
-              <Stepper
-                value={Number(maxTeamSize) || 4}
-                min={1}
-                max={10}
-                onChange={(val) => {
-                  setMaxTeamSize(String(val));
-                  setMissingFields((prev) => prev.filter((f) => f !== "maxTeamSize"));
-                }}
+        {flyerImageUrl && (
+          <div className="relative flex items-center justify-between overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
+            <div className="flex items-center gap-3">
+              <Image
+                src={flyerImageUrl}
+                alt="Flyer preview"
+                width={48}
+                height={48}
+                unoptimized
+                className="h-12 w-12 rounded-lg border border-slate-200 object-cover"
               />
+              <span className="text-xs font-semibold text-slate-700">Flyer toegevoegd</span>
             </div>
-          }
-        />
+            <button
+              type="button"
+              onClick={() => setFlyerImageUrl(undefined)}
+              className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:text-red-700"
+            >
+              Verwijderen
+            </button>
+          </div>
+        )}
+      </div>
 
-        {/* Submit button */}
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-4 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-[0.99] disabled:opacity-50"
+      <div className="space-y-4 md:col-span-7">
+        {errorBanner && (
+          <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+            <span>{errorBanner}</span>
+          </div>
+        )}
+
+        {/* Review & Edit Form */}
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(e);
+          }}
+          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
         >
-          {loading ? "Opslaan..." : "Quiz Toevoegen & Delen"}
-        </button>
-      </form>
+          <h3 className="mb-2 text-sm font-bold text-slate-900">Quiz Gegevens Controleren</h3>
+
+          <QuizMetadataFields
+            title={title}
+            onTitleChange={(value) => {
+              setTitle(value);
+              setMissingFields((prev) => prev.filter((f) => f !== "title"));
+            }}
+            date={date}
+            onDateChange={(value) => {
+              setDate(value);
+              setMissingFields((prev) => prev.filter((f) => f !== "date"));
+            }}
+            time={time}
+            onTimeChange={(value) => {
+              setTime(value);
+              setMissingFields((prev) => prev.filter((f) => f !== "time"));
+            }}
+            location={location}
+            onLocationChange={(value) => {
+              setLocation(value);
+              setMissingFields((prev) => prev.filter((f) => f !== "location"));
+            }}
+            organizerEmail={organizerEmail}
+            onOrganizerEmailChange={setOrganizerEmail}
+            registrationUrl={registrationUrl}
+            onRegistrationUrlChange={setRegistrationUrl}
+            registrationNote={registrationNote}
+            onRegistrationNoteChange={setRegistrationNote}
+            entryFeeAmount={entryFeeAmount}
+            onEntryFeeAmountChange={setEntryFeeAmount}
+            entryFeeUnit={entryFeeUnit}
+            onEntryFeeUnitChange={setEntryFeeUnit}
+            missingFields={missingFields}
+            disabled={loading}
+            teamSizeControl={
+              <div>
+                <p className="mb-1 block text-xs font-bold text-slate-700">Max Spelers *</p>
+                <Stepper
+                  value={Number(maxTeamSize) || 4}
+                  min={1}
+                  max={10}
+                  onChange={(val) => {
+                    setMaxTeamSize(String(val));
+                    setMissingFields((prev) => prev.filter((f) => f !== "maxTeamSize"));
+                  }}
+                />
+              </div>
+            }
+          />
+
+          {/* Submit button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-4 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-[0.99] disabled:opacity-50"
+          >
+            {loading ? "Opslaan..." : "Quiz Toevoegen & Delen"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

@@ -47,7 +47,7 @@ function DashboardQuizList({
 }>) {
   if (initialQuizzes.length === 0) {
     return (
-      <div className="my-4 space-y-4 rounded-3xl border border-slate-200 bg-white px-4 py-16 text-center shadow-xs">
+      <div className="mx-auto my-4 max-w-md space-y-4 rounded-3xl border border-slate-200 bg-white px-4 py-16 text-center shadow-xs">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-2xl text-blue-600">
           🏆
         </div>
@@ -78,7 +78,7 @@ function DashboardQuizList({
   }
 
   return (
-    <>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
       {filteredQuizzes.map((quiz) => (
         <QuizCard
           key={quiz.id}
@@ -105,7 +105,7 @@ function DashboardQuizList({
           }}
         />
       ))}
-    </>
+    </div>
   );
 }
 
@@ -133,20 +133,22 @@ export function QuizzesDashboard({
   });
 
   return (
-    <div className="flex flex-1 flex-col p-4 pb-20">
+    <div className="flex flex-1 flex-col p-4 pb-20 sm:px-6 landscape-short:pb-16">
       {/* Header */}
-      <div className="mb-4 flex items-center justify-between pt-2">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 pt-2 landscape-short:mb-2 landscape-short:pt-0">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
             <Trophy className="h-4 w-4" />
           </div>
-          <div>
-            <h1 className="text-lg leading-none font-bold text-slate-900">{resolvedTeamName}</h1>
+          <div className="min-w-0">
+            <h1 className="truncate text-lg leading-none font-bold text-slate-900">
+              {resolvedTeamName}
+            </h1>
             <p className="mt-0.5 text-xs text-slate-500">Jullie kwisagenda</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {isAdmin && (
             <Link
               href="/admin"

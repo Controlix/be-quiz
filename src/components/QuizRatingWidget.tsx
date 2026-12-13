@@ -60,7 +60,7 @@ export function QuizRatingWidget({
 
   if (!isEligible) {
     return (
-      <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h4 className="text-sm font-bold text-slate-800">Teambeoordeling</h4>
         {summary.count > 0 && summary.average !== null ? (
           <div className="mt-2 flex items-center gap-2">
@@ -81,7 +81,7 @@ export function QuizRatingWidget({
   const activeDisplayScore = hoverScore ?? activeScore ?? 0;
 
   return (
-    <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between">
         <h4 className="text-sm font-bold text-slate-900">Hoe was deze quiz?</h4>
         {activeScore !== null && (

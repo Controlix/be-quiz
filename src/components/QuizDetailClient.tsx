@@ -334,15 +334,16 @@ export function QuizDetailClient({
   const reservePosition = isReserve ? currentUserIndex - maxTeamSize + 1 : null;
   const isEligible = currentUserIndex !== -1 && !isReserve;
   const isConcluded = isQuizConcluded(new Date(quizDetails.startsAt), quizDetails.durationMinutes);
+  const isCancelled = quizDetails.status === "CANCELLED";
   const isPersonalLocked = isPersonalRsvpLocked(quizDetails);
   const isLockedForUser = isQuizLockedForUser(quizDetails, isAdmin ? "ADMIN" : "USER");
 
   const dateStr = formatEuropeanDateTime(quizDetails.startsAt);
 
   return (
-    <div className="flex flex-1 flex-col p-4 pb-20">
+    <div className="flex flex-1 flex-col p-4 pb-20 sm:px-6 landscape-short:pb-16">
       {/* Top Navigation */}
-      <div className="mb-4 flex items-center justify-between pt-1">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pt-1 landscape-short:mb-2">
         <Link
           href="/quizzes"
           className="-ml-1 inline-flex items-center gap-1 rounded-lg p-1 text-sm font-semibold text-slate-600 hover:text-slate-900"
@@ -374,153 +375,169 @@ export function QuizDetailClient({
         </div>
       </div>
 
-      {/* Flyer Banner / Poster */}
-      {quizDetails.flyerImageUrl ? (
-        <div className="relative mb-4 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm">
-          <button
-            type="button"
-            onClick={() => setIsFlyerOpen(true)}
-            aria-label="Bekijk volledige flyer"
-            className="group relative block w-full cursor-pointer text-left focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset"
-          >
-            <Image
-              src={quizDetails.flyerImageUrl}
-              alt={`Flyer voor ${quizDetails.title}`}
-              width={800}
-              height={400}
-              unoptimized
-              className="max-h-64 w-full object-cover object-top"
-            />
-            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors group-hover:bg-slate-900/90">
-              <Maximize2 className="h-3 w-3" />
-              <span>Bekijk volledige flyer</span>
-            </span>
-          </button>
-          <div className="pointer-events-none absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 text-white">
-            <h2 className="text-base font-bold drop-shadow-sm">{quizDetails.title}</h2>
-            <span className="mt-0.5 inline-block rounded-full bg-white/20 px-2 py-0.5 text-[11px] backdrop-blur-xs">
-              {team?.name || "De Quizvrienden"}
-            </span>
-          </div>
-        </div>
-      ) : (
-        <div className="relative mb-4 flex h-32 w-full flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-4 text-white shadow-sm">
-          <span className="mb-1 text-3xl">🏆</span>
-          <h2 className="text-center text-lg font-bold drop-shadow-sm">{quizDetails.title}</h2>
-          <span className="mt-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs backdrop-blur-xs">
-            {team?.name || "De Quizvrienden"}
-          </span>
-        </div>
-      )}
-
-      {/* Meta Details Card */}
-      <div className="mb-4 space-y-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700 shadow-sm">
-        <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 shrink-0 text-blue-600" />
-          <span suppressHydrationWarning className="font-medium">
-            {dateStr}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 shrink-0 text-blue-600" />
-          <span>{quizDetails.location}</span>
-        </div>
-        {quizDetails.entryFee && (
-          <div className="flex items-center gap-2">
-            <Coins className="h-4 w-4 shrink-0 text-amber-600" />
-            <span>Inschrijvingsgeld: {quizDetails.entryFee}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Quiz Rating Widget (Concluded Quizzes) */}
-      {ratingSummary && (
-        <QuizRatingWidget
-          quizId={quizDetails.id}
-          summary={ratingSummary}
-          isConcluded={isConcluded}
-          isEligible={isEligible}
-          isCancelled={quizDetails.status === "CANCELLED"}
-          onRatingChange={setRatingSummary}
-        />
-      )}
-
-      {/* Interactive RSVP Control */}
-      <RsvpControl
-        currentStatus={currentUserRsvp}
-        onRsvpChange={(status) => {
-          void handleRsvpChange(status);
-        }}
-        reservePosition={reservePosition}
-        isLocked={isPersonalLocked}
-        isAdmin={isAdmin}
-      />
-
-      {/* Guest & Admin Member Addition */}
-      {!isLockedForUser && (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsAddGuestOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
-          >
-            <UserPlus className="h-3.5 w-3.5 text-blue-600" />
-            <span>+ Gast toevoegen</span>
-          </button>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setIsEnrollMemberOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
-            >
-              <UserPlus className="h-3.5 w-3.5 text-blue-600" />
-              <span>+ Teamlid toevoegen</span>
-            </button>
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-12 md:items-start md:gap-6">
+        {/* Left Column on Desktop/Tablet (contents on mobile to preserve exact portrait order) */}
+        <div className="contents md:col-span-6 md:block md:space-y-4 lg:col-span-7">
+          {/* Flyer Banner / Poster */}
+          {quizDetails.flyerImageUrl ? (
+            <div className="relative order-1 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm md:order-none">
+              <button
+                type="button"
+                onClick={() => setIsFlyerOpen(true)}
+                aria-label="Bekijk volledige flyer"
+                className="group relative block w-full cursor-pointer text-left focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset"
+              >
+                <Image
+                  src={quizDetails.flyerImageUrl}
+                  alt={`Flyer voor ${quizDetails.title}`}
+                  width={800}
+                  height={400}
+                  unoptimized
+                  className="max-h-64 w-full object-cover object-top landscape-short:max-h-36"
+                />
+                <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors group-hover:bg-slate-900/90">
+                  <Maximize2 className="h-3 w-3" />
+                  <span>Bekijk volledige flyer</span>
+                </span>
+              </button>
+              <div className="pointer-events-none absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 text-white">
+                <h2 className="text-base font-bold drop-shadow-sm">{quizDetails.title}</h2>
+                <span className="mt-0.5 inline-block rounded-full bg-white/20 px-2 py-0.5 text-[11px] backdrop-blur-xs">
+                  {team?.name || "De Quizvrienden"}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="relative order-1 flex h-32 w-full flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-4 text-white shadow-sm md:order-none landscape-short:h-24">
+              <span className="mb-1 text-3xl">🏆</span>
+              <h2 className="text-center text-lg font-bold drop-shadow-sm">{quizDetails.title}</h2>
+              <span className="mt-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs backdrop-blur-xs">
+                {team?.name || "De Quizvrienden"}
+              </span>
+            </div>
           )}
+
+          {/* Meta Details Card */}
+          <div className="order-2 space-y-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700 shadow-sm md:order-none">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 shrink-0 text-blue-600" />
+              <span suppressHydrationWarning className="font-medium">
+                {dateStr}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 shrink-0 text-blue-600" />
+              <span className="min-w-0 break-words">{quizDetails.location}</span>
+            </div>
+            {quizDetails.entryFee && (
+              <div className="flex items-center gap-2">
+                <Coins className="h-4 w-4 shrink-0 text-amber-600" />
+                <span>Inschrijvingsgeld: {quizDetails.entryFee}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Quiz Rating Widget (Concluded Quizzes) */}
+          {ratingSummary && isConcluded && !isCancelled && (
+            <div className="order-3 md:order-none">
+              <QuizRatingWidget
+                quizId={quizDetails.id}
+                summary={ratingSummary}
+                isConcluded={isConcluded}
+                isEligible={isEligible}
+                isCancelled={isCancelled}
+                onRatingChange={setRatingSummary}
+              />
+            </div>
+          )}
+
+          {/* Actions (Registration channels, Payment, WhatsApp) */}
+          <div className="order-7 md:order-none">
+            <ActionToolbar
+              quizId={quizDetails.id}
+              quizTitle={quizDetails.title}
+              quizDate={new Date(quizDetails.startsAt)}
+              location={quizDetails.location}
+              durationMinutes={quizDetails.durationMinutes}
+              organizerEmail={quizDetails.organizerEmail || undefined}
+              registrationUrl={quizDetails.registrationUrl || undefined}
+              registrationNote={quizDetails.registrationNote || undefined}
+              isRegistered={isRegistered}
+              isPaid={isPaid}
+              paidByName={team?.paidBy?.name}
+              teamName={team?.name || "De Quizvrienden"}
+              contactName={currentMemberName}
+              isLocked={isLockedForUser}
+              onRegisterToggle={() => {
+                void handleRegisterToggle();
+              }}
+              onPaymentToggle={() => {
+                void handlePaymentToggle();
+              }}
+            />
+          </div>
         </div>
-      )}
 
-      {/* Lineup & Reserve List */}
-      <TeamLineup
-        attendees={attendees}
-        declinedMembers={declinedMembers}
-        maxTeamSize={maxTeamSize}
-        isAdmin={isAdmin}
-        isLocked={isLockedForUser}
-        currentMemberId={currentMemberId}
-        onAdminOverrideDecline={handleAdminOverrideDecline}
-        onAdminOverrideAttend={(memberId) => {
-          void handleAdminOverrideAttend(memberId);
-        }}
-        onRemoveGuest={(rsvpId) => {
-          void handleRemoveGuest(rsvpId);
-        }}
-        onReorder={handleReorder}
-      />
+        {/* Right Column on Desktop/Tablet (contents on mobile to preserve exact portrait order) */}
+        <div className="contents md:col-span-6 md:block md:space-y-4 lg:col-span-5">
+          {/* Interactive RSVP Control */}
+          <div className="order-4 md:order-none">
+            <RsvpControl
+              currentStatus={currentUserRsvp}
+              onRsvpChange={(status) => {
+                void handleRsvpChange(status);
+              }}
+              reservePosition={reservePosition}
+              isLocked={isPersonalLocked}
+              isAdmin={isAdmin}
+            />
+          </div>
 
-      {/* Actions (Registration channels, Payment, WhatsApp) */}
-      <ActionToolbar
-        quizId={quizDetails.id}
-        quizTitle={quizDetails.title}
-        quizDate={new Date(quizDetails.startsAt)}
-        location={quizDetails.location}
-        durationMinutes={quizDetails.durationMinutes}
-        organizerEmail={quizDetails.organizerEmail || undefined}
-        registrationUrl={quizDetails.registrationUrl || undefined}
-        registrationNote={quizDetails.registrationNote || undefined}
-        isRegistered={isRegistered}
-        isPaid={isPaid}
-        paidByName={team?.paidBy?.name}
-        teamName={team?.name || "De Quizvrienden"}
-        contactName={currentMemberName}
-        isLocked={isLockedForUser}
-        onRegisterToggle={() => {
-          void handleRegisterToggle();
-        }}
-        onPaymentToggle={() => {
-          void handlePaymentToggle();
-        }}
-      />
+          {/* Guest & Admin Member Addition */}
+          {!isLockedForUser && (
+            <div className="order-5 flex flex-wrap items-center gap-2 md:order-none">
+              <button
+                type="button"
+                onClick={() => setIsAddGuestOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
+              >
+                <UserPlus className="h-3.5 w-3.5 text-blue-600" />
+                <span>+ Gast toevoegen</span>
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setIsEnrollMemberOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
+                >
+                  <UserPlus className="h-3.5 w-3.5 text-blue-600" />
+                  <span>+ Teamlid toevoegen</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Lineup & Reserve List */}
+          <div className="order-6 md:order-none">
+            <TeamLineup
+              attendees={attendees}
+              declinedMembers={declinedMembers}
+              maxTeamSize={maxTeamSize}
+              isAdmin={isAdmin}
+              isLocked={isLockedForUser}
+              currentMemberId={currentMemberId}
+              onAdminOverrideDecline={handleAdminOverrideDecline}
+              onAdminOverrideAttend={(memberId) => {
+                void handleAdminOverrideAttend(memberId);
+              }}
+              onRemoveGuest={(rsvpId) => {
+                void handleRemoveGuest(rsvpId);
+              }}
+              onReorder={handleReorder}
+            />
+          </div>
+        </div>
+      </div>
 
       {quizDetails.flyerImageUrl && (
         <FlyerLightbox

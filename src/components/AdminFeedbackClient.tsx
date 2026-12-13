@@ -169,7 +169,7 @@ export function AdminFeedbackClient({ initialFeedbacks }: Readonly<AdminFeedback
   return (
     <div className="space-y-4">
       {/* Status Filter Tabs */}
-      <div className="flex gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+      <div className="flex w-full gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
         <button
           type="button"
           onClick={() => setStatusFilter("OPEN")}
@@ -197,7 +197,7 @@ export function AdminFeedbackClient({ initialFeedbacks }: Readonly<AdminFeedback
           }`}
         >
           <span>Opgelost</span>
-          <span className="text-[10px] text-slate-400">({resolvedCount})</span>
+          <span className="text-[10px] text-slate-600">({resolvedCount})</span>
         </button>
 
         <button
@@ -214,7 +214,7 @@ export function AdminFeedbackClient({ initialFeedbacks }: Readonly<AdminFeedback
       </div>
 
       {/* Category Sub-Filters */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+      <div className="flex w-full gap-1.5 overflow-x-auto pb-1 text-xs">
         <button
           type="button"
           onClick={() => setCategoryFilter("ALL")}
@@ -262,86 +262,88 @@ export function AdminFeedbackClient({ initialFeedbacks }: Readonly<AdminFeedback
       </div>
 
       {/* Feedback List */}
-      <div className="space-y-3">
-        {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-            Geen meldingen gevonden voor deze selectie.
-          </div>
-        ) : (
-          filtered.map((item) => (
+      {filtered.length === 0 ? (
+        <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+          Geen meldingen gevonden voor deze selectie.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+          {filtered.map((item) => (
             <div
               key={item.id}
-              className={`rounded-2xl border p-4 transition-all ${
+              className={`flex h-full flex-col justify-between rounded-2xl border p-4 transition-all ${
                 item.isResolved
                   ? "border-slate-200 bg-slate-50/70 text-slate-600"
                   : "border-slate-200 bg-white shadow-xs"
               }`}
             >
-              {/* Top row: Category, Member, Timestamp */}
-              <div className="mb-2 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  {getCategoryBadge(item.category)}
-                  <span className="text-xs font-bold text-slate-800">
-                    {item.member?.name || "Onbekend lid"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                  <Clock className="h-3 w-3" />
-                  <span>{formatEuropeanDateTime(new Date(item.createdAt))}</span>
-                </div>
-              </div>
-
-              {/* Message text */}
-              <p className="mb-3 text-xs leading-relaxed font-normal whitespace-pre-wrap text-slate-900">
-                {item.message}
-              </p>
-
-              {/* Screenshot thumbnail if available */}
-              {item.screenshot && (
-                <div className="mb-3">
-                  <button
-                    type="button"
-                    onClick={() => setActiveScreenshotUrl(item.screenshot ?? null)}
-                    aria-label="Screenshot vergroten"
-                    className="group relative inline-block max-w-[200px] cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition-all hover:border-blue-400"
-                  >
-                    <Image
-                      src={item.screenshot}
-                      alt={`Screenshot voor ${item.id}`}
-                      width={200}
-                      height={96}
-                      unoptimized
-                      className="max-h-24 w-auto object-cover transition-opacity group-hover:opacity-90"
-                    />
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/20 text-white opacity-0 transition-opacity group-hover:opacity-100">
-                      <Maximize2 className="h-4 w-4" />
+              <div className="space-y-3">
+                {/* Top row: Category, Member, Timestamp */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {getCategoryBadge(item.category)}
+                    <span className="truncate text-xs font-bold text-slate-800">
+                      {item.member?.name || "Onbekend lid"}
                     </span>
-                  </button>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1 text-[11px] text-slate-600">
+                    <Clock className="h-3 w-3" />
+                    <span>{formatEuropeanDateTime(new Date(item.createdAt))}</span>
+                  </div>
                 </div>
-              )}
 
-              {/* Diagnostics metadata row */}
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-1 rounded-xl border border-slate-200/60 bg-slate-50 p-2 text-[10px] text-slate-500">
-                <span
-                  className="flex max-w-[200px] items-center gap-1 truncate"
-                  title={item.pageUrl}
-                >
-                  <ExternalLink className="h-3 w-3 text-slate-400" />
-                  <span className="font-mono">{item.pageUrl}</span>
-                </span>
-                {item.userAgent && (
-                  <span
-                    className="flex max-w-[150px] items-center gap-1 truncate text-slate-400"
-                    title={item.userAgent}
-                  >
-                    <Laptop className="h-3 w-3" />
-                    <span>{item.userAgent.split(" ")[0]}</span>
-                  </span>
+                {/* Message text */}
+                <p className="text-xs leading-relaxed font-normal break-words whitespace-pre-wrap text-slate-900">
+                  {item.message}
+                </p>
+
+                {/* Screenshot thumbnail if available */}
+                {item.screenshot && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveScreenshotUrl(item.screenshot ?? null)}
+                      aria-label="Screenshot vergroten"
+                      className="group relative inline-block max-w-[200px] cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition-all hover:border-blue-400"
+                    >
+                      <Image
+                        src={item.screenshot}
+                        alt={`Screenshot voor ${item.id}`}
+                        width={200}
+                        height={96}
+                        unoptimized
+                        className="max-h-24 w-auto object-cover transition-opacity group-hover:opacity-90"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/20 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                        <Maximize2 className="h-4 w-4" />
+                      </span>
+                    </button>
+                  </div>
                 )}
+
+                {/* Diagnostics metadata row */}
+                <div className="flex flex-wrap items-center justify-between gap-1 rounded-xl border border-slate-200/60 bg-slate-50 p-2 text-[10px] text-slate-500">
+                  <span
+                    className="flex max-w-[200px] items-center gap-1 truncate"
+                    title={item.pageUrl}
+                  >
+                    <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" />
+                    <span className="truncate font-mono">{item.pageUrl}</span>
+                  </span>
+                  {item.userAgent && (
+                    <span
+                      className="flex max-w-[150px] items-center gap-1 truncate text-slate-600"
+                      title={item.userAgent}
+                    >
+                      <Laptop className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{item.userAgent.split(" ")[0]}</span>
+                    </span>
+                  )}
+                </div>
               </div>
 
               {/* Action Toolbar */}
-              <div className="flex items-center justify-between border-t border-slate-100 pt-1">
+              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -350,7 +352,7 @@ export function AdminFeedbackClient({ initialFeedbacks }: Readonly<AdminFeedback
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     item.isResolved
                       ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      : "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
+                      : "bg-emerald-700 text-white shadow-xs hover:bg-emerald-800"
                   }`}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -367,9 +369,9 @@ export function AdminFeedbackClient({ initialFeedbacks }: Readonly<AdminFeedback
                 </button>
               </div>
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

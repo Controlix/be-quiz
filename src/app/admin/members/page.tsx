@@ -21,7 +21,7 @@ export default async function AdminMembersPage() {
   });
 
   return (
-    <div className="flex flex-1 flex-col p-4 pb-20">
+    <div className="flex flex-1 flex-col p-4 pb-20 sm:px-6 landscape-short:pb-16">
       <div className="mb-4 flex items-center justify-between pt-1">
         <Link
           href="/quizzes"

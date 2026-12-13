@@ -23,6 +23,6 @@ _(See root [`DEPLOYMENT.md`](../DEPLOYMENT.md) for the step-by-step Dokploy / Do
 
 - **Topic Archives (`docs/<topic>/archive/`):** Any `archive/` subfolder beneath a topic folder (for example, [`docs/deployment/archive/`](./deployment/archive/vercel.md)) contains superseded or retired guides kept strictly for historical reference.
 - **Superpowers Lifecycle (`docs/superpowers/`):**
-  - `specs/`, `plans/`, `reviews/`, `audit/` — design and execution artifacts.
+  - `specs/`, `plans/`, `reviews/`, `audit/` — design, execution, and cost-tracking artifacts (including [`audit/implementation-costs.md`](./superpowers/audit/implementation-costs.md)).
   - `feedback/inbox/` — dated intake notes pending triage or resolution.
   - `feedback/archive-*.md` — completed milestone and retired roadmap item archives.

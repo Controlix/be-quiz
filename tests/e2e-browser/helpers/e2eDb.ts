@@ -79,6 +79,52 @@ export async function seedE2eState(): Promise<E2eSeedResult> {
   };
 }
 
+export async function seedMultiQuizE2eState(): Promise<E2eSeedResult> {
+  const seeded = await seedE2eState();
+
+  await prisma.member.create({
+    data: {
+      name: "Pieter",
+      role: "ADMIN",
+      pinHash: hashToken("9012"),
+    },
+  });
+
+  const extraQuizzes = [
+    { title: "E2E Zondag Quiz", location: "Antwerpen", daysAhead: 14 },
+    { title: "E2E Kwisavond", location: "Leuven", daysAhead: 21 },
+    { title: "E2E Finale Quiz", location: "Brugge", daysAhead: 28 },
+  ];
+
+  for (const item of extraQuizzes) {
+    await prisma.quiz.create({
+      data: {
+        title: item.title,
+        location: item.location,
+        startsAt: new Date(Date.now() + item.daysAhead * 24 * 60 * 60 * 1000),
+        createdById: seeded.adminId,
+        team: {
+          create: {
+            name: "Onze Quizploeg",
+            maxTeamSize: 4,
+          },
+        },
+      },
+    });
+  }
+
+  await prisma.feedback.create({
+    data: {
+      category: "IDEA",
+      message: "E2E Feedback voor responsieve kaartweergave",
+      pageUrl: "/quizzes",
+      memberId: seeded.adminId,
+    },
+  });
+
+  return seeded;
+}
+
 export async function disconnectE2eDb(): Promise<void> {
   await prisma.$disconnect();
 }
