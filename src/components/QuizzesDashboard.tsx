@@ -125,7 +125,12 @@ export function QuizzesDashboard({
     ARCHIEF: initialQuizzes.filter((q) => categorizeQuizForTabs(q) === "ARCHIEF").length,
   };
 
-  const filteredQuizzes = initialQuizzes.filter((q) => categorizeQuizForTabs(q) === activeTab);
+  const tabQuizzes = initialQuizzes.filter((q) => categorizeQuizForTabs(q) === activeTab);
+  const filteredQuizzes = [...tabQuizzes].sort((a, b) => {
+    const timeA = new Date(a.startsAt).getTime();
+    const timeB = new Date(b.startsAt).getTime();
+    return activeTab === "ARCHIEF" ? timeB - timeA : timeA - timeB;
+  });
 
   return (
     <div className="flex flex-1 flex-col p-4 pb-20">

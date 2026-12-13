@@ -5,6 +5,18 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.16.0] - 2026-12-13
+
+### Changed
+
+- **Dashboard Quiz Ordering by Proximity to Now (`src/components/QuizzesDashboard.tsx`, `tests/components/QuizzesDashboardOrdering.test.tsx`):**
+  - Updated `/quizzes` dashboard timeline sorting so quizzes closest to "now" are always presented at the top:
+    - **"In Beraad" & "Gepland" (Upcoming):** Ordered ascending by `startsAt` (`startsAt ASC`) so the nearest upcoming quizzes appear at the top.
+    - **"Archief" (Past / Concluded / Cancelled):** Ordered descending by `startsAt` (`startsAt DESC`) so the most recently concluded quizzes appear at the top, avoiding the need to scroll through past history.
+  - Implemented as a pure state derivation in `QuizzesDashboard` (`[...tabQuizzes].sort(...)`) preserving the underlying `initialQuizzes` array and database query contracts without mutation (`ADR 0003`).
+
+---
+
 ## [v2.15.0] - 2026-12-12
 
 ### Added
