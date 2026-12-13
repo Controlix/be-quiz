@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { emitCliOutput, parseOutOption } from "./lib/cliOutput";
 
 export interface ChangelogItem {
   category: string;
@@ -284,8 +285,38 @@ function attributeCosts(
   };
 }
 
+const USD_TO_EUR_RATE = 0.92421;
+const USD_TO_EUR_FIXED_ON = "2026-12-13";
+const USD_TO_EUR_ECB_DATE = "2026-12-11";
+
+function toEur(usd: number): number {
+  return usd * USD_TO_EUR_RATE;
+}
+
 function formatUsd(amount: number): string {
   return `$${amount.toFixed(2)}`;
+}
+
+function formatEur(amount: number): string {
+  return `€${toEur(amount).toFixed(2)}`;
+}
+
+function formatCurrencyPair(usd: number): string {
+  return `${formatUsd(usd)} (${formatEur(usd)})`;
+}
+
+function formatPerItemCost(totalUsd: number, itemCount: number): string {
+  if (itemCount <= 0) {
+    return "—";
+  }
+  const perItemUsd = totalUsd / itemCount;
+  const prefix = itemCount > 1 ? "~" : "";
+  return `${prefix}${formatUsd(perItemUsd)} / ${prefix}${formatEur(perItemUsd)}`;
+}
+
+function formatItemShareBadge(totalUsd: number, itemCount: number): string {
+  const base = formatPerItemCost(totalUsd, itemCount);
+  return itemCount > 1 ? `${base} share` : base;
 }
 
 function renderReport(
@@ -294,34 +325,42 @@ function renderReport(
   postReleaseSessions: number,
   totalSessions: number
 ): string {
-  const totalCost = releases.reduce((sum, r) => sum + r.cost, 0) + postReleaseCost;
+  const releasedCost = releases.reduce((sum, r) => sum + r.cost, 0);
+  const releasedItems = releases.reduce((sum, r) => sum + r.items.length, 0);
+  const totalCost = releasedCost + postReleaseCost;
+  const avgReleasedPerItem = formatPerItemCost(releasedCost, releasedItems);
+
   const lines: string[] = [
     "# BE-Quiz Changelog Cost Breakdown (Local Snapshot)",
     "",
-    `> Generated: ${new Date().toISOString()} · Total OpenCode API-equivalent cost across ${totalSessions} sessions/subagents: **${formatUsd(totalCost)}**`,
-    "> Methodology: Subagents and single-window sessions are attributed by `(prevTagTime, tagTime]`; multi-release parent sessions are split proportionally by assistant message timestamps. Item costs within multi-bullet releases show an equal proportional share (`~$X.XX`).",
+    `> Generated: ${new Date().toISOString()} · Total OpenCode API-equivalent cost across ${totalSessions} sessions/subagents: **${formatCurrencyPair(totalCost)}** · Released items: ${releasedItems} (avg **${avgReleasedPerItem}** per item)`,
+    `> Fixed FX Rate: **1 USD = ${USD_TO_EUR_RATE} EUR** (fixed on ${USD_TO_EUR_FIXED_ON}; ECB reference rate ${USD_TO_EUR_ECB_DATE}).`,
+    "> Methodology: Subagents and single-window sessions are attributed by `(prevTagTime, tagTime]`; multi-release parent sessions are split proportionally by assistant message timestamps. Item costs within multi-bullet releases show an equal proportional share (`~$X.XX / ~€Y.YY`).",
     "",
     "## Summary by Release",
     "",
-    "| Release | Date | Cost (API Equiv.) | Sessions / Subagents | Items |",
-    "| :--- | :---: | :---: | :---: | :---: |",
-    `| Post-${releases[0]?.version ?? "latest"} (unreleased) | — | ${formatUsd(postReleaseCost)} | ${postReleaseSessions} | — |`,
+    "| Release | Date | Cost (USD) | Cost (EUR) | Cost / Item | Sessions / Subagents | Items |",
+    "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    `| Post-${releases[0]?.version ?? "latest"} (unreleased) | — | ${formatUsd(postReleaseCost)} | ${formatEur(postReleaseCost)} | — | ${postReleaseSessions} | — |`,
   ];
 
   for (const rel of releases) {
+    const perItemCell = formatPerItemCost(rel.cost, rel.items.length);
     lines.push(
-      `| ${rel.version} | ${rel.date} | **${formatUsd(rel.cost)}** | ${rel.sessionHits} | ${rel.items.length} |`
+      `| ${rel.version} | ${rel.date} | **${formatUsd(rel.cost)}** | **${formatEur(rel.cost)}** | ${perItemCell} | ${rel.sessionHits} | ${rel.items.length} |`
     );
   }
 
   lines.push("", "---", "", "## Changelog Items with Attributed Cost", "");
 
   for (const rel of releases) {
+    const itemLabel = rel.items.length === 1 ? "item" : "items";
+    const perItemSummary =
+      rel.items.length > 0 ? ` · ${formatPerItemCost(rel.cost, rel.items.length)} per item` : "";
     lines.push(
-      `### [${rel.version}] - ${rel.date} — **${formatUsd(rel.cost)}** (${rel.sessionHits} sessions/subagents)`
+      `### [${rel.version}] - ${rel.date} — **${formatCurrencyPair(rel.cost)}**${perItemSummary} (${rel.sessionHits} sessions/subagents, ${rel.items.length} ${itemLabel})`
     );
-    const perItem = rel.items.length > 0 ? rel.cost / rel.items.length : 0;
-    const shareLabel = rel.items.length > 1 ? `~${formatUsd(perItem)} share` : formatUsd(perItem);
+    const shareLabel = formatItemShareBadge(rel.cost, rel.items.length);
     let lastCategory = "";
 
     for (const item of rel.items) {
@@ -340,7 +379,7 @@ function renderReport(
 function main(): void {
   const cwd = process.cwd();
   const changelogPath = path.join(cwd, "CHANGELOG.md");
-  const outPath = path.join(cwd, "temp", "changelog-costs.md");
+  const outArg = parseOutOption(process.argv.slice(2));
 
   const markdown = fs.readFileSync(changelogPath, "utf-8");
   const releasesDesc = parseChangelogReleases(markdown);
@@ -351,9 +390,7 @@ function main(): void {
   const { releases, postReleaseCost, postReleaseSessions } = attributeCosts(windows, sessions);
   const report = renderReport(releases, postReleaseCost, postReleaseSessions, sessions.length);
 
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, report, "utf-8");
-  console.log(`Wrote ${path.relative(cwd, outPath)} (${releases.length} releases).`);
+  emitCliOutput(report, outArg, `${releases.length} releases`);
 }
 
 if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] || "")).href) {

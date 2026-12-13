@@ -1,5 +1,6 @@
 import { execFileSync } from "child_process";
 import { existsSync } from "fs";
+import { emitCliOutput, parseOutOption } from "./lib/cliOutput";
 
 interface TagInfo {
   tag: string;
@@ -162,26 +163,27 @@ export function renderAsciiBarChart(stats: ReleaseRow[]): string {
   return lines.join("\n");
 }
 
-function main() {
-  const isJson = process.argv.includes("--json");
-  const stats = generateReleaseStats();
-
-  if (isJson) {
-    console.log(JSON.stringify(stats, null, 2));
-    return;
-  }
-
-  console.log(
-    "\n| Version | Date | Description | Prod LOC | Test LOC | Test / Prod | Suites | Net Delta (Prod/Test) |"
-  );
-  console.log("|:---|:---:|:---|:---:|:---:|:---:|:---:|:---:|");
+function renderReleaseStatsMarkdown(stats: ReleaseRow[]): string {
+  const lines: string[] = [
+    "| Version | Date | Description | Prod LOC | Test LOC | Test / Prod | Suites | Net Delta (Prod/Test) |",
+    "|:---|:---:|:---|:---:|:---:|:---:|:---:|:---:|",
+  ];
   for (const r of stats) {
-    console.log(
+    lines.push(
       `| **${r.tag}** | ${r.date} | ${r.subject} | ${r.prodLines.toLocaleString()} | ${r.testLines.toLocaleString()} | **${r.ratio}** | ${r.testFileCount} | \`${r.deltaProd} / ${r.deltaTest}\` |`
     );
   }
+  lines.push(renderAsciiBarChart(stats));
+  return lines.join("\n");
+}
 
-  console.log(renderAsciiBarChart(stats));
+function main() {
+  const isJson = process.argv.includes("--json");
+  const outArg = parseOutOption(process.argv.slice(2));
+  const stats = generateReleaseStats();
+
+  const output = isJson ? JSON.stringify(stats, null, 2) : renderReleaseStatsMarkdown(stats);
+  emitCliOutput(output, outArg, `${stats.length} releases`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
