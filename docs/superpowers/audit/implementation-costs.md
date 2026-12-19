@@ -8,11 +8,11 @@ Actual OpenCode session costs across shipped releases can also be audited locall
 
 ## Summary at a Glance
 
-| Feature                                                 | Status / Release                                                | Initial Est. | Updated Scope Est.                         | Actual (OpenCode API Equiv.)             |
-| :------------------------------------------------------ | :-------------------------------------------------------------- | :----------- | :----------------------------------------- | :--------------------------------------- |
-| **[#F.6] Responsive Tablet & Rotation Layout**          | Shipped ([`v2.17.0`](../feedback/archive-v2.17.0-completed.md)) | ~$0.60–$0.90 | ~$1.70–$2.75                               | **~$7.42** _(controller + 13 subagents)_ |
-| **[#F.4] External PocketBase Feedback & Resend Alerts** | Shipped ([`v2.18.0`](../feedback/archive-v2.18.0-completed.md)) | ~$0.25–$0.45 | ~$1.50–$2.50 _(ADR 0016 + 1-step DB drop)_ | _Pending final `stats:costs` audit_      |
-| **[#A.3] Venue Maps & Address Separation**              | Open (Tier 1)                                                   | ~$1.40–$2.25 | _Pending brainstorm_                       | _Not yet started_                        |
+| Feature                                                 | Status / Release                                                | Initial Est. | Updated Scope Est.                         | Actual (OpenCode API Equiv.)                                                           |
+| :------------------------------------------------------ | :-------------------------------------------------------------- | :----------- | :----------------------------------------- | :------------------------------------------------------------------------------------- |
+| **[#F.6] Responsive Tablet & Rotation Layout**          | Shipped ([`v2.17.0`](../feedback/archive-v2.17.0-completed.md)) | ~$0.60–$0.90 | ~$1.70–$2.75                               | **~$7.42** _(controller + 13 subagents)_                                               |
+| **[#F.4] External PocketBase Feedback & Resend Alerts** | Shipped ([`v2.18.0`](../feedback/archive-v2.18.0-completed.md)) | ~$0.25–$0.45 | ~$1.50–$2.50 _(ADR 0016 + 1-step DB drop)_ | **~$18.60 / €17.18** _(`v2.18.0` release total: `$25.81 / €23.85` across 25 sessions)_ |
+| **[#A.3] Venue Maps & Address Separation**              | Open (Tier 1)                                                   | ~$1.40–$2.25 | _Pending brainstorm_                       | _Not yet started_                                                                      |
 
 ---
 
@@ -42,11 +42,16 @@ Actual OpenCode session costs across shipped releases can also be audited locall
 - **Archive:** [`docs/superpowers/feedback/archive-v2.18.0-completed.md`](../feedback/archive-v2.18.0-completed.md)
 - **ADR, Spec & Plan:** [`ADR 0016`](../../adr/0016-external-pocketbase-feedback-backend.md) · [`2026-12-15-pocketbase-feedback-design.md`](../specs/2026-12-15-pocketbase-feedback-design.md) · [`2026-12-15-pocketbase-feedback.md`](../plans/2026-12-15-pocketbase-feedback.md)
 
-| Stage                    | Scope                                                                                                 | Elapsed Time | Turns / Sessions                          | Cost (USD Equiv.)                   |
-| :----------------------- | :---------------------------------------------------------------------------------------------------- | :----------- | :---------------------------------------- | :---------------------------------- |
-| **Initial Roadmap Est.** | Self-contained Action + Resend email helper                                                           | ~10–15 min   | 6–8                                       | ~$0.25–$0.45                        |
-| **Updated Scope Est.**   | External PocketBase architecture (`ADR 0016`), 1-step DB drop, 17+ test updates, Dokploy setup & docs | ~45–60 min   | 1 controller + SDD implementers/reviewers | ~$1.50–$2.50                        |
-| **Actual**               | Delivered via SDD (`Tasks 1–6`, 10+ fresh-context subagents) + live Dokploy PocketBase provisioning   | —            | _Run `npm run stats:costs` post-commit_   | _Pending final `stats:costs` audit_ |
+| Stage                                       | Scope                                                                                                                         | Elapsed Time          | Sessions / Turns                  | Cost (USD / EUR Equiv.)   |
+| :------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------- | :-------------------- | :-------------------------------- | :------------------------ |
+| **Initial Roadmap Est.**                    | Self-contained Action + Resend email helper                                                                                   | ~10–15 min            | 6–8 turns                         | ~$0.25–$0.45              |
+| **Updated Scope Est.**                      | External PocketBase architecture (`ADR 0016`), 1-step DB drop, 17+ test updates, Dokploy setup & docs                         | ~45–60 min            | 1 controller + SDD subagents      | ~$1.50–$2.50              |
+| **Actual (`v2.18.0` Release Total)**        | All 3 `v2.18.0` changelog items (`#F.4` external PocketBase + Sonar/Dependabot CI split) via `npm run stats:costs`            | Multi-day (Dec 15–19) | 25 sessions/subagents             | **$25.81** (**€23.85**)   |
+| **Actual (`#F.4` Proportional + Post-Tag)** | `#F.4` 2/3 share of `v2.18.0` (`~$17.21 / €15.90`) + post-`v2.18.0` CI Node 24 bump & B2 backup walkthrough (`$1.39 / €1.28`) | Multi-day (Dec 15–19) | Controller + SDD + post-tag check | **~$18.60** (**~€17.18**) |
+
+- **Variance Notes:**
+  - The initial `$0.25–$0.45` estimate assumed keeping `Feedback` in PostgreSQL with a simple `Resend` helper inside `be-quiz`.
+  - Architectural brainstorming (`ADR 0016`), live Dokploy + PocketBase `v0.43.1` provisioning & JSVM hook debugging across multiple days, 14+ fresh-context SDD subagent implementers and reviewers (Tasks 1–5, spec, plan, whole-branch review, fix wave, and re-review), Gitleaks CI remediation, and Backblaze B2 backup configuration drove the actual session count and token spend.
 
 ---
 
