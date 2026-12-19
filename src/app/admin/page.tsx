@@ -10,9 +10,10 @@ export default async function AdminHomePage() {
   const admin = await requireAdminSession();
   if (!admin) return <AdminUnauthorizedDialog />;
 
-  const [openFeedbackCount, totalMembers, teamSetting] = await Promise.all([
+  const [openFeedbackCount, totalMembers, totalGuests, teamSetting] = await Promise.all([
     prisma.feedback.count({ where: { isResolved: false } }),
-    prisma.member.count(),
+    prisma.member.count({ where: { role: { in: ["USER", "ADMIN"] } } }),
+    prisma.member.count({ where: { role: "GUEST" } }),
     prisma.teamSetting.findUnique({ where: { id: "singleton" } }),
   ]);
 
@@ -89,7 +90,7 @@ export default async function AdminHomePage() {
                   Vrienden & PIN Beheer
                 </h3>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                  {totalMembers} leden
+                  {totalMembers} leden{totalGuests > 0 ? ` · ${totalGuests} gasten` : ""}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
