@@ -1,33 +1,49 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { prisma } from "@/lib/db";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { resetRateLimitersForTest } from "../helpers/rateLimitTestHelpers";
 
-// Mock getSessionMember
-let mockSessionMember: any = null;
-vi.mock("@/lib/auth", () => ({
-  getSessionMember: vi.fn(() => Promise.resolve(mockSessionMember)),
+const mockState = vi.hoisted(() => ({
+  headers: new Headers(),
+  sessionMember: null as { id: string; name: string; role: "USER" | "ADMIN" } | null,
 }));
 
-// Import actions after mock
-import {
-  submitFeedbackAction,
-  toggleFeedbackResolvedAction,
-  deleteFeedbackAction,
-} from "@/actions/feedbackActions";
+vi.mock("next/headers", () => ({
+  headers: vi.fn(() => Promise.resolve(mockState.headers)),
+}));
+
+vi.mock("@/lib/auth", () => ({
+  getSessionMember: vi.fn(() => Promise.resolve(mockState.sessionMember)),
+}));
+
+import * as rateLimit from "@/lib/rateLimit";
+import { submitFeedbackAction } from "@/actions/feedbackActions";
 
 describe("Feedback Actions", () => {
-  let createdId: string | null = null;
+  const originalEnv = { ...process.env };
 
   beforeEach(async () => {
-    mockSessionMember = null;
+    vi.restoreAllMocks();
+    process.env = {
+      ...originalEnv,
+      ENABLE_FEEDBACK: "true",
+      POCKETBASE_FEEDBACK_URL: "https://pb.example.com",
+      POCKETBASE_FEEDBACK_TOKEN: "pb-test-token",
+    };
+    mockState.sessionMember = null;
+    mockState.headers = new Headers({
+      "x-forwarded-host": "quiz.example.com",
+      "x-forwarded-proto": "https",
+    });
     await resetRateLimitersForTest();
-    if (createdId) {
-      await prisma.feedback.deleteMany({ where: { id: createdId } });
-      createdId = null;
-    }
   });
 
-  it("rejects feedback with message shorter than 3 characters", async () => {
+  afterEach(() => {
+    process.env = { ...originalEnv };
+    vi.restoreAllMocks();
+  });
+
+  it("rejects feedback with message shorter than 3 characters without calling fetch", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
     const formData = new FormData();
     formData.append("message", "hi");
     formData.append("category", "BUG");
@@ -35,81 +51,148 @@ describe("Feedback Actions", () => {
 
     const result = await submitFeedbackAction(formData);
     expect(result.success).toBe(false);
-    expect(result.error).toContain("te kort");
+    if (!result.success) {
+      expect(result.error).toBe("Bericht is te kort (minimaal 3 tekens).");
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("submits valid feedback and stores it in the database", async () => {
+  it("rejects immediately when ENABLE_FEEDBACK is unset or false without consuming rate limits or calling fetch", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const rateLimitSpy = vi.spyOn(rateLimit, "consumeRateLimit");
+
+    const formData = new FormData();
+    formData.append("message", "Feedback wanneer uitgeschakeld");
+    formData.append("category", "BUG");
+    formData.append("pageUrl", "/quizzes");
+
+    delete process.env.ENABLE_FEEDBACK;
+    const unsetResult = await submitFeedbackAction(formData);
+    expect(unsetResult.success).toBe(false);
+    if (!unsetResult.success) {
+      expect(unsetResult.error).toBe("Feedback is momenteel uitgeschakeld.");
+    }
+
+    process.env.ENABLE_FEEDBACK = "false";
+    const falseResult = await submitFeedbackAction(formData);
+    expect(falseResult.success).toBe(false);
+    if (!falseResult.success) {
+      expect(falseResult.error).toBe("Feedback is momenteel uitgeschakeld.");
+    }
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(rateLimitSpy).not.toHaveBeenCalled();
+  });
+
+  it("forwards valid feedback to PocketBase with headers, memberName, appOrigin, and returns feedbackId", async () => {
+    mockState.sessionMember = { id: "member-1", name: "Marc", role: "USER" };
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "pb-rec-123" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
     const formData = new FormData();
     formData.append("message", "Knop werkt niet goed op mobile");
-    formData.append("category", "BUG");
+    formData.append("category", "IDEA");
     formData.append("pageUrl", "/quizzes/new");
     formData.append("userAgent", "TestBrowser 1.0");
 
     const result = await submitFeedbackAction(formData);
     expect(result.success).toBe(true);
-    expect(result.feedbackId).toBeDefined();
-    createdId = result.feedbackId!;
+    if (result.success) {
+      expect(result.feedbackId).toBe("pb-rec-123");
+    }
 
-    const item = await prisma.feedback.findUnique({ where: { id: createdId } });
-    expect(item?.message).toBe("Knop werkt niet goed op mobile");
-    expect(item?.category).toBe("BUG");
-    expect(item?.isResolved).toBe(false);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://pb.example.com/api/collections/feedback/records");
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["X-Feedback-Token"]).toBe("pb-test-token");
+
+    const forwarded = init.body as FormData;
+    expect(forwarded).toBeInstanceOf(FormData);
+    expect(forwarded.get("category")).toBe("IDEA");
+    expect(forwarded.get("message")).toBe("Knop werkt niet goed op mobile");
+    expect(forwarded.get("pageUrl")).toBe("/quizzes/new");
+    expect(forwarded.get("userAgent")).toBe("TestBrowser 1.0");
+    expect(forwarded.get("memberName")).toBe("Marc");
+    expect(forwarded.get("appOrigin")).toBe("https://quiz.example.com");
   });
 
-  it("blocks unauthenticated or non-admin users from toggling resolved or deleting feedback", async () => {
-    const item = await prisma.feedback.create({
-      data: {
-        category: "BUG",
-        message: "Auth check test item",
-        pageUrl: "/quizzes",
-      },
+  it("truncates memberName to 100 characters and appOrigin to 255 characters before forwarding", async () => {
+    const longMemberName = "M".repeat(140);
+    const longHost = `${"a".repeat(260)}.example.com`;
+    mockState.sessionMember = { id: "member-1", name: longMemberName, role: "USER" };
+    mockState.headers = new Headers({
+      "x-forwarded-host": longHost,
+      "x-forwarded-proto": "https",
     });
-    createdId = item.id;
 
-    // 1. Unauthenticated (mockSessionMember = null)
-    mockSessionMember = null;
-    const unauthToggle = await toggleFeedbackResolvedAction(item.id);
-    expect(unauthToggle.success).toBe(false);
-    expect(unauthToggle.error).toBe("Niet geautoriseerd.");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "pb-rec-456" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
 
-    const unauthDelete = await deleteFeedbackAction(item.id);
-    expect(unauthDelete.success).toBe(false);
-    expect(unauthDelete.error).toBe("Niet geautoriseerd.");
+    const formData = new FormData();
+    formData.append("message", "Testbericht met lange metadata");
+    formData.append("category", "BUG");
+    formData.append("pageUrl", "/quizzes");
 
-    // 2. Regular user (role = USER)
-    mockSessionMember = { id: "user-1", name: "User", role: "USER" };
-    const userToggle = await toggleFeedbackResolvedAction(item.id);
-    expect(userToggle.success).toBe(false);
-    expect(userToggle.error).toBe("Niet geautoriseerd.");
+    const result = await submitFeedbackAction(formData);
+    expect(result.success).toBe(true);
 
-    const userDelete = await deleteFeedbackAction(item.id);
-    expect(userDelete.success).toBe(false);
-    expect(userDelete.error).toBe("Niet geautoriseerd.");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    const forwarded = init.body as FormData;
+    const forwardedMemberName = forwarded.get("memberName");
+    const forwardedAppOrigin = forwarded.get("appOrigin");
+
+    expect(typeof forwardedMemberName).toBe("string");
+    expect(forwardedMemberName).toHaveLength(100);
+    expect(forwardedMemberName).toBe(longMemberName.slice(0, 100));
+
+    expect(typeof forwardedAppOrigin).toBe("string");
+    expect(forwardedAppOrigin).toHaveLength(255);
+    expect(forwardedAppOrigin).toBe(`https://${longHost}`.slice(0, 255));
   });
 
-  it("allows admin to toggle resolved status and delete feedback", async () => {
-    mockSessionMember = { id: "admin-1", name: "Marc", role: "ADMIN" };
+  it("returns Dutch error when upstream PocketBase responds with HTTP 500 or fetch rejects", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const item = await prisma.feedback.create({
-      data: {
-        category: "IDEA",
-        message: "Een donkere modus zou cool zijn",
-        pageUrl: "/quizzes",
-      },
-    });
-    createdId = item.id;
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("Internal Server Error", {
+        status: 500,
+      })
+    );
 
-    // Toggle resolved
-    const toggleRes = await toggleFeedbackResolvedAction(item.id);
-    expect(toggleRes.success).toBe(true);
-    expect(toggleRes.isResolved).toBe(true);
+    const formData = new FormData();
+    formData.append("message", "Server fout testbericht");
+    formData.append("category", "QUESTION");
+    formData.append("pageUrl", "/quizzes");
 
-    // Delete
-    const deleteRes = await deleteFeedbackAction(item.id);
-    expect(deleteRes.success).toBe(true);
+    const httpErrorRes = await submitFeedbackAction(formData);
+    expect(httpErrorRes.success).toBe(false);
+    if (!httpErrorRes.success) {
+      expect(httpErrorRes.error).toBe(
+        "Fout bij versturen van feedback. Probeer het later opnieuw."
+      );
+    }
 
-    const check = await prisma.feedback.findUnique({ where: { id: item.id } });
-    expect(check).toBeNull();
-    createdId = null;
+    fetchSpy.mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
+
+    const networkErrorRes = await submitFeedbackAction(formData);
+    expect(networkErrorRes.success).toBe(false);
+    if (!networkErrorRes.success) {
+      expect(networkErrorRes.error).toBe(
+        "Fout bij versturen van feedback. Probeer het later opnieuw."
+      );
+    }
+
+    expect(errorSpy).toHaveBeenCalledTimes(2);
   });
 });

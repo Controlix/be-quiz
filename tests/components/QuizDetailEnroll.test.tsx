@@ -30,6 +30,7 @@ describe("QuizDetailClient Admin Member Enrollment Trigger", () => {
     whatsappShare: false,
     emailRegistration: false,
     sharedGoogleCalendar: false,
+    feedback: false,
   };
 
   it("renders + Teamlid toevoegen beside + Gast toevoegen for admins", () => {

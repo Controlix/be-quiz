@@ -57,7 +57,7 @@ export default async function RootLayout({
           <CapabilitiesProvider capabilities={capabilities}>
             {children}
             <AppFooter />
-            <FeedbackWidget currentMemberName={sessionMember?.name} />
+            {capabilities.feedback && <FeedbackWidget currentMemberName={sessionMember?.name} />}
           </CapabilitiesProvider>
         </main>
       </body>

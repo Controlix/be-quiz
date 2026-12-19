@@ -11,7 +11,6 @@ import { CapabilitiesProvider } from "@/features/capabilities";
 import { QuizEntryForm } from "@/components/QuizEntryForm";
 import { EditQuizClient } from "@/components/EditQuizClient";
 import { MemberRosterClient } from "@/components/MemberRosterClient";
-import { AdminFeedbackClient } from "@/components/AdminFeedbackClient";
 import AdminHomePage from "@/app/admin/page";
 import AdminSettingsPage from "@/app/admin/settings/page";
 import LoginPage from "@/app/auth/login/page";
@@ -29,7 +28,6 @@ vi.mock("@/services/quizService", () => ({
 
 vi.mock("@/lib/db", () => ({
   prisma: {
-    feedback: { count: vi.fn().mockResolvedValue(2) },
     member: { count: vi.fn().mockResolvedValue(6) },
     teamSetting: { findUnique: vi.fn().mockResolvedValue({ defaultTeamName: "Onze Quizploeg" }) },
   },
@@ -56,6 +54,7 @@ vi.mock("@/features/capabilities", async () => {
       whatsappShare: true,
       emailRegistration: true,
       sharedGoogleCalendar: false,
+      feedback: false,
     })),
   };
 });
@@ -177,6 +176,7 @@ describe("ResponsiveLayout — QuizDetailClient Split-View & Child Margins", () 
           whatsappShare: true,
           emailRegistration: true,
           sharedGoogleCalendar: false,
+          feedback: false,
         }}
       >
         <QuizDetailClient
@@ -237,6 +237,7 @@ describe("ResponsiveLayout — Forms, Admin & Auth", () => {
           whatsappShare: false,
           emailRegistration: false,
           sharedGoogleCalendar: false,
+          feedback: false,
         }}
       >
         <QuizEntryForm />
@@ -252,10 +253,13 @@ describe("ResponsiveLayout — Forms, Admin & Auth", () => {
     expect(editHtml).toContain("max-w-2xl");
   });
 
-  it("AdminHomePage, MemberRosterClient, AdminFeedbackClient, AdminSettingsPage, and LoginPage render responsive layouts", async () => {
+  it("AdminHomePage, MemberRosterClient, AdminSettingsPage, and LoginPage render responsive layouts", async () => {
     const adminHtml = renderToStaticMarkup(await AdminHomePage());
+    expect(adminHtml).toContain("Vrienden &amp; PIN Beheer");
+    expect(adminHtml).toContain("Teaminstellingen");
     expect(adminHtml).toContain("md:grid-cols-2");
-    expect(adminHtml).toContain("lg:grid-cols-3");
+    expect(adminHtml).not.toContain("lg:grid-cols-3");
+    expect(adminHtml).not.toContain("/admin/feedback");
     expect(adminHtml).toContain("h-full");
 
     const membersHtml = renderToStaticMarkup(
@@ -275,29 +279,6 @@ describe("ResponsiveLayout — Forms, Admin & Auth", () => {
     expect(membersHtml).toContain("Naar Leden");
     expect(membersHtml).toContain("text-red-700");
     expect(membersHtml).not.toContain("text-red-600");
-
-    const feedbackHtml = renderToStaticMarkup(
-      <AdminFeedbackClient
-        initialFeedbacks={[
-          {
-            id: "f1",
-            category: "BUG",
-            message: "Knop springt over",
-            pageUrl: "/quizzes",
-            isResolved: false,
-            createdAt: "2026-12-10T12:00:00.000Z",
-            member: { id: "m1", name: "Marc" },
-          },
-        ]}
-      />
-    );
-    expect(feedbackHtml).toContain("w-full");
-    expect(feedbackHtml).not.toContain("sm:max-w-lg");
-    expect(feedbackHtml).toContain("md:grid-cols-2");
-    expect(feedbackHtml).toContain("h-full");
-
-    const emptyFeedbackHtml = renderToStaticMarkup(<AdminFeedbackClient initialFeedbacks={[]} />);
-    expect(emptyFeedbackHtml).not.toContain("md:grid-cols-2");
 
     const settingsHtml = renderToStaticMarkup(await AdminSettingsPage());
     expect(settingsHtml).toContain("max-w-xl");

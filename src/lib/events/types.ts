@@ -5,7 +5,7 @@ export type DomainEvent =
   | { type: "team.roster_changed"; quizId: string; occurredAt: Date }
   | { type: "team.payment_changed"; quizId: string; occurredAt: Date }
   | { type: "quiz.cancelled"; quizId: string; occurredAt: Date }
-  | { type: "asset.uploaded"; url: string; category: "flyer" | "feedback"; occurredAt: Date };
+  | { type: "asset.uploaded"; url: string; category: "flyer"; occurredAt: Date };
 
 export interface DomainEventBus {
   emit(event: DomainEvent): void;

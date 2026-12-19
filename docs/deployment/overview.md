@@ -2,7 +2,7 @@
 
 This document outlines the deployment models, compute execution environments, build pipelines, and operational procedures for **be-quiz**.
 
-For the logical application architecture and service boundaries, consult [Architecture Overview](../architecture/overview.md). For physical/cloud topology, consult [Infrastructure Overview](../infrastructure/overview.md); for backing services, database pooling, and storage tiers, consult [Backing Services, Storage & Egress](../infrastructure/backing-services.md). For step-by-step production setup on Dokploy, see root [DEPLOYMENT.md](../../DEPLOYMENT.md). For migrating an existing Vercel deployment to Dokploy, see [Vercel to Dokploy Migration Guide](migration-vercel-to-dokploy.md). For the archived Vercel setup guide, see [Archived Vercel Guide](archive/vercel.md).
+For the logical application architecture and service boundaries, consult [Architecture Overview](../architecture/overview.md). For physical/cloud topology, consult [Infrastructure Overview](../infrastructure/overview.md); for backing services, database pooling, and storage tiers, consult [Backing Services, Storage & Egress](../infrastructure/backing-services.md). For step-by-step production setup on Dokploy, see root [DEPLOYMENT.md](../../DEPLOYMENT.md). For provisioning the external PocketBase feedback backend on Dokploy, see [External PocketBase Feedback Setup](pocketbase-feedback.md). For migrating an existing Vercel deployment to Dokploy, see [Vercel to Dokploy Migration Guide](migration-vercel-to-dokploy.md). For the archived Vercel setup guide, see [Archived Vercel Guide](archive/vercel.md).
 
 ---
 
@@ -107,13 +107,16 @@ services:
       ENABLE_EMAIL_REGISTRATION: ${ENABLE_EMAIL_REGISTRATION:-false}
       ENABLE_ICAL_EXPORT: ${ENABLE_ICAL_EXPORT:-false}
       ENABLE_WHATSAPP_SHARE: ${ENABLE_WHATSAPP_SHARE:-false}
+      ENABLE_FEEDBACK: ${ENABLE_FEEDBACK:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-}
       GOOGLE_SERVICE_ACCOUNT_EMAIL: ${GOOGLE_SERVICE_ACCOUNT_EMAIL:-}
       GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY:-}
+      POCKETBASE_FEEDBACK_URL: ${POCKETBASE_FEEDBACK_URL:-}
+      POCKETBASE_FEEDBACK_TOKEN: ${POCKETBASE_FEEDBACK_TOKEN:-}
     volumes:
-      # Persistent local storage for flyer and feedback uploads
+      # Persistent local storage for quiz flyers
       - ${UPLOADS_SOURCE:-uploads_data}:/app/public/uploads
     depends_on:
       postgres:
@@ -219,15 +222,16 @@ Regardless of the deployment model, database schema changes are managed with ver
 
 The application core operates independently without third-party services. Optional features are controlled explicitly via capability environment variables (defaulting to `false` when unset):
 
-| Variable                        | Values                | Purpose                                                                  | External Dependencies                                                                      |
-| :------------------------------ | :-------------------- | :----------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| `ENABLE_AI_VISION`              | `"true"` \| `"false"` | AI flyer vision scanning & information extraction                        | `GEMINI_API_KEY` or `OPENAI_API_KEY`                                                       |
-| `ENABLE_ICAL_EXPORT`            | `"true"` \| `"false"` | `.ics` calendar file downloads & personal Google Calendar template links | None                                                                                       |
-| `ENABLE_SHARED_GOOGLE_CALENDAR` | `"true"` \| `"false"` | Automated shared team Google Calendar push and sync                      | `GOOGLE_CALENDAR_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` |
-| `ENABLE_WHATSAPP_SHARE`         | `"true"` \| `"false"` | 1-tap WhatsApp lineup and RSVP sharing                                   | None                                                                                       |
-| `ENABLE_EMAIL_REGISTRATION`     | `"true"` \| `"false"` | Pre-filled email registration mailto buttons                             | None                                                                                       |
+| Variable                        | Values                | Purpose                                                                  | External Dependencies                                                                          |
+| :------------------------------ | :-------------------- | :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| `ENABLE_AI_VISION`              | `"true"` \| `"false"` | AI flyer vision scanning & information extraction                        | `GEMINI_API_KEY` or `OPENAI_API_KEY`                                                           |
+| `ENABLE_ICAL_EXPORT`            | `"true"` \| `"false"` | `.ics` calendar file downloads & personal Google Calendar template links | None                                                                                           |
+| `ENABLE_SHARED_GOOGLE_CALENDAR` | `"true"` \| `"false"` | Automated shared team Google Calendar push and sync                      | `GOOGLE_CALENDAR_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`     |
+| `ENABLE_WHATSAPP_SHARE`         | `"true"` \| `"false"` | 1-tap WhatsApp lineup and RSVP sharing                                   | None                                                                                           |
+| `ENABLE_EMAIL_REGISTRATION`     | `"true"` \| `"false"` | Pre-filled email registration mailto buttons                             | None                                                                                           |
+| `ENABLE_FEEDBACK`               | `"true"` \| `"false"` | Append-only forwarding of feedback & screenshots to external PocketBase  | `POCKETBASE_FEEDBACK_URL`, `POCKETBASE_FEEDBACK_TOKEN` ([setup guide](pocketbase-feedback.md)) |
 
-When disabled, corresponding UI buttons and endpoints adapt gracefully (omitted from UI; API endpoints return `501 Not Implemented`). See [Architecture Overview & Capability Registry](../architecture/overview.md#43-capability-registry--modular-features).
+When disabled, corresponding UI buttons and endpoints adapt gracefully (omitted from UI; API endpoints return `501 Not Implemented` and disabled Server Actions reject cleanly). See [Architecture Overview & Capability Registry](../architecture/overview.md#43-capability-registry--modular-features).
 
 ### 5.1 Local Development & CI-Only Environment Variables
 

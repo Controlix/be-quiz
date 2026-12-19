@@ -21,12 +21,6 @@ export interface PrunePrismaClient {
       select: { flyerImageUrl: true };
     }) => Promise<Array<{ flyerImageUrl: string | null }>>;
   };
-  feedback: {
-    findMany: (args: {
-      where: { screenshot: { not: null } };
-      select: { screenshot: true };
-    }) => Promise<Array<{ screenshot: string | null }>>;
-  };
 }
 
 export interface PruneOptions {
@@ -73,31 +67,16 @@ export async function getReferencedStorageKeys(
 ): Promise<Set<string>> {
   const db: PrunePrismaClient = prismaClient ?? defaultPrisma;
 
-  const [quizzes, feedback] = await Promise.all([
-    db.quiz.findMany({
-      where: { flyerImageUrl: { not: null } },
-      select: { flyerImageUrl: true },
-    }),
-    db.feedback.findMany({
-      where: { screenshot: { not: null } },
-      select: { screenshot: true },
-    }),
-  ]);
+  const quizzes = await db.quiz.findMany({
+    where: { flyerImageUrl: { not: null } },
+    select: { flyerImageUrl: true },
+  });
 
   const protectedKeys = new Set<string>();
 
   for (const q of quizzes) {
     if (q.flyerImageUrl) {
       const key = extractStorageKey(q.flyerImageUrl);
-      if (key) {
-        protectedKeys.add(key);
-      }
-    }
-  }
-
-  for (const f of feedback) {
-    if (f.screenshot) {
-      const key = extractStorageKey(f.screenshot);
       if (key) {
         protectedKeys.add(key);
       }

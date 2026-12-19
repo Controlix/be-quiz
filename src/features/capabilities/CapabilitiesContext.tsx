@@ -9,6 +9,7 @@ const defaultCapabilities: AppCapabilities = {
   whatsappShare: false,
   emailRegistration: false,
   sharedGoogleCalendar: false,
+  feedback: false,
 };
 
 const CapabilitiesContext = createContext<AppCapabilities>(defaultCapabilities);

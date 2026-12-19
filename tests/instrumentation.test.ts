@@ -34,6 +34,7 @@ describe("instrumentation.ts", () => {
       whatsappShare: false,
       emailRegistration: false,
       sharedGoogleCalendar: true,
+      feedback: false,
     });
     const calendarSpy = vi
       .spyOn(calendarModule, "registerSharedCalendarSubscriber")
@@ -56,6 +57,7 @@ describe("instrumentation.ts", () => {
       whatsappShare: false,
       emailRegistration: false,
       sharedGoogleCalendar: false,
+      feedback: false,
     });
     const registerSpy = vi.spyOn(calendarModule, "registerSharedCalendarSubscriber");
 

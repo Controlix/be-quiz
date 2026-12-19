@@ -9,6 +9,7 @@ const caps = {
   whatsappShare: false,
   emailRegistration: false,
   sharedGoogleCalendar: false,
+  feedback: false,
 };
 
 function makeQuiz(overrides: Partial<any> = {}) {

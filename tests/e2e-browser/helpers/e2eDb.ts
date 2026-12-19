@@ -20,7 +20,6 @@ export interface E2eSeedResult {
 export async function seedE2eState(): Promise<E2eSeedResult> {
   await prisma.rateLimiterFlexible.deleteMany({});
   await prisma.calendarEventMapping.deleteMany({});
-  await prisma.feedback.deleteMany({});
   await prisma.quizRating.deleteMany({});
   await prisma.rsvp.deleteMany({});
   await prisma.team.deleteMany({});
@@ -112,15 +111,6 @@ export async function seedMultiQuizE2eState(): Promise<E2eSeedResult> {
       },
     });
   }
-
-  await prisma.feedback.create({
-    data: {
-      category: "IDEA",
-      message: "E2E Feedback voor responsieve kaartweergave",
-      pageUrl: "/quizzes",
-      memberId: seeded.adminId,
-    },
-  });
 
   return seeded;
 }

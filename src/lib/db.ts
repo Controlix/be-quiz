@@ -5,7 +5,7 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 const prismaClient =
-  globalForPrisma.prisma && "feedback" in globalForPrisma.prisma
+  globalForPrisma.prisma && "quiz" in globalForPrisma.prisma
     ? globalForPrisma.prisma
     : new PrismaClient({
         log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],

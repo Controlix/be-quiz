@@ -4,4 +4,5 @@ export interface AppCapabilities {
   whatsappShare: boolean;
   emailRegistration: boolean;
   sharedGoogleCalendar: boolean;
+  feedback: boolean;
 }
