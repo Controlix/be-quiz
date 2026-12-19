@@ -27,17 +27,20 @@ interface ActionToolbarProps {
   teamName: string;
   contactName?: string;
   isLocked?: boolean;
+  isReadOnly?: boolean;
   onRegisterToggle: () => void;
   onPaymentToggle: () => void;
 }
 
 function getRegistrationSubtitle(params: {
+  isReadOnly: boolean;
   isRegistered: boolean;
   isLocked: boolean;
   hasSafeUrl: boolean;
   showEmailAction: boolean;
   hasNote: boolean;
 }): string {
+  if (params.isReadOnly) return "Alleen-lezen gastmodus";
   if (params.isRegistered) return "Reeds officieel ingeschreven";
   if (params.isLocked) return "Inschrijving afgesloten";
   if (params.hasSafeUrl && params.showEmailAction) return "Kies een inschrijfmethode";
@@ -75,21 +78,277 @@ function PaymentBadgeBody({
   return (
     <>
       <span
-        className={`mb-1 text-sm leading-none font-bold ${isPaid ? "text-emerald-700" : "text-slate-500"}`}
+        className={`mb-1 text-sm leading-none font-bold ${isPaid ? "text-emerald-700" : "text-slate-600"}`}
       >
         €
       </span>
       <span className="text-[11px] leading-tight font-bold">
         {isPaid ? "Betaald ✓" : "Inschrijfgeld"}
       </span>
-      <span className="mt-0.5 max-w-full truncate text-[9px] text-slate-500">
+      <span className="mt-0.5 max-w-full truncate text-[9px] text-slate-600">
         {getPaymentStatusSubtext(isPaid, paidByName)}
       </span>
     </>
   );
 }
 
+function getPaymentTileStyle(isPaid: boolean, isReadOnly: boolean): string {
+  if (isPaid) return "border-emerald-200 bg-emerald-50 text-emerald-900";
+  if (isReadOnly) return "border-slate-200 bg-slate-100 text-slate-700";
+  return "border-slate-200 bg-white text-slate-700 hover:bg-slate-50";
+}
+
+function RegistrationUrlAction({
+  isReadOnly,
+  isRegistered,
+  safeRegistrationUrl,
+}: Readonly<{
+  isReadOnly: boolean;
+  isRegistered: boolean;
+  safeRegistrationUrl: string;
+}>) {
+  const label = isRegistered ? "Open Inschrijflink Opnieuw" : "Schrijf Ploeg In (Open Link)";
+  const channelHint = getRegistrationChannelHint(safeRegistrationUrl);
+
+  if (isReadOnly) {
+    return (
+      <button
+        type="button"
+        disabled
+        className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700"
+      >
+        <ExternalLink className="h-4 w-4 shrink-0" />
+        <span>{label}</span>
+        <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+          {channelHint}
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <a
+      href={safeRegistrationUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-all active:scale-[0.99] ${
+        isRegistered
+          ? "border border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200"
+          : "bg-emerald-700 text-white hover:bg-emerald-800"
+      }`}
+    >
+      <ExternalLink className="h-4 w-4 shrink-0" />
+      <span>{label}</span>
+      <span
+        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+          isRegistered ? "bg-slate-200 text-slate-700" : "bg-emerald-900/40 text-white"
+        }`}
+      >
+        {channelHint}
+      </span>
+    </a>
+  );
+}
+
+function EmailRegistrationAction({
+  isReadOnly,
+  isRegistered,
+  emailLinkClass,
+  mailtoUrl,
+}: Readonly<{
+  isReadOnly: boolean;
+  isRegistered: boolean;
+  emailLinkClass: string;
+  mailtoUrl: string;
+}>) {
+  const label = isRegistered ? "Open Registratie Mail Opnieuw" : "Schrijf Ploeg In (Open Mail)";
+
+  if (isReadOnly) {
+    return (
+      <button
+        type="button"
+        disabled
+        className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700"
+      >
+        <Mail className="h-4 w-4" />
+        <span>{label}</span>
+      </button>
+    );
+  }
+
+  return (
+    <a
+      href={mailtoUrl}
+      className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-all active:scale-[0.99] ${emailLinkClass}`}
+    >
+      <Mail className="h-4 w-4" />
+      <span>{label}</span>
+    </a>
+  );
+}
+
+function RegistrationToggleAction({
+  isReadOnly,
+  isRegistered,
+  onRegisterToggle,
+}: Readonly<{
+  isReadOnly: boolean;
+  isRegistered: boolean;
+  onRegisterToggle: () => void;
+}>) {
+  if (!isRegistered) {
+    return (
+      <button
+        type="button"
+        disabled={isReadOnly}
+        onClick={isReadOnly ? undefined : onRegisterToggle}
+        className={
+          isReadOnly
+            ? "flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700"
+            : "flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+        }
+      >
+        <Check
+          className={isReadOnly ? "h-3.5 w-3.5 text-slate-600" : "h-3.5 w-3.5 text-emerald-600"}
+        />
+        <span>Ingeschreven? Bevestig registratie</span>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={isReadOnly}
+      onClick={isReadOnly ? undefined : onRegisterToggle}
+      className={
+        isReadOnly
+          ? "flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] font-medium text-slate-700"
+          : "flex w-full items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] text-slate-600 transition-colors hover:text-rose-600"
+      }
+    >
+      <span>Inschrijving heropenen / annuleren</span>
+    </button>
+  );
+}
+
+function CopyEmailAction({
+  isReadOnly,
+  copied,
+  copyError,
+  onCopy,
+}: Readonly<{
+  isReadOnly: boolean;
+  copied: boolean;
+  copyError: string | null;
+  onCopy: () => void;
+}>) {
+  return (
+    <>
+      <button
+        type="button"
+        disabled={isReadOnly}
+        onClick={isReadOnly ? undefined : onCopy}
+        className={
+          isReadOnly
+            ? "flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-700"
+            : "flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 transition-colors hover:text-slate-900"
+        }
+      >
+        {copied ? (
+          <Check className="h-3.5 w-3.5 text-emerald-600" />
+        ) : (
+          <Copy className="h-3.5 w-3.5" />
+        )}
+        <span>{copied ? "Gekopieerd!" : "Kopieer mailtekst"}</span>
+      </button>
+      {copyError && (
+        <p role="alert" className="text-center text-[11px] text-red-600">
+          {copyError}
+        </p>
+      )}
+    </>
+  );
+}
+
+function PaymentTile({
+  isLocked,
+  isReadOnly,
+  isPaid,
+  paidByName,
+  onPaymentToggle,
+}: Readonly<{
+  isLocked: boolean;
+  isReadOnly: boolean;
+  isPaid: boolean;
+  paidByName?: string;
+  onPaymentToggle: () => void;
+}>) {
+  if (isLocked) {
+    return (
+      <div
+        className={`flex flex-col items-center justify-center rounded-2xl border p-3 text-center ${
+          isPaid
+            ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+            : "border-slate-200 bg-slate-50 text-slate-600"
+        }`}
+      >
+        <PaymentBadgeBody isPaid={isPaid} paidByName={paidByName} />
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={isReadOnly}
+      onClick={isReadOnly ? undefined : onPaymentToggle}
+      className={`flex flex-col items-center justify-center rounded-2xl border p-3 text-center transition-all ${
+        isReadOnly ? "cursor-not-allowed" : ""
+      }${getPaymentTileStyle(isPaid, isReadOnly)}`}
+    >
+      <PaymentBadgeBody isPaid={isPaid} paidByName={paidByName} />
+    </button>
+  );
+}
+
+function WhatsAppShareTile({
+  isReadOnly,
+  whatsappUrl,
+}: Readonly<{
+  isReadOnly: boolean;
+  whatsappUrl: string;
+}>) {
+  if (isReadOnly) {
+    return (
+      <button
+        type="button"
+        disabled
+        className="flex cursor-not-allowed flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 p-3 text-center text-slate-700"
+      >
+        <Share2 className="mb-1 h-4 w-4 text-slate-600" />
+        <span className="text-[11px] leading-tight font-bold">WhatsApp</span>
+        <span className="mt-0.5 text-[9px] text-slate-600">Deel in groep</span>
+      </button>
+    );
+  }
+
+  return (
+    <a
+      href={whatsappUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 text-center text-slate-700 transition-all hover:bg-slate-50"
+    >
+      <Share2 className="mb-1 h-4 w-4 text-[#25D366]" />
+      <span className="text-[11px] leading-tight font-bold">WhatsApp</span>
+      <span className="mt-0.5 text-[9px] text-slate-600">Deel in groep</span>
+    </a>
+  );
+}
+
 function RegistrationActionLinks({
+  isReadOnly,
   isRegistered,
   safeRegistrationUrl,
   showEmailAction,
@@ -101,6 +360,7 @@ function RegistrationActionLinks({
   onRegisterToggle,
   onCopy,
 }: Readonly<{
+  isReadOnly: boolean;
   isRegistered: boolean;
   safeRegistrationUrl: string | null;
   showEmailAction: boolean;
@@ -115,40 +375,20 @@ function RegistrationActionLinks({
   return (
     <div className="space-y-2">
       {safeRegistrationUrl && (
-        <a
-          href={safeRegistrationUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-all active:scale-[0.99] ${
-            isRegistered
-              ? "border border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200"
-              : "bg-emerald-700 text-white hover:bg-emerald-800"
-          }`}
-        >
-          <ExternalLink className="h-4 w-4 shrink-0" />
-          <span>
-            {isRegistered ? "Open Inschrijflink Opnieuw" : "Schrijf Ploeg In (Open Link)"}
-          </span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-              isRegistered ? "bg-slate-200 text-slate-700" : "bg-emerald-900/40 text-white"
-            }`}
-          >
-            {getRegistrationChannelHint(safeRegistrationUrl)}
-          </span>
-        </a>
+        <RegistrationUrlAction
+          isReadOnly={isReadOnly}
+          isRegistered={isRegistered}
+          safeRegistrationUrl={safeRegistrationUrl}
+        />
       )}
 
       {showEmailAction && (
-        <a
-          href={mailtoUrl}
-          className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-all active:scale-[0.99] ${emailLinkClass}`}
-        >
-          <Mail className="h-4 w-4" />
-          <span>
-            {isRegistered ? "Open Registratie Mail Opnieuw" : "Schrijf Ploeg In (Open Mail)"}
-          </span>
-        </a>
+        <EmailRegistrationAction
+          isReadOnly={isReadOnly}
+          isRegistered={isRegistered}
+          emailLinkClass={emailLinkClass}
+          mailtoUrl={mailtoUrl}
+        />
       )}
 
       {trimmedNote && (
@@ -158,51 +398,26 @@ function RegistrationActionLinks({
         </div>
       )}
 
-      {!isRegistered ? (
-        <button
-          type="button"
-          onClick={onRegisterToggle}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
-        >
-          <Check className="h-3.5 w-3.5 text-emerald-600" />
-          <span>Ingeschreven? Bevestig registratie</span>
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={onRegisterToggle}
-          className="flex w-full items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] text-slate-500 transition-colors hover:text-rose-600"
-        >
-          <span>Inschrijving heropenen / annuleren</span>
-        </button>
-      )}
+      <RegistrationToggleAction
+        isReadOnly={isReadOnly}
+        isRegistered={isRegistered}
+        onRegisterToggle={onRegisterToggle}
+      />
 
       {showEmailAction && (
-        <>
-          <button
-            type="button"
-            onClick={onCopy}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 transition-colors hover:text-slate-900"
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-600" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            <span>{copied ? "Gekopieerd!" : "Kopieer mailtekst"}</span>
-          </button>
-          {copyError && (
-            <p role="alert" className="text-center text-[11px] text-red-600">
-              {copyError}
-            </p>
-          )}
-        </>
+        <CopyEmailAction
+          isReadOnly={isReadOnly}
+          copied={copied}
+          copyError={copyError}
+          onCopy={onCopy}
+        />
       )}
     </div>
   );
 }
 
 function RegistrationActionsCard({
+  isReadOnly,
   isRegistered,
   isLocked,
   registrationSubtitle,
@@ -216,6 +431,7 @@ function RegistrationActionsCard({
   onRegisterToggle,
   onCopy,
 }: Readonly<{
+  isReadOnly: boolean;
   isRegistered: boolean;
   isLocked: boolean;
   registrationSubtitle: string;
@@ -234,7 +450,7 @@ function RegistrationActionsCard({
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h4 className="text-sm font-bold text-slate-900">Ploeg Inschrijving</h4>
-          <p className="text-xs text-slate-500">{registrationSubtitle}</p>
+          <p className="text-xs text-slate-600">{registrationSubtitle}</p>
         </div>
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -252,6 +468,7 @@ function RegistrationActionsCard({
         </div>
       ) : (
         <RegistrationActionLinks
+          isReadOnly={isReadOnly}
           isRegistered={isRegistered}
           safeRegistrationUrl={safeRegistrationUrl}
           showEmailAction={showEmailAction}
@@ -283,6 +500,7 @@ export function ActionToolbar({
   teamName,
   contactName = "Marc",
   isLocked = false,
+  isReadOnly = false,
   onRegisterToggle,
   onPaymentToggle,
 }: Readonly<ActionToolbarProps>) {
@@ -294,10 +512,12 @@ export function ActionToolbar({
   const trimmedNote = registrationNote?.trim() || "";
   const hasEmail = Boolean(organizerEmail?.trim());
   const showEmailAction = emailRegistration && (hasEmail || (!safeRegistrationUrl && !trimmedNote));
+  const effectiveLocked = isLocked && !isReadOnly;
 
   const registrationSubtitle = getRegistrationSubtitle({
+    isReadOnly,
     isRegistered,
-    isLocked,
+    isLocked: effectiveLocked,
     hasSafeUrl: Boolean(safeRegistrationUrl),
     showEmailAction,
     hasNote: Boolean(trimmedNote),
@@ -322,6 +542,7 @@ export function ActionToolbar({
   );
 
   const handleCopy = async () => {
+    if (isReadOnly) return;
     const body = getRegistrationEmailPlainText(
       { title: quizTitle, startsAt: quizDate },
       { name: teamName },
@@ -351,8 +572,9 @@ export function ActionToolbar({
   return (
     <div className="space-y-3">
       <RegistrationActionsCard
+        isReadOnly={isReadOnly}
         isRegistered={isRegistered}
-        isLocked={isLocked}
+        isLocked={effectiveLocked}
         registrationSubtitle={registrationSubtitle}
         safeRegistrationUrl={safeRegistrationUrl}
         showEmailAction={showEmailAction}
@@ -369,44 +591,17 @@ export function ActionToolbar({
 
       {/* Grid: Payment, WhatsApp, and Calendar */}
       <div className={gridClass}>
-        {/* Payment toggle (read-only when locked) */}
-        {isLocked ? (
-          <div
-            className={`flex flex-col items-center justify-center rounded-2xl border p-3 text-center ${
-              isPaid
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                : "border-slate-200 bg-slate-50 text-slate-600"
-            }`}
-          >
-            <PaymentBadgeBody isPaid={isPaid} paidByName={paidByName} />
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={onPaymentToggle}
-            className={`flex flex-col items-center justify-center rounded-2xl border p-3 text-center transition-all ${
-              isPaid
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            <PaymentBadgeBody isPaid={isPaid} paidByName={paidByName} />
-          </button>
-        )}
+        {/* Payment toggle (read-only div when locked for non-guests; disabled button for guests) */}
+        <PaymentTile
+          isLocked={effectiveLocked}
+          isReadOnly={isReadOnly}
+          isPaid={isPaid}
+          paidByName={paidByName}
+          onPaymentToggle={onPaymentToggle}
+        />
 
         {/* WhatsApp Share */}
-        {whatsappShare && (
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 text-center text-slate-700 transition-all hover:bg-slate-50"
-          >
-            <Share2 className="mb-1 h-4 w-4 text-[#25D366]" />
-            <span className="text-[11px] leading-tight font-bold">WhatsApp</span>
-            <span className="mt-0.5 text-[9px] text-slate-500">Deel in groep</span>
-          </a>
-        )}
+        {whatsappShare && <WhatsAppShareTile isReadOnly={isReadOnly} whatsappUrl={whatsappUrl} />}
 
         {/* Google Calendar */}
         {icalExport && (
