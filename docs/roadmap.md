@@ -140,7 +140,7 @@ Estimated vs. actual implementation time, turns, and Google Gemini 4 Hydrogen to
    - Provide an explicit "Permanently Delete Quiz" action in the admin quiz editor with confirmation modal to cleanly erase mistakenly created or test quizzes.
    - **Scope:** `quizService.ts`, `EditQuizDialog.tsx`, admin actions.
 5. **Read-Only Guest / Explorer Access (`#C.7`):**
-   - **Status:** `[ ] Open (Nice to Have / Tier 4)`
+   - **Status:** `[~] Implemented (Pending Release Closeout)` · **Spec:** [2026-12-19-read-only-guest-access-design.md](./superpowers/specs/2026-12-19-read-only-guest-access-design.md) · **Plan:** [2026-12-19-read-only-guest-access.md](./superpowers/plans/2026-12-19-read-only-guest-access.md)
    - **Use Case:** Allow admins to add guest/visitor accounts to the app (e.g. a dedicated `GUEST` / read-only role) so prospective players or curious friends can log in, browse quizzes, flyers, and lineups, and try out the interface without being able to change any data.
    - **Requirement:**
      - **Read-Only Role & Invite Flow:** Support adding a guest account in `/admin/members` (clearly separated/badged from regular `USER` team members).

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { Member } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -30,7 +31,7 @@ describe("GUEST read-only enforcement across mutating Server Actions", () => {
     vi.restoreAllMocks();
     await resetRateLimitersForTest();
 
-    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const suffix = `${Date.now()}-${randomUUID().slice(0, 8)}`;
 
     creatorMember = await prisma.member.create({
       data: {
