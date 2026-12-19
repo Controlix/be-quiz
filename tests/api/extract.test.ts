@@ -38,6 +38,7 @@ describe("POST /api/quizzes/extract", () => {
       sharedGoogleCalendar: false,
       whatsappShare: false,
       emailRegistration: false,
+      feedback: false,
     });
   });
 
@@ -59,6 +60,7 @@ describe("POST /api/quizzes/extract", () => {
       sharedGoogleCalendar: false,
       whatsappShare: false,
       emailRegistration: false,
+      feedback: false,
     });
     const rateLimitSpy = vi.spyOn(rateLimit, "consumeRateLimit");
 

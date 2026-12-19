@@ -16,7 +16,6 @@ erDiagram
     Member ||--o{ Rsvp : "attends via (Restrict)"
     Member ||--o{ Rsvp : "overrides (RsvpOverrider, Restrict)"
     Member ||--o{ Rsvp : "invites guest (GuestInviter, Restrict)"
-    Member ||--o{ Feedback : "submits (SetNull)"
     Member ||--o{ QuizRating : "submits (Cascade)"
 
     Quiz ||--o| Team : "has one team in v1 (Cascade)"
@@ -119,20 +118,6 @@ erDiagram
         datetime updatedAt
     }
 
-    Feedback {
-        string id PK "cuid"
-        FeedbackCategory category "default: BUG"
-        string message
-        string pageUrl
-        string userAgent "nullable"
-        string screenshot "nullable"
-        string memberId FK "nullable"
-        boolean isResolved "default: false"
-        datetime resolvedAt "nullable"
-        datetime createdAt
-        datetime updatedAt
-    }
-
     RateLimiterFlexible {
         string key PK
         int points
@@ -160,12 +145,6 @@ erDiagram
 - `ATTENDING`
 - `DECLINED`
 
-### `FeedbackCategory`
-
-- `BUG`
-- `IDEA`
-- `QUESTION`
-
 ---
 
 ## 3. Detailed Model Specifications
@@ -189,7 +168,6 @@ Represents users/players and administrators.
   - `rsvps`: 1-to-many with `Rsvp` (Restrict delete).
   - `overridesGiven`: 1-to-many with `Rsvp` (`@relation("RsvpOverrider")`, Restrict delete).
   - `guestRsvps`: 1-to-many with `Rsvp` (`@relation("GuestInviter")`, Restrict delete).
-  - `feedbacks`: 1-to-many with `Feedback` (SetNull delete).
   - `quizRatings`: 1-to-many with `QuizRating` (Cascade delete).
 
 ---
@@ -296,28 +274,7 @@ A singleton table storing system-wide team defaults.
 
 ---
 
-### 3.7 `Feedback`
-
-Captures in-app user feedback, bug reports, and screenshots.
-
-- **Attributes:**
-  - `id` (`String` / `cuid`, PK)
-  - `category` (`FeedbackCategory`, default: `BUG`)
-  - `message` (`String`)
-  - `pageUrl` (`String`)
-  - `userAgent` (`String?`)
-  - `screenshot` (`String?`)
-  - `memberId` (`String?`, FK $\to$ `Member.id`, SetNull delete)
-  - `isResolved` (`Boolean`, default: `false`)
-  - `resolvedAt` (`DateTime?`)
-  - `createdAt` / `updatedAt` (`DateTime`)
-- **Indexes:**
-  - `@@index([createdAt])`
-  - `@@index([isResolved])`
-
----
-
-### 3.8 `CalendarEventMapping` (Integration Model)
+### 3.7 `CalendarEventMapping` (Integration Model)
 
 Tracks synchronization state between internal quizzes and external Google Calendar events for the shared team calendar.
 
@@ -335,7 +292,7 @@ Tracks synchronization state between internal quizzes and external Google Calend
 
 ---
 
-### 3.9 `QuizRating` (Evaluation Model)
+### 3.8 `QuizRating` (Evaluation Model)
 
 Stores post-quiz evaluations (1 to 5 stars) submitted by confirmed active team players.
 
@@ -355,7 +312,7 @@ Stores post-quiz evaluations (1 to 5 stars) submitted by confirmed active team p
 
 ---
 
-### 3.10 `RateLimiterFlexible` (Security & Anti-Abuse Model)
+### 3.9 `RateLimiterFlexible` (Security & Anti-Abuse Model)
 
 Stores persisted rate-limit counters and temporary lockout windows managed by `rate-limiter-flexible` (`RateLimiterPrisma` in `src/lib/rateLimit.ts`) so cooldowns and quotas survive container restarts and serverless invocations without Redis.
 

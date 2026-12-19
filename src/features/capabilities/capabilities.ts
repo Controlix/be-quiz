@@ -19,5 +19,8 @@ export function getCapabilities(
     whatsappShare: env.ENABLE_WHATSAPP_SHARE === "true",
     emailRegistration: env.ENABLE_EMAIL_REGISTRATION === "true",
     sharedGoogleCalendar: env.ENABLE_SHARED_GOOGLE_CALENDAR === "true" && hasGoogleCalendarCreds,
+    feedback:
+      env.ENABLE_FEEDBACK === "true" &&
+      Boolean(env.POCKETBASE_FEEDBACK_URL?.trim() && env.POCKETBASE_FEEDBACK_TOKEN?.trim()),
   };
 }

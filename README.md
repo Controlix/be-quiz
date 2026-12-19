@@ -32,9 +32,8 @@ BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scatter
   - Name picker + 4-digit personal PIN authentication with rolling 90-day sessions and distributed PostgreSQL/in-memory rate limiting.
   - One-time invite and PIN-reset links, role management (`/admin/members`), and configurable team name (`/admin/settings`).
 
-- **💡 In-App Feedback & Bug Reporting:**
-  - Built-in mobile widget to submit bugs, ideas, or questions with optional screenshot capture (via `html2canvas-pro`).
-  - Dedicated desktop admin back-office view (`/admin/feedback`) to inspect feedback, device metadata, and attached screenshots.
+- **💡 In-App Feedback & Bug Reporting (Opt-In Capability):**
+  - Built-in mobile widget (`ENABLE_FEEDBACK=true`) to submit bugs, ideas, or questions with optional screenshot capture (via `html2canvas-pro`), enforced by server-side rate limits and magic-byte image checks before forwarding append-only to an external PocketBase instance with Resend maintainer alerts ([ADR 0016](docs/adr/0016-external-pocketbase-feedback-backend.md)).
 
 ---
 

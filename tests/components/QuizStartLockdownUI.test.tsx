@@ -11,6 +11,7 @@ const caps = {
   whatsappShare: true,
   emailRegistration: true,
   sharedGoogleCalendar: false,
+  feedback: false,
 };
 
 function makeQuiz(overrides: Partial<any> = {}) {

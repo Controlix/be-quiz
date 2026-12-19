@@ -68,8 +68,9 @@ We chose **Option 4 (Self-Hosted PocketBase on Dokploy as External Append-Only F
 
 ## Validation & Confirmation
 
-_Pending implementation and Dokploy provisioning. Acceptance will be verified via:_
+**Verified on `2026-12-19`:**
 
-- **Unit & Action Verification (`be-quiz`):** Vitest tests confirming `submitFeedbackAction` retains `ADR 0013` rate limiting and magic-byte validation, forwards validated multipart submissions to the configured PocketBase intake endpoint with the write-only intake header, and fails gracefully without leaking secrets if PocketBase is unconfigured or unreachable.
-- **PocketBase Security & Hook Verification (One-Time Provisioning Check):** Direct HTTP checks against the provisioned PocketBase instance confirming requests with a valid `X-Feedback-Token` can `POST` (`200`) a feedback record while requests without the token return `403`, and `GET` (`List`/`View`), `PATCH`, and `DELETE` return `403` without superuser auth; plus end-to-end delivery of a Resend email via `notify.marcbogaerts.be` triggered by `onRecordAfterCreateSuccess`.
-- **Backup Verification (`ADR 0014`):** Confirming `/pb_data` snapshots/archives land in `backblaze-b2-be-quiz` and restore cleanly.
+- **Unit, Action & Quality Gate (`be-quiz`):** `npm run check:all` passed, confirming `submitFeedbackAction` retains `ADR 0013` rate limiting and magic-byte validation, clamps `memberName` (`100`) and `appOrigin` (`255`), forwards validated multipart submissions to PocketBase with `X-Feedback-Token`, and fails gracefully without leaking secrets when PocketBase is unconfigured or unreachable.
+- **Container & End-to-End Verification:** `./scripts/docker-smoke.sh` and `./node_modules/.bin/next build && npm run test:e2e` passed against the externalized feedback architecture (with the `Feedback` Prisma model, `src/lib/feedbackStorage.ts`, and `/admin/feedback` removed).
+- **Live Dokploy PocketBase `v0.43.1` Security & Hook Verification:** Verified directly against the provisioned PocketBase `v0.43.1` instance on Dokploy: unauthenticated `GET` and tokenless `POST` requests returned HTTP `403`, tokenized `POST` with `X-Feedback-Token` returned HTTP `200`, and `onRecordAfterCreateSuccess` delivered the Resend alert email via `notify.marcbogaerts.be` to the maintainer inbox.
+- **Backup Strategy (`ADR 0014`):** Automated PocketBase SQLite `.zip` snapshots and Dokploy `pocketbase-data` volume backups targeting `backblaze-b2-be-quiz` are documented in `docs/deployment/pocketbase-feedback.md` for ongoing operations.

@@ -10,6 +10,7 @@ const disabledCapabilities = {
   whatsappShare: false,
   emailRegistration: false,
   sharedGoogleCalendar: false,
+  feedback: false,
 };
 
 describe("Dashboard Header & Currency Symbols", () => {

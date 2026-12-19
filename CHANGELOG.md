@@ -5,13 +5,26 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v2.18.0] - 2026-12-19
+
+### Added
+
+- **External PocketBase Feedback Intake & Maintainer Resend Alerts (`#F.4`, `ADR 0016`, `src/lib/pocketbaseFeedback.ts`, `src/features/capabilities/`, `docs/deployment/pocketbase-feedback.md`):**
+  - Added opt-in `feedback` capability (`ENABLE_FEEDBACK="true"` with `POCKETBASE_FEEDBACK_URL` and `POCKETBASE_FEEDBACK_TOKEN`), hiding `<FeedbackWidget />` in `RootLayout` when disabled (`ADR 0002`) while keeping standalone component rendering intact.
+  - Added stateless, zero-dependency `forwardFeedbackToPocketBase` client forwarding validated multipart payloads (`category`, `message`, `pageUrl`, `userAgent`, `memberName`, `appOrigin`, optional `screenshot`) with `X-Feedback-Token` and `10s` `AbortSignal.timeout` to an independently hosted PocketBase `v0.43.1` service with `onRecordAfterCreateSuccess` Resend alerting (`alerts@notify.marcbogaerts.be`).
+  - Documented the standalone Dokploy PocketBase Compose setup, collection schema, append-only API rules, `pb_hooks/feedback.pb.js` script, and Backblaze B2 backups in `docs/deployment/pocketbase-feedback.md` and `DEPLOYMENT.md`.
 
 ### Changed
 
 - **Isolated SonarQube Cloud CI Job & Dependabot Auto-Merge (`.github/workflows/ci.yml`, `.github/workflows/dependabot-auto-merge.yml`, `ADR 0015`, `docs/deployment/overview.md`, `DEPLOYMENT.md`):**
   - Moved `SonarQube Cloud Scan` out of `validate` into a dedicated parallel `sonar` job (`needs: validate`) consuming the `coverage-lcov` artifact (`coverage/lcov.info`), installing dependencies with `npm ci --ignore-scripts` and `./node_modules/.bin/prisma generate` for full SonarJS TypeScript resolution, gating execution via `check-token`, and scoping `SONAR_TOKEN` solely to `SonarSource/sonarqube-scan-action` so `npm run check:all` never runs with `SONAR_TOKEN` in its environment and external fork PRs skip cleanly.
   - Added `.github/workflows/dependabot-auto-merge.yml` (`pull_request_target` on `main`, zero PR checkout, SHA-pinned `dependabot/fetch-metadata@v3.1.0`) to automatically arm `gh pr merge --auto --squash` strictly for `dependabot[bot]` `npm_and_yarn` `semver-patch` and `semver-minor` pull requests (leaving `semver-major` and `github-actions` updates for manual review).
+
+### Architectural Changes
+
+- **Removed Feedback Persistence, Storage & `/admin/feedback` From `be-quiz` (`ADR 0016`, `prisma/migrations/20261219113648_remove_feedback_model/`):**
+  - Refactored `submitFeedbackAction` (`src/actions/feedbackActions.ts`) into a stateless append-only intake proxy retaining `ADR 0013` rate limits (`feedback_member`, `feedback_ip`, `feedback_ip_unidentified`), `2 MB`/`5 MB` caps, `detectImageMimeType` magic-byte checks, and `getAppOriginFromHeaders()`—with zero `RESEND_API_KEY`, maintenance DB credentials, or `domainEvents` coupling inside `be-quiz`.
+  - Removed `/admin/feedback`, `AdminFeedbackClient.tsx`, `toggleFeedbackResolvedAction`, `deleteFeedbackAction`, `src/lib/feedbackStorage.ts`, the `Feedback & Problemen` card from `/admin`, and the `Feedback` / `FeedbackCategory` Prisma models via checked-in SQL migration (`20261219113648_remove_feedback_model`), updating `src/lib/db.ts`, `src/lib/storagePruner.ts`, `src/lib/events/types.ts`, and all unit/integration/E2E tests.
 
 ## [v2.17.0] - 2026-12-13
 

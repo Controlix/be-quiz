@@ -14,7 +14,7 @@
 - **Reverse Proxy / SSL:** Dokploy Traefik reverse proxy with automated Let's Encrypt HTTPS routing to internal container port `3000`.
 - **Application Runtime (`app`):** Long-running Next.js standalone server (`node:24-alpine`, `CMD ["node", "server.js"]`, non-root `UID 1001`).
 - **Database (`postgres`) & Migrations (`migrate`):** `postgres:17-alpine` with a dedicated one-shot `migrate` init service (`migrator` target, pinned Prisma CLI `6.19.3`) that applies checked-in SQL migrations before `app` boots.
-- **Asset Storage:** Persistent Docker volume mounted at `/app/public/uploads` (served at runtime via `/uploads/[...path]`). Omit `BLOB_READ_WRITE_TOKEN` so flyers and feedback screenshots store locally on disk instead of Vercel Blob.
+- **Asset Storage:** Persistent Docker volume mounted at `/app/public/uploads` (served at runtime via `/uploads/[...path]`). Omit `BLOB_READ_WRITE_TOKEN` so quiz flyers store locally on disk instead of Vercel Blob.
 
 ---
 
@@ -148,6 +148,7 @@ The core application functions with zero external API dependencies. Set a flag t
 | `ENABLE_ICAL_EXPORT`            | _(none)_                                                                                   | Personal `.ics` calendar downloads & "Add to Google Calendar" links.                                                                                                          |
 | `ENABLE_WHATSAPP_SHARE`         | _(none)_                                                                                   | 1-tap WhatsApp lineup and RSVP sharing buttons.                                                                                                                               |
 | `ENABLE_EMAIL_REGISTRATION`     | _(none)_                                                                                   | Pre-filled email registration mailto actions.                                                                                                                                 |
+| `ENABLE_FEEDBACK`               | `POCKETBASE_FEEDBACK_URL`, `POCKETBASE_FEEDBACK_TOKEN`                                     | Forwards in-app bug reports & screenshots to an external PocketBase instance (see [External PocketBase Feedback Setup](docs/deployment/pocketbase-feedback.md)).              |
 
 ### Local Development & CI-Only Variables (Not Needed in Production)
 
@@ -248,7 +249,7 @@ Both persistent volumes (`postgres_data` and `uploads_data`) are backed up daily
 
    # Verify core table row counts, /auth/login, restored /uploads/<file> serving & UID 1001 writability
    docker exec -i <compose_postgres_container> psql -U quiz -d be_quiz \
-     -c 'SELECT (SELECT count(*) FROM "Member") AS members, (SELECT count(*) FROM "Quiz") AS quizzes, (SELECT count(*) FROM "Feedback") AS feedbacks;'
+     -c 'SELECT (SELECT count(*) FROM "Member") AS members, (SELECT count(*) FROM "Quiz") AS quizzes;'
    docker compose -p <compose_project> -f docker-compose.prod.yml exec -T app \
      node -e "Promise.all(['/auth/login','/uploads/<existing-file>'].map(p=>fetch('http://127.0.0.1:3000'+p).then(r=>r.ok))).then(ok=>process.exit(ok.every(Boolean)?0:1))"
    docker compose -p <compose_project> -f docker-compose.prod.yml exec -T app \

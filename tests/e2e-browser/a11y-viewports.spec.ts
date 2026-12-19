@@ -19,7 +19,6 @@ const AUTHENTICATED_ROUTE_PATTERNS = [
   "/quizzes/[id]/edit",
   "/admin",
   "/admin/members",
-  "/admin/feedback",
   "/admin/settings",
 ] as const;
 

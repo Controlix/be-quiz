@@ -27,6 +27,7 @@ describe("Adaptive ActionToolbar", () => {
           whatsappShare: false,
           emailRegistration: false,
           sharedGoogleCalendar: false,
+          feedback: false,
         }}
       >
         <ActionToolbar {...defaultProps} />
@@ -54,6 +55,7 @@ describe("Adaptive ActionToolbar", () => {
           whatsappShare: true,
           emailRegistration: true,
           sharedGoogleCalendar: false,
+          feedback: false,
         }}
       >
         <ActionToolbar {...defaultProps} />
@@ -78,6 +80,7 @@ describe("Adaptive ActionToolbar", () => {
           whatsappShare: false,
           emailRegistration: false,
           sharedGoogleCalendar: false,
+          feedback: false,
         }}
       >
         <ActionToolbar
@@ -105,6 +108,7 @@ describe("Adaptive ActionToolbar", () => {
           whatsappShare: false,
           emailRegistration: false,
           sharedGoogleCalendar: false,
+          feedback: false,
         }}
       >
         <ActionToolbar {...defaultProps} registrationUrl="javascript:alert(1)" />

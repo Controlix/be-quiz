@@ -9,6 +9,7 @@ const baseCapabilities = {
   whatsappShare: false,
   emailRegistration: true,
   sharedGoogleCalendar: false,
+  feedback: false,
 };
 
 const baseProps = {

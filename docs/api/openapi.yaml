@@ -259,9 +259,9 @@ paths:
     get:
       tags:
         - Core Storage
-      summary: Serve locally persisted uploaded flyer and feedback images
+      summary: Serve locally persisted uploaded flyer images
       description: >
-        Serves runtime-uploaded images stored under `public/uploads/` when running in local-disk
+        Serves runtime-uploaded flyer images stored under `public/uploads/` when running in local-disk
         storage mode (when `BLOB_READ_WRITE_TOKEN` is unset). Prevents Next.js standalone
         startup-only `public/` scanning from returning 404 for newly uploaded assets.
       parameters:
@@ -270,7 +270,7 @@ paths:
           required: true
           schema:
             type: string
-          description: Relative asset path under `/uploads/` (e.g. `flyer.jpg` or `feedback/shot.png`)
+          description: Relative asset path under `/uploads/` (e.g. `flyers/1730371200000-flyer.webp` or `flyer.jpg`)
       responses:
         "200":
           description: Image asset bytes

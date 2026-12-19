@@ -52,13 +52,16 @@ services:
       ENABLE_EMAIL_REGISTRATION: ${ENABLE_EMAIL_REGISTRATION:-false}
       ENABLE_ICAL_EXPORT: ${ENABLE_ICAL_EXPORT:-false}
       ENABLE_WHATSAPP_SHARE: ${ENABLE_WHATSAPP_SHARE:-false}
+      ENABLE_FEEDBACK: ${ENABLE_FEEDBACK:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-}
       GOOGLE_SERVICE_ACCOUNT_EMAIL: ${GOOGLE_SERVICE_ACCOUNT_EMAIL:-}
       GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY:-}
+      POCKETBASE_FEEDBACK_URL: ${POCKETBASE_FEEDBACK_URL:-}
+      POCKETBASE_FEEDBACK_TOKEN: ${POCKETBASE_FEEDBACK_TOKEN:-}
     volumes:
-      # Persistent storage for quiz flyers and feedback screenshots
+      # Persistent storage for quiz flyers
       - ${UPLOADS_SOURCE:-uploads_data}:/app/public/uploads
     depends_on:
       postgres:

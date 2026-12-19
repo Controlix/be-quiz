@@ -8,11 +8,11 @@ Actual OpenCode session costs across shipped releases can also be audited locall
 
 ## Summary at a Glance
 
-| Feature                                        | Status / Release                                                | Initial Est. | Updated Scope Est.   | Actual (OpenCode API Equiv.)             |
-| :--------------------------------------------- | :-------------------------------------------------------------- | :----------- | :------------------- | :--------------------------------------- |
-| **[#F.6] Responsive Tablet & Rotation Layout** | Shipped ([`v2.17.0`](../feedback/archive-v2.17.0-completed.md)) | ~$0.60–$0.90 | ~$1.70–$2.75         | **~$7.42** _(controller + 13 subagents)_ |
-| **[#F.4] Admin Email Alert (Resend)**          | Open (Tier 1)                                                   | ~$0.25–$0.45 | _Pending brainstorm_ | _Not yet started_                        |
-| **[#A.3] Venue Maps & Address Separation**     | Open (Tier 1)                                                   | ~$1.40–$2.25 | _Pending brainstorm_ | _Not yet started_                        |
+| Feature                                                 | Status / Release                                                | Initial Est. | Updated Scope Est.                         | Actual (OpenCode API Equiv.)             |
+| :------------------------------------------------------ | :-------------------------------------------------------------- | :----------- | :----------------------------------------- | :--------------------------------------- |
+| **[#F.6] Responsive Tablet & Rotation Layout**          | Shipped ([`v2.17.0`](../feedback/archive-v2.17.0-completed.md)) | ~$0.60–$0.90 | ~$1.70–$2.75                               | **~$7.42** _(controller + 13 subagents)_ |
+| **[#F.4] External PocketBase Feedback & Resend Alerts** | Shipped ([`v2.18.0`](../feedback/archive-v2.18.0-completed.md)) | ~$0.25–$0.45 | ~$1.50–$2.50 _(ADR 0016 + 1-step DB drop)_ | _Pending final `stats:costs` audit_      |
+| **[#A.3] Venue Maps & Address Separation**              | Open (Tier 1)                                                   | ~$1.40–$2.25 | _Pending brainstorm_                       | _Not yet started_                        |
 
 ---
 
@@ -37,16 +37,16 @@ Actual OpenCode session costs across shipped releases can also be audited locall
 
 ---
 
-### #F.4 — Admin Email Alert via Resend & Admin Role Separation
+### #F.4 — External PocketBase Feedback & Resend Alerts (`v2.18.0`)
 
-- **Status:** `[ ] Open` (Tier 1)
-- **Scope:** `src/actions/feedbackActions.ts`, Resend email helper, `src/app/admin/page.tsx`, maintainer inspection portal/guard.
+- **Archive:** [`docs/superpowers/feedback/archive-v2.18.0-completed.md`](../feedback/archive-v2.18.0-completed.md)
+- **ADR, Spec & Plan:** [`ADR 0016`](../../adr/0016-external-pocketbase-feedback-backend.md) · [`2026-12-15-pocketbase-feedback-design.md`](../specs/2026-12-15-pocketbase-feedback-design.md) · [`2026-12-15-pocketbase-feedback.md`](../plans/2026-12-15-pocketbase-feedback.md)
 
-| Stage                    | Scope                                       | Elapsed Time | Turns | Tokens (In / Out) | Cost (USD Equiv.) |
-| :----------------------- | :------------------------------------------ | :----------- | :---- | :---------------- | :---------------- |
-| **Initial Roadmap Est.** | Self-contained Action + Resend email helper | ~10–15 min   | 6–8   | 150k–250k / 4k–8k | ~$0.25–$0.45      |
-| **Updated Scope Est.**   | _Pending brainstorm_                        | —            | —     | —                 | —                 |
-| **Actual**               | _Not yet started_                           | —            | —     | —                 | —                 |
+| Stage                    | Scope                                                                                                 | Elapsed Time | Turns / Sessions                          | Cost (USD Equiv.)                   |
+| :----------------------- | :---------------------------------------------------------------------------------------------------- | :----------- | :---------------------------------------- | :---------------------------------- |
+| **Initial Roadmap Est.** | Self-contained Action + Resend email helper                                                           | ~10–15 min   | 6–8                                       | ~$0.25–$0.45                        |
+| **Updated Scope Est.**   | External PocketBase architecture (`ADR 0016`), 1-step DB drop, 17+ test updates, Dokploy setup & docs | ~45–60 min   | 1 controller + SDD implementers/reviewers | ~$1.50–$2.50                        |
+| **Actual**               | Delivered via SDD (`Tasks 1–6`, 10+ fresh-context subagents) + live Dokploy PocketBase provisioning   | —            | _Run `npm run stats:costs` post-commit_   | _Pending final `stats:costs` audit_ |
 
 ---
 
