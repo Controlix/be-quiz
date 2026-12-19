@@ -1,21 +1,16 @@
 {
   "name": "be-quiz",
   "version": "2.19.0",
-  "description": "",
-  "directories": {
-    "doc": "docs"
-  },
+  "private": true,
   "scripts": {
     "postinstall": "prisma generate",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "stop": "./scripts/stop-dev.sh",
-    "dev:stop": "./scripts/stop-dev.sh",
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
-    "db:migrate:resolve-init": "prisma migrate resolve --applied 0_init",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -34,8 +29,6 @@
     "stats:costs": "tsx scripts/changelog-costs.ts",
     "prepare": "husky"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "module",
   "prisma": {
