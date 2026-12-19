@@ -31,6 +31,7 @@ export interface DashboardQuizItem {
 interface QuizzesDashboardProps {
   initialQuizzes: DashboardQuizItem[];
   isAdmin?: boolean;
+  isReadOnly?: boolean;
   teamName?: string;
   ratingsMap?: Record<string, { average: number; count: number }>;
   initialTab?: TabCategory;
@@ -40,10 +41,12 @@ function DashboardQuizList({
   initialQuizzes,
   filteredQuizzes,
   ratingsMap,
+  isReadOnly = false,
 }: Readonly<{
   initialQuizzes: DashboardQuizItem[];
   filteredQuizzes: DashboardQuizItem[];
   ratingsMap?: Record<string, { average: number; count: number }>;
+  isReadOnly?: boolean;
 }>) {
   if (initialQuizzes.length === 0) {
     return (
@@ -58,13 +61,24 @@ function DashboardQuizList({
             voegen!
           </p>
         </div>
-        <Link
-          href="/quizzes/new"
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Eerste Quiz Toevoegen</span>
-        </Link>
+        {isReadOnly ? (
+          <button
+            type="button"
+            disabled
+            className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Eerste Quiz Toevoegen</span>
+          </button>
+        ) : (
+          <Link
+            href="/quizzes/new"
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Eerste Quiz Toevoegen</span>
+          </Link>
+        )}
       </div>
     );
   }
@@ -112,6 +126,7 @@ function DashboardQuizList({
 export function QuizzesDashboard({
   initialQuizzes,
   isAdmin = false,
+  isReadOnly = false,
   teamName,
   ratingsMap,
   initialTab = "IN_BERAAD",
@@ -149,7 +164,7 @@ export function QuizzesDashboard({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {isAdmin && (
+          {isAdmin && !isReadOnly && (
             <Link
               href="/admin"
               title="Admin Beheer"
@@ -160,13 +175,24 @@ export function QuizzesDashboard({
             </Link>
           )}
 
-          <Link
-            href="/quizzes/new"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Nieuwe Quiz</span>
-          </Link>
+          {isReadOnly ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Nieuwe Quiz</span>
+            </button>
+          ) : (
+            <Link
+              href="/quizzes/new"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Nieuwe Quiz</span>
+            </Link>
+          )}
 
           <a
             href="/auth/logout"
@@ -178,6 +204,15 @@ export function QuizzesDashboard({
         </div>
       </div>
 
+      {isReadOnly && (
+        <div
+          role="status"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
+        >
+          Gastmodus (alleen-lezen) — je bekijkt de kwisagenda zonder wijzigingsrechten.
+        </div>
+      )}
+
       {/* Tabs */}
       <TimelineTabs activeTab={activeTab} onTabChange={setActiveTab} counts={counts} />
 
@@ -187,6 +222,7 @@ export function QuizzesDashboard({
           initialQuizzes={initialQuizzes}
           filteredQuizzes={filteredQuizzes}
           ratingsMap={ratingsMap}
+          isReadOnly={isReadOnly}
         />
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSessionMember } from "@/lib/auth";
+import { getSessionMember, isGuestRole } from "@/lib/auth";
 import { getAllQuizzes, getDefaultTeamName } from "@/services/quizService";
 import { getBatchQuizRatings } from "@/services/ratingService";
 import { QuizzesDashboard } from "@/components/QuizzesDashboard";
@@ -24,6 +24,7 @@ export default async function QuizzesPage() {
     <QuizzesDashboard
       initialQuizzes={quizzes}
       isAdmin={currentMember.role === "ADMIN"}
+      isReadOnly={isGuestRole(currentMember.role)}
       teamName={teamName}
       ratingsMap={ratingsMap}
     />

@@ -565,5 +565,34 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
         AdminLayout({ children: React.createElement("div", null, "Admin") })
       ).rejects.toThrow("NEXT_REDIRECT:/auth/set-pin");
     });
+
+    it("NewQuizPage renders read-only guest guard when session member has role GUEST and pinHash !== null, while !pinHash still redirects to /auth/set-pin", async () => {
+      const pendingGuest = await createTestMember({
+        name: `PendingGuestNewQuiz-${Date.now()}`,
+        role: "GUEST",
+        pin: null,
+      });
+      const pendingSess = await createSession(pendingGuest.id);
+      mockState.cookies.set(SESSION_COOKIE_NAME, pendingSess.token);
+
+      await expect(NewQuizPage()).rejects.toThrow("NEXT_REDIRECT:/auth/set-pin");
+
+      const activeGuest = await createTestMember({
+        name: `ActiveGuestNewQuiz-${Date.now()}`,
+        role: "GUEST",
+        pin: "4821",
+      });
+      const activeSess = await createSession(activeGuest.id);
+      mockState.cookies.set(SESSION_COOKIE_NAME, activeSess.token);
+
+      const element = await NewQuizPage();
+      const html = renderToStaticMarkup(element);
+
+      expect(html).toContain("Alleen-lezen gastmodus");
+      expect(html).toContain("Terug naar overzicht");
+      expect(html).toContain('href="/quizzes"');
+      expect(html).not.toContain("Quiz Aanmaken");
+      expect(html).not.toContain("Quiz Titel");
+    });
   });
 });
