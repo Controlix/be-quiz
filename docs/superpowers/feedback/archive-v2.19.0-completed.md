@@ -1,7 +1,7 @@
-# Archive: Completed Read-Only Guest / Explorer Access (`#C.7`)
+# Archive: v2.19.0 Completed Read-Only Guest / Explorer Access (`#C.7`)
 
-- **Completion Date:** 2026-12-19
-- **Release Status:** Unreleased (ready for merge / release closeout)
+- **Release Version:** `v2.19.0`
+- **Release Date:** 2026-12-19
 - **Focus:** Read-Only Guest User Accounts (`Role.GUEST`), Disabled-but-Visible UI, Server-Side Write Isolation, and Clean Guest Lifecycle Management
 
 ---
@@ -11,7 +11,7 @@
 ### #C.7 Read-Only Guest / Explorer Access
 
 - **Original Backlog Item:** Section C, Item 7 (`#C.7`)
-- **Status:** Completed
+- **Status:** Completed in `v2.19.0`
 - **Artifacts:**
   - Spec: [`docs/superpowers/specs/2026-12-19-read-only-guest-access-design.md`](../specs/2026-12-19-read-only-guest-access-design.md)
   - Plan: [`docs/superpowers/plans/2026-12-19-read-only-guest-access.md`](../plans/2026-12-19-read-only-guest-access.md)
@@ -21,4 +21,4 @@
   - **Server-Side Isolation (`src/lib/auth.ts`, `src/lib/writeSession.ts`, `src/actions/`, `src/services/`, `src/app/api/quizzes/`):** Enforced `requireWriteMemberSession()` across all 9 mutating non-admin Server Actions, `GUEST` target/actor guards in `rsvpService`, `registrationService`, and `paymentService`, `getAllMembers()` guest exclusion, and `401` → `403` guards on `upload-flyer` and `extract` synced with `docs/api/openapi.yaml`.
   - **Admin Guest Management (`/admin/members`, `MemberRosterClient.tsx`, `adminActions.ts`, `/admin`):** Added `Teamlid` / `Gast (alleen-lezen)` invite selection, dedicated **Gasten** roster section, non-destructive `GUEST` → `USER` promotion, PIN reset, and clean transactional `deleteGuestMember` hard deletion (`Invite`/`Session` cascade).
   - **Disabled-but-Visible UI (`QuizzesDashboard`, `QuizDetailClient`, `RsvpControl`, `ActionToolbar`, `QuizRatingWidget`, `/quizzes/new`):** Separated `isReadOnly` from `isLocked`, rendered `"Gastmodus (alleen-lezen)"` banners and `disabled` controls (converting registration/mailto/WhatsApp links to `<button type="button" disabled>`), kept `FlyerLightbox` and calendar export links active, and added `/quizzes/new` read-only guard.
-  - **Verification:** Passed `npm run check:all` (108 Vitest files / 484 tests, `typecheck`, `lint`, `format:check`, `audit:check`, `scan:secrets`, `knip`, `knip:prod`) and `npm run test:e2e` (16/16 Playwright + Axe WCAG AA tests).
+  - **Verification:** Passed `npm run check:all` (107 Vitest files / 495 tests, `typecheck`, `lint`, `format:check`, `audit:check`, `scan:secrets`, `knip`, `knip:prod`) and `npm run test:e2e` (15/15 Playwright + Axe WCAG AA tests).

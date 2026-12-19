@@ -15,7 +15,7 @@ Code implementation and passing tests are only half of the release. Work is **no
 
 ## The Mandatory Closeout Gate
 
-Before declaring work finished, run `git diff --stat HEAD` (or diff against your base branch) and execute this 5-gate checklist:
+Before declaring work finished or opening a Pull Request, run `git diff --stat HEAD` (or diff against your base branch) and execute this 6-gate checklist:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -32,24 +32,27 @@ Before declaring work finished, run `git diff --stat HEAD` (or diff against your
 
 ---
 
-### Gate 1: `CHANGELOG.md` Synchronization
+### Gate 1: Version Bump & `CHANGELOG.md` Synchronization (Before Creating the PR)
 
+- **Bump Before PR Creation (Never Push `[Unreleased]` by Default):** Whenever finishing a feature, bugfix, or release, confirm the target SemVer bump (`vX.Y.Z`, e.g. `minor` for new features, `patch` for fixes) with the user and bump `package.json` and `package-lock.json` (`npm version X.Y.Z --no-git-tag-version`) **inside the feature branch before pushing or opening the PR**. Never defer the version bump to a follow-up PR after the feature merges and deploys—only leave changes under `## [Unreleased]` if the user explicitly asks not to cut a version yet.
 - **Format:** Follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 - **Header:** Include the version and date: `## [vX.Y.Z] - YYYY-MM-DD`.
 - **Categories:** Group changes cleanly under:
   - `Added` for new features or capabilities.
   - `Changed` for modifications in existing behavior or UI.
   - `Fixed` for bugfixes.
+  - `Security` for hardening, auth, or vulnerability fixes.
   - `Architectural Changes` for decoupled subsystems, event bus, reducers, or refactoring.
-- **Consistency Check:** Ensure the version in `package.json` matches the changelog version.
+- **Consistency Check:** Ensure `package.json`, `package-lock.json`, `CHANGELOG.md`, and `docs/roadmap.md` all match `vX.Y.Z`.
 
 ---
 
 ### Gate 2: Roadmap & Feedback Lifecycle
 
 - **Active Backlog ONLY:** `docs/roadmap.md` is strictly for **active priorities and future backlog**. Completed features must NEVER linger as checked-off clutter in `docs/roadmap.md`.
-- **Immediate Archiving:** Move full descriptions, user feedback notes, and technical scopes of completed items into `docs/superpowers/feedback/archive-<milestone>-completed.md` (e.g. `archive-v2.0-completed.md`).
-- **Version Header:** Update `**Current App Version:**` at the top of `docs/roadmap.md` to match the newly completed version.
+- **Immediate Versioned Archiving:** Move full descriptions, user feedback notes, and technical scopes of completed items into `docs/superpowers/feedback/archive-vX.Y.Z-completed.md` (matching the target release version, e.g. `archive-v2.19.0-completed.md`, not an unversioned topic filename).
+- **Version Header:** Update `**Current App Version:**` at the top of `docs/roadmap.md` to match `vX.Y.Z`.
+- **Do Not Touch `implementation-costs.md` During Release PRs:** Never edit `docs/superpowers/audit/implementation-costs.md` inside a feature or release PR unless the user explicitly asks—`npm run stats:costs` relies on finalized post-merge release tags and completed sessions.
 
 ---
 
@@ -89,31 +92,33 @@ Before declaring work finished, run `git diff --stat HEAD` (or diff against your
 
 ---
 
-### Gate 6: Git Release Tagging
+### Gate 6: Git Release Tagging (After PR Merge onto `main`)
 
-- **Immutable Version Tag:** When a release or milestone is approved, committed, and ready for shipping:
-  - Check `package.json` and `CHANGELOG.md` for the release version `vX.Y.Z`.
-  - Create the annotated git tag matching the version:
+- **Immutable Version Tag on `main`:** Once the feature PR (already containing `vX.Y.Z` in `package.json`, `CHANGELOG.md`, `docs/roadmap.md`, and `archive-vX.Y.Z-completed.md`) is merged into `main`:
+  - Fetch `origin/main` and confirm `package.json` and `CHANGELOG.md` on `origin/main` match `vX.Y.Z`.
+  - Create the annotated git tag on the merged `main` commit (never tag an unmerged feature branch commit):
     ```bash
-    git tag -a vX.Y.Z -m "Release vX.Y.Z: <short summary of release>"
+    git tag -a vX.Y.Z <main-commit-sha> -m "Release vX.Y.Z: <short summary of release>"
     ```
-  - Push tags to remote:
+  - Push the tag to remote:
     ```bash
-    git push origin vX.Y.Z  # or git push origin --tags
+    git push origin vX.Y.Z
     ```
-  - Verify `git tag -n1` confirms the tag exists and is synchronized with GitHub.
+  - Verify `git tag -n1 vX.Y.Z` confirms the tag exists and is synchronized with GitHub.
 
 ---
 
 ## Rationalization Prevention
 
-| Excuse                                                                    | Reality                                                                                                                                   |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| "The tests pass, docs can be done later."                                 | "Later" never happens. Untracked docs create immediate blind spots for deployment and collaboration.                                      |
-| "This was just an internal refactor, no changelog entry needed."          | Architectural changes, event buses, and refactors are vital historical notes. Document them under `Architectural Changes`.                |
-| "I'll leave the completed item in roadmap.md so people see it was done."  | Anti-pattern. Roadmap is for active backlog only. Completed items belong in `CHANGELOG.md` and `docs/superpowers/feedback/archive-*.md`.  |
-| "The environment variable is optional, so DEPLOYMENT.md doesn't need it." | If an operator or teammate tries to enable the feature, they won't know what credentials or permissions are required. Always document it. |
-| "I already answered the user's questions, so we're done."                 | You are not done until the repo's single sources of truth are updated and verified.                                                       |
+| Excuse                                                                                         | Reality                                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "I'll leave `[Unreleased]` in `CHANGELOG.md` and bump the version in a second PR after merge." | Causes a second deploy cycle and ships the feature under the stale version footer. Bump `package.json`, `CHANGELOG.md`, `docs/roadmap.md`, and `archive-vX.Y.Z-completed.md` inside the feature PR before creating it. |
+| "I'll also update `implementation-costs.md` before the tag exists."                            | `npm run stats:costs` cannot measure a release accurately until after the `vX.Y.Z` tag exists and sessions finish. Leave `implementation-costs.md` out of release PRs unless asked.                                    |
+| "The tests pass, docs can be done later."                                                      | "Later" never happens. Untracked docs create immediate blind spots for deployment and collaboration.                                                                                                                   |
+| "This was just an internal refactor, no changelog entry needed."                               | Architectural changes, event buses, and refactors are vital historical notes. Document them under `Architectural Changes`.                                                                                             |
+| "I'll leave the completed item in roadmap.md so people see it was done."                       | Anti-pattern. Roadmap is for active backlog only. Completed items belong in `CHANGELOG.md` and `docs/superpowers/feedback/archive-*.md`.                                                                               |
+| "The environment variable is optional, so DEPLOYMENT.md doesn't need it."                      | If an operator or teammate tries to enable the feature, they won't know what credentials or permissions are required. Always document it.                                                                              |
+| "I already answered the user's questions, so we're done."                                      | You are not done until the repo's single sources of truth are updated and verified.                                                                                                                                    |
 
 ---
 
@@ -121,6 +126,8 @@ Before declaring work finished, run `git diff --stat HEAD` (or diff against your
 
 STOP if you are about to:
 
+- Open a feature PR with `[Unreleased]` in `CHANGELOG.md` or a stale `package.json` version without explicit user request.
+- Edit `docs/superpowers/audit/implementation-costs.md` inside a feature or release PR without explicit user request.
 - Say "Implementation is complete!" without having checked `CHANGELOG.md`.
 - Say "All done!" while `git diff` shows new `process.env` keys that aren't in `DEPLOYMENT.md` and `.env.example`.
 - Leave completed milestone tasks inside `docs/roadmap.md`.
