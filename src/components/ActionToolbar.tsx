@@ -93,9 +93,14 @@ function PaymentBadgeBody({
 }
 
 function getPaymentTileStyle(isPaid: boolean, isReadOnly: boolean): string {
-  if (isPaid) return "border-emerald-200 bg-emerald-50 text-emerald-900";
-  if (isReadOnly) return "border-slate-200 bg-slate-100 text-slate-700";
-  return "border-slate-200 bg-white text-slate-700 hover:bg-slate-50";
+  let colorClass = "border-slate-200 bg-white text-slate-700 hover:bg-slate-50";
+  if (isPaid) {
+    colorClass = "border-emerald-200 bg-emerald-50 text-emerald-900";
+  } else if (isReadOnly) {
+    colorClass = "border-slate-200 bg-slate-100 text-slate-700";
+  }
+
+  return isReadOnly ? `cursor-not-allowed ${colorClass}` : colorClass;
 }
 
 function RegistrationUrlAction({
@@ -303,9 +308,7 @@ function PaymentTile({
       type="button"
       disabled={isReadOnly}
       onClick={isReadOnly ? undefined : onPaymentToggle}
-      className={`flex flex-col items-center justify-center rounded-2xl border p-3 text-center transition-all ${
-        isReadOnly ? "cursor-not-allowed" : ""
-      }${getPaymentTileStyle(isPaid, isReadOnly)}`}
+      className={`flex flex-col items-center justify-center rounded-2xl border p-3 text-center transition-all ${getPaymentTileStyle(isPaid, isReadOnly)}`}
     >
       <PaymentBadgeBody isPaid={isPaid} paidByName={paidByName} />
     </button>

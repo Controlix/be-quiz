@@ -82,7 +82,10 @@ describe("GuestReadOnlyControls", () => {
         expect(html).toMatch(
           /<button[^>]*disabled[^>]*>[\s\S]*?Kopieer mailtekst[\s\S]*?<\/button>/
         );
-        expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Inschrijfgeld[\s\S]*?<\/button>/);
+        expect(html).not.toContain("cursor-not-allowedborder-");
+        expect(html).toMatch(
+          /<button[^>]*disabled[^>]*class="[^"]*\bcursor-not-allowed\b[^"]*\bborder-slate-200\b[^"]*"[^>]*>[\s\S]*?Inschrijfgeld[\s\S]*?<\/button>/
+        );
         expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?WhatsApp[\s\S]*?<\/button>/);
 
         // Must never leak clickable hrefs for registrationUrl, mailto:, or WhatsApp
@@ -122,7 +125,10 @@ describe("GuestReadOnlyControls", () => {
         expect(html).toMatch(
           /<button[^>]*disabled[^>]*>[\s\S]*?Inschrijving heropenen \/ annuleren[\s\S]*?<\/button>/
         );
-        expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Betaald ✓[\s\S]*?<\/button>/);
+        expect(html).not.toContain("cursor-not-allowedborder-");
+        expect(html).toMatch(
+          /<button[^>]*disabled[^>]*class="[^"]*\bcursor-not-allowed\b[^"]*\bborder-emerald-200\b[^"]*"[^>]*>[\s\S]*?Betaald ✓[\s\S]*?<\/button>/
+        );
         expect(html).not.toContain('href="https://forms.gle/guest-test"');
         expect(html).not.toContain('href="mailto:');
         expect(html).not.toContain('href="https://wa.me/');
