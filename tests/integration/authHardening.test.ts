@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from "vites
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
+import type { Role } from "@prisma/client";
 
 const { mockCookieStore, mockState, redirectSentinel, notFoundSentinel } = vi.hoisted(() => {
   const state = {
@@ -70,11 +71,7 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
   const createdMemberIds: string[] = [];
   const createdQuizIds: string[] = [];
 
-  async function createTestMember(opts: {
-    name: string;
-    role?: "USER" | "ADMIN";
-    pin?: string | null;
-  }) {
+  async function createTestMember(opts: { name: string; role?: Role; pin?: string | null }) {
     const member = await prisma.member.create({
       data: {
         name: opts.name,

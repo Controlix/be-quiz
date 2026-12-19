@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import type { Role } from "@prisma/client";
 import { prisma } from "../../src/lib/db";
 import * as auth from "../../src/lib/auth";
 import { joinQuizRsvpAction, declineQuizRsvpAction } from "../../src/actions/rsvpActions";
@@ -16,8 +17,8 @@ vi.mock("next/cache", () => ({
 }));
 
 describe("Quiz Start Lockdown Server Enforcement", () => {
-  let regularUser: { id: string; name: string; role: "USER" | "ADMIN" };
-  let adminUser: { id: string; name: string; role: "USER" | "ADMIN" };
+  let regularUser: { id: string; name: string; role: Role };
+  let adminUser: { id: string; name: string; role: Role };
   let futureQuiz: { id: string; team: { id: string } };
   let startedQuiz: { id: string; team: { id: string } };
   let cancelledFutureQuiz: { id: string; team: { id: string } };

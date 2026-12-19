@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import type { Role } from "@prisma/client";
 import { prisma } from "../../src/lib/db";
 import { addGuestAction, removeGuestAction } from "../../src/actions/guestActions";
 import * as auth from "../../src/lib/auth";
@@ -8,9 +9,9 @@ vi.mock("next/cache", () => ({
 }));
 
 describe("guestActions Server Actions", () => {
-  let memberAlice: { id: string; name: string; role: "USER" | "ADMIN" };
-  let memberBob: { id: string; name: string; role: "USER" | "ADMIN" };
-  let adminCharlie: { id: string; name: string; role: "USER" | "ADMIN" };
+  let memberAlice: { id: string; name: string; role: Role };
+  let memberBob: { id: string; name: string; role: Role };
+  let adminCharlie: { id: string; name: string; role: Role };
   let futureQuiz: { id: string };
   let futureTeam: { id: string };
   let pastQuiz: { id: string };
