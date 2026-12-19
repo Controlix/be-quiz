@@ -1,4 +1,5 @@
 import type { Role } from "@prisma/client";
+import { canMutateRole, READ_ONLY_GUEST_ERROR } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { domainEvents } from "@/lib/events";
 import { isQuizLockedForUser, QUIZ_LOCKED_MUTATION_ERROR } from "@/lib/quizLock";
@@ -8,6 +9,10 @@ export async function registerTeam(
   memberId: string,
   actorRole: Role = "USER"
 ): Promise<void> {
+  if (!canMutateRole(actorRole)) {
+    throw new Error(READ_ONLY_GUEST_ERROR);
+  }
+
   const team = await prisma.$transaction(async (tx) => {
     const existingTeam = await tx.team.findUniqueOrThrow({
       where: { id: teamId },
