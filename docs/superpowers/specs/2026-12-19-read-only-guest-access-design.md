@@ -3,7 +3,7 @@
 **Date:** 2026-12-19  
 **Roadmap Item:** `#C.7` (`docs/roadmap.md`)  
 **Topic:** Access Control, Member Management & Read-Only Guest Onboarding  
-**Status:** Draft (Reviewed — Ready for Approval)
+**Status:** Implemented (Reviewed — Ready for Merge)
 
 ---
 

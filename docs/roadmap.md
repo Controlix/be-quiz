@@ -57,17 +57,16 @@ Backlog items are ranked from highest to lowest based on user-validated priority
 | **10** | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                        | Team Operations    | Visual warning for double-booked players (no active collisions encountered)          |
 | **11** | **[#A.4 WhatsApp Share for Invites](#a-integrations--logistics)**                       | Admin Ergonomics   | 1-tap invite sharing (parked: team roster is currently stable)                       |
 | **12** | **[#F.5 Custom Team Logo & Branding](#f-quiz-entry-ux--visual-polish)**                 | Visual Polish      | Custom logo upload in settings & header (nice to have)                               |
-| **13** | **[#C.7 Read-Only Guest / Explorer Access](#c-member-management--security)**            | Access / Guests    | Let invited guests browse and explore the app without creating quizzes or RSVPing    |
 |        | **Tier 5 — Heavy Architecture, Developer Tooling & Speculative / Deferred**             |                    |                                                                                      |
-| **14** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                 | Team Operations    | Fielding Team A + Team B (parked: currently focused on fielding 1 full team)         |
-| **15** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                             | Growth / Subbing   | Shareable preview link for WhatsApp groups without login                             |
-| **16** | **[#F.1 Date & Time Input Picker](#f-quiz-entry-ux--visual-polish)**                    | Admin Ergonomics   | Calendar picker / time selector (deferred: no user complaints received)              |
-| **17** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**        | CI / CD            | Coordinated migration path when upstream packages mature                             |
-| **18** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**     | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance                        |
-| **19** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**       | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack                       |
-| **20** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                        | Feature            | Handled naturally in WhatsApp                                                        |
-| **21** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**    | Insights           | Suggests past ratings on entry (deferred: needs multiple seasons of data)            |
-| **22** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)** | Infrastructure     | Isolated Compose stacks per team on Dokploy (low prio)                               |
+| **13** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                 | Team Operations    | Fielding Team A + Team B (parked: currently focused on fielding 1 full team)         |
+| **14** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                             | Growth / Subbing   | Shareable preview link for WhatsApp groups without login                             |
+| **15** | **[#F.1 Date & Time Input Picker](#f-quiz-entry-ux--visual-polish)**                    | Admin Ergonomics   | Calendar picker / time selector (deferred: no user complaints received)              |
+| **16** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**        | CI / CD            | Coordinated migration path when upstream packages mature                             |
+| **17** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**     | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance                        |
+| **18** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**       | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack                       |
+| **19** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                        | Feature            | Handled naturally in WhatsApp                                                        |
+| **20** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**    | Insights           | Suggests past ratings on entry (deferred: needs multiple seasons of data)            |
+| **21** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)** | Infrastructure     | Isolated Compose stacks per team on Dokploy (low prio)                               |
 
 ### Implementation Effort & AI Token Cost Tracking
 
@@ -139,14 +138,6 @@ Estimated vs. actual implementation time, turns, and Google Gemini 4 Hydrogen to
    - **Status:** `[ ] Open (Tier 2)`
    - Provide an explicit "Permanently Delete Quiz" action in the admin quiz editor with confirmation modal to cleanly erase mistakenly created or test quizzes.
    - **Scope:** `quizService.ts`, `EditQuizDialog.tsx`, admin actions.
-5. **Read-Only Guest / Explorer Access (`#C.7`):**
-   - **Status:** `[~] Implemented (Pending Release Closeout)` · **Spec:** [2026-12-19-read-only-guest-access-design.md](./superpowers/specs/2026-12-19-read-only-guest-access-design.md) · **Plan:** [2026-12-19-read-only-guest-access.md](./superpowers/plans/2026-12-19-read-only-guest-access.md)
-   - **Use Case:** Allow admins to add guest/visitor accounts to the app (e.g. a dedicated `GUEST` / read-only role) so prospective players or curious friends can log in, browse quizzes, flyers, and lineups, and try out the interface without being able to change any data.
-   - **Requirement:**
-     - **Read-Only Role & Invite Flow:** Support adding a guest account in `/admin/members` (clearly separated/badged from regular `USER` team members).
-     - **Strict Mutation Blocking (UI + Server):** Guests can view `/quizzes`, `/quizzes/[id]`, flyers, and calendar exports, while write actions are hidden/disabled in the UI and strictly rejected server-side (`createQuizAction`, flyer upload/AI extract, RSVP enroll/decline, add/remove guest players, quiz editing, team registration/payment toggles, star ratings, and `/admin/*`).
-     - **Scope Boundaries:** Coordinate with `#A.2` (Public Share Preview) and `docs/architecture/roles-and-permissions.md` during design spec to clarify feedback access and roster visibility rules.
-   - **Scope:** `prisma/schema.prisma` (`Role`), `src/app/admin/members`, `src/actions/`, `src/components/`, `docs/architecture/roles-and-permissions.md`.
 
 ### D. Post-Quiz Evaluation & Historical Insights
 

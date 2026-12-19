@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Read-Only Guest / Explorer Access (`#C.7`, `prisma/schema.prisma`, `src/lib/auth.ts`, `src/lib/writeSession.ts`, `src/services/memberService.ts`, `src/components/`, `ADR 0008`):**
+  - Added `Role.GUEST` via versioned Prisma migration (`20261219000000_add_guest_role`) and amended `ADR 0008` + `docs/architecture/roles-and-permissions.md` for the 3-role hierarchy (`GUEST < USER < ADMIN`).
+  - Added guest invite creation (`Teamlid` vs `Gast (alleen-lezen)`), dedicated **Gasten** roster section, non-destructive `GUEST` → `USER` promotion, and clean `deleteGuestMember` hard deletion (`Invite`/`Session` cascade, `Feedback` `SetNull`) in `/admin/members` (`MemberRosterClient.tsx`, `adminActions.ts`), while excluding `GUEST` from `/admin` `"leden"` counts (`src/app/admin/page.tsx`) and `getAllMembers()`.
+  - Wired read-only guest mode (`isReadOnly`) across `/quizzes`, `/quizzes/[id]`, and `/quizzes/new` (`QuizzesDashboard`, `QuizDetailClient`, `RsvpControl`, `ActionToolbar`, `QuizRatingWidget`): keeps write controls visibly `disabled` (converting interactive registration/mailto/WhatsApp `<a>` links to `<button type="button" disabled>`) alongside `"Gastmodus (alleen-lezen)"` banners while keeping `FlyerLightbox`, `.ics`, and Google Calendar exports active.
+  - Added `tests/e2e-browser/guest-readonly.spec.ts` covering guest PIN login, disabled UI states, `/quizzes/new` guard, `/quizzes/[id]/edit` redirect, `/admin` unauthorized dialog, and `@axe-core/playwright` WCAG AA audits.
+
+### Security
+
+- **Server-Side Guest Write Isolation (`src/lib/writeSession.ts`, `src/actions/`, `src/services/`, `src/app/api/quizzes/`):**
+  - Enforced `requireWriteMemberSession()` across all 9 mutating non-admin Server Actions (`quizActions`, `rsvpActions`, `guestActions`, `registrationActions`, `ratingActions`), guarded `rsvpService` (`adminOverrideAttend` / `adminOverrideDecline`), `registrationService`, and `paymentService` against `GUEST` targets/actors (preventing `Restrict` FK poisoning), and enforced `401` → `403` (`READ_ONLY_GUEST_ERROR`) on `POST /api/quizzes/upload-flyer` and `POST /api/quizzes/extract` (synced with `docs/api/openapi.yaml` and `tests/api/openapi-sync.test.ts`).
+
 ### Changed
 
 - **Isolated SonarQube Cloud CI Job & Dependabot Auto-Merge (`.github/workflows/ci.yml`, `.github/workflows/dependabot-auto-merge.yml`, `ADR 0015`, `docs/deployment/overview.md`, `DEPLOYMENT.md`):**
