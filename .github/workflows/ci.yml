@@ -28,13 +28,10 @@ jobs:
 
     env:
       DATABASE_URL: "postgresql://quiz:quiz@localhost:5432/be_quiz?schema=test"
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -57,9 +54,63 @@ jobs:
       - name: Run complete verification suite
         run: npm run check:all
 
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
+
+  sonar:
+    name: SonarQube Cloud Scan
+    needs: validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check SonarCloud token availability
+        id: check-token
+        env:
+          HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+        run: echo "enabled=${HAS_SONAR_TOKEN}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        if: steps.check-token.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        if: steps.check-token.outputs.enabled == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: "npm"
+
+      - name: Install dependencies
+        if: steps.check-token.outputs.enabled == 'true'
+        run: npm ci --ignore-scripts
+
+      - name: Generate Prisma Client
+        if: steps.check-token.outputs.enabled == 'true'
+        run: ./node_modules/.bin/prisma generate
+
+      - name: Download coverage artifact
+        if: steps.check-token.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-lcov
+          path: coverage
+
+      - name: Verify coverage report exists
+        if: steps.check-token.outputs.enabled == 'true'
+        run: test -f coverage/lcov.info
+
       - name: SonarQube Cloud Scan
-        if: ${{ env.SONAR_TOKEN != '' }}
+        if: steps.check-token.outputs.enabled == 'true'
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   e2e:
     name: Playwright E2E & Axe Smoke

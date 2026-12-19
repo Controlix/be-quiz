@@ -24,10 +24,12 @@ For the logical application architecture and service boundaries, consult [Archit
 Code verification and production deployment run in two separate environments:
 
 1. **Automated Verification on GitHub (`ubuntu-latest`, on every push/PR):**
-   - `.github/workflows/ci.yml` (`validate`) boots a disposable `postgres:17-alpine` container (`schema=test`), runs `npm run check:all` (including `vitest run --coverage`), and uploads `coverage/lcov.info` and static analysis to **SonarQube Cloud** (`Controlix_be-quiz`, enforcing `sonar.qualitygate.wait=true`).
+   - `.github/workflows/ci.yml` (`validate`) boots a disposable `postgres:17-alpine` container (`schema=test`), runs `npm run check:all` (including `vitest run --coverage`) without `SONAR_TOKEN` in its environment, and uploads `coverage/lcov.info` (`coverage-lcov`).
+   - `.github/workflows/ci.yml` (`sonar`, `needs: validate`) checks `SONAR_TOKEN` availability via `check-token`, installs dependencies with `npm ci --ignore-scripts` and `./node_modules/.bin/prisma generate` for full TypeScript type resolution, downloads `coverage-lcov` into `coverage/lcov.info`, and passes `SONAR_TOKEN` solely to `SonarSource/sonarqube-scan-action` (**SonarQube Cloud**, `Controlix_be-quiz`, enforcing `sonar.qualitygate.wait=true`).
    - `.github/workflows/ci.yml` (`e2e`, `needs: validate`) boots a disposable `postgres:17-alpine` container (`schema=e2e`), migrates the E2E schema, restores cached Playwright Chromium binaries (installing OS shared dependencies unconditionally via `./node_modules/.bin/playwright install-deps chromium`), builds the production app (`./node_modules/.bin/next build`), runs `npm run test:e2e` (Playwright browser journeys + `@axe-core/playwright` WCAG 2.0/2.1 A/AA & 3-viewport overflow checks), and uploads `playwright-report/` on failure.
    - `.github/workflows/ci.yml` (`docker-smoke`, `needs: validate`) runs `./scripts/docker-smoke.sh` on the GitHub runner to build and smoke-test `docker-compose.prod.yml` end-to-end.
    - `.github/workflows/security.yml` runs **CodeQL** and **Gitleaks**.
+   - `.github/workflows/dependabot-auto-merge.yml` (`pull_request_target` on `main`, zero PR code checkout) arms `gh pr merge --auto --squash` for `dependabot[bot]` `npm_and_yarn` `patch` and `minor` updates once all required checks pass (`semver-major` and `github-actions` updates remain manual review).
    - GitHub Actions **never connects to or deploys onto** the Hostinger VPS.
 2. **Manual Production Build & Deploy on Dokploy (Hostinger VPS, Paris):**
    - The Dokploy Compose stack (`be-quiz-8c0dsm`) tracks `Controlix/be-quiz` (`main`) with a **manual** deploy trigger (`autoDeploy` disabled) so pushes to `main` never interrupt live users before CI passes.
@@ -230,7 +232,7 @@ When disabled, corresponding UI buttons and endpoints adapt gracefully (omitted 
 ### 5.1 Local Development & CI-Only Environment Variables
 
 - **`DEV_ALLOWED_ORIGINS` (Optional, Local Dev Only):** Comma-separated extra hostnames or LAN IPs merged with `["tinyx.local", "*.local", "localhost"]` via `parseAllowedDevOrigins()` (`src/lib/devOrigins.ts`, `next.config.ts`) when testing `next dev` from another device on a local network. Omit in production.
-- **`SONAR_TOKEN` (CI Secret Only — Never Set on Dokploy):** GitHub Actions repository secret authenticating `SonarSource/sonarqube-scan-action` in `.github/workflows/ci.yml` (`Controlix_be-quiz`, `sonar-project.properties`). When `SONAR_TOKEN` is absent (such as on Dependabot or fork PRs), the SonarQube Cloud Scan step skips cleanly. **Prerequisite:** Disable **Automatic Analysis** in SonarCloud (`Administration → Analysis Method`) because CI-based scanning is mutually exclusive with Automatic Analysis.
+- **`SONAR_TOKEN` (CI Secret Only — Never Set on Dokploy):** GitHub repository secret authenticating `SonarSource/sonarqube-scan-action` in `.github/workflows/ci.yml`'s isolated `sonar` job (`Controlix_be-quiz`, `sonar-project.properties`). Configure it in **both** **Actions secrets** (regular pushes/PRs) and **Dependabot secrets** (`Settings → Secrets and variables → Dependabot`) so Dependabot PRs run `SonarQube Cloud Scan` before auto-merge. When `SONAR_TOKEN` is absent (such as on external fork PRs), `check-token` skips the scan steps cleanly and completes `sonar` as `success`. **Prerequisite:** Disable **Automatic Analysis** in SonarCloud (`Administration → Analysis Method`) because CI-based scanning is mutually exclusive with Automatic Analysis.
 
 ---
 

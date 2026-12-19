@@ -5,6 +5,14 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Isolated SonarQube Cloud CI Job & Dependabot Auto-Merge (`.github/workflows/ci.yml`, `.github/workflows/dependabot-auto-merge.yml`, `ADR 0015`, `docs/deployment/overview.md`, `DEPLOYMENT.md`):**
+  - Moved `SonarQube Cloud Scan` out of `validate` into a dedicated parallel `sonar` job (`needs: validate`) consuming the `coverage-lcov` artifact (`coverage/lcov.info`), installing dependencies with `npm ci --ignore-scripts` and `./node_modules/.bin/prisma generate` for full SonarJS TypeScript resolution, gating execution via `check-token`, and scoping `SONAR_TOKEN` solely to `SonarSource/sonarqube-scan-action` so `npm run check:all` never runs with `SONAR_TOKEN` in its environment and external fork PRs skip cleanly.
+  - Added `.github/workflows/dependabot-auto-merge.yml` (`pull_request_target` on `main`, zero PR checkout, SHA-pinned `dependabot/fetch-metadata@v3.1.0`) to automatically arm `gh pr merge --auto --squash` strictly for `dependabot[bot]` `npm_and_yarn` `semver-patch` and `semver-minor` pull requests (leaving `semver-major` and `github-actions` updates for manual review).
+
 ## [v2.17.0] - 2026-12-13
 
 ### Added
