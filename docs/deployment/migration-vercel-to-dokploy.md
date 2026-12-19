@@ -129,20 +129,23 @@ You can deploy on Dokploy using either of two official approaches:
      docker compose -p <compose_project> run --rm migrate ./node_modules/.bin/prisma migrate status
      ```
      _(Note: Databases exported from `v2.8.0+` already include `_prisma_migrations` with `0_init`. Only if restoring an older pre-`v2.8.0` dump lacking `_prisma_migrations`, run `./node_modules/.bin/prisma migrate resolve --applied 0_init` once before starting `app`.)_
-   - Confirm data rows exist across core models (`Member`, `Invite`, `Session`, `Quiz`, `QuizRating`, `Team`, `Rsvp`, `TeamSetting`, `Feedback`, `CalendarEventMapping`):
+   - Confirm data rows exist across core models (`Member`, `Invite`, `Session`, `Quiz`, `QuizRating`, `Team`, `Rsvp`, `TeamSetting`, `CalendarEventMapping`):
      ```bash
      docker exec -i <compose_postgres_container> psql -U quiz -d be_quiz \
-       -c 'SELECT (SELECT count(*) FROM "Quiz") AS quizzes, (SELECT count(*) FROM "Member") AS members, (SELECT count(*) FROM "Feedback") AS feedbacks;'
+       -c 'SELECT (SELECT count(*) FROM "Quiz") AS quizzes, (SELECT count(*) FROM "Member") AS members, (SELECT count(*) FROM "Rsvp") AS rsvps;'
      ```
+     _(Note: The legacy `Feedback` model was externalized to PocketBase in `v2.18.0` per [ADR 0016](../adr/0016-external-pocketbase-feedback-backend.md) and no longer exists in `be-quiz` PostgreSQL.)_
 
 ---
 
-## Phase 3: Asset Storage Migration (Flyer & Feedback Images)
+## Phase 3: Asset Storage Migration (Quiz Flyer Images)
 
-The application features a built-in **dual-mode storage adapter** (`src/lib/storage.ts` and `src/lib/feedbackStorage.ts`):
+The application features a built-in **dual-mode storage adapter** (`src/lib/storage.ts`):
 
 - If `BLOB_READ_WRITE_TOKEN` is present: Uses **Vercel Blob**.
 - If `BLOB_READ_WRITE_TOKEN` is unset/omitted: Uses **Local Volume Storage (`public/uploads/`)**.
+
+_(Note: User feedback and screenshot uploads were externalized to PocketBase in `v2.18.0` per [ADR 0016](../adr/0016-external-pocketbase-feedback-backend.md), removing `src/lib/feedbackStorage.ts` and the `Feedback` database table.)_
 
 Select one of the two strategies below:
 
@@ -191,7 +194,7 @@ Select one of the two strategies below:
    ```
 
 2. **Copy Assets into Persistent Volume & Set Non-Root Ownership (`1001:1001`):**
-   - **Important Path Nesting Rule:** `blob.pathname` already begins with `uploads/` (`uploads/<file>` and `uploads/feedback/<file>`), creating `/tmp/exported-blobs/uploads/...`. Copy the **contents** (`uploads/.`) into the volume mount—**never** nest `/app/public/uploads/uploads/`.
+   - **Important Path Nesting Rule:** `blob.pathname` already begins with `uploads/` (`uploads/<file>`), creating `/tmp/exported-blobs/uploads/...`. Copy the **contents** (`uploads/.`) into the volume mount—**never** nest `/app/public/uploads/uploads/`.
    - **Important Permissions Rule:** `Dockerfile` runs Next.js as non-root `nextjs:nodejs` (`UID 1001`, `GID 1001`). Files copied by `root` must be chowned to `1001:1001` so new uploads and ADR 0007 storage pruning do not hit `EACCES`.
    - **For Strategy 2 (Compose, while `app` is stopped):**
      Resolve the host path of the `uploads_data` volume, copy `uploads/.`, and set ownership before starting `app`:
@@ -206,18 +209,13 @@ Select one of the two strategies below:
      Attach a persistent volume mounted at `/app/public/uploads`, copy the contents of `uploads/.` into the volume, and ensure `chown -R 1001:1001 /app/public/uploads`.
 
 3. **Update Database Image URLs (Convert Vercel Blob URLs to Relative Paths):**
-   Execute SQL against Dokploy PostgreSQL (using exact schema column names `"flyerImageUrl"` and `"screenshot"`):
+   Execute SQL against Dokploy PostgreSQL (using exact schema column name `"flyerImageUrl"`):
 
    ```sql
    -- Update quiz flyer URLs from Vercel Blob CDN to relative /uploads/ path
    UPDATE "Quiz"
    SET "flyerImageUrl" = regexp_replace("flyerImageUrl", '^https://[^/]+\.public\.blob\.vercel-storage\.com/', '/')
    WHERE "flyerImageUrl" LIKE 'https://%.public.blob.vercel-storage.com/%';
-
-   -- Update feedback screenshot URLs
-   UPDATE "Feedback"
-   SET "screenshot" = regexp_replace("screenshot", '^https://[^/]+\.public\.blob\.vercel-storage\.com/', '/')
-   WHERE "screenshot" LIKE 'https://%.public.blob.vercel-storage.com/%';
    ```
 
    Verify `0` remaining Vercel Blob URLs, then start `app` (`docker start <compose_app_container>`).

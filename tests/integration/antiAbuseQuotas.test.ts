@@ -32,8 +32,6 @@ import { createQuizAction } from "@/actions/quizActions";
 import { addGuestAction } from "@/actions/guestActions";
 import { createQuiz } from "@/services/quizService";
 import { addGuestRsvp } from "@/services/rsvpService";
-import { saveUploadedFeedbackImage, deleteFeedbackImage } from "@/lib/feedbackStorage";
-import type { AllowedImageMimeType } from "@/lib/imageValidation";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { POST as uploadFlyerPost } from "@/app/api/quizzes/upload-flyer/route";
 import { POST as extractFlyerPost } from "@/app/api/quizzes/extract/route";
@@ -70,41 +68,47 @@ function buildFeedbackFormData(opts: {
   return formData;
 }
 
-describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation", () => {
-  const createdFeedbackIds: string[] = [];
-  const createdMemberIds: string[] = [];
-
-  async function cleanupCreatedFeedbacksAndFiles() {
-    if (createdFeedbackIds.length > 0) {
-      const rows = await prisma.feedback.findMany({
-        where: { id: { in: createdFeedbackIds } },
-        select: { id: true, screenshot: true },
-      });
-      for (const row of rows) {
-        if (row.screenshot) {
-          await deleteFeedbackImage(row.screenshot);
-        }
-      }
-      await prisma.feedback.deleteMany({
-        where: { id: { in: createdFeedbackIds } },
-      });
-      createdFeedbackIds.length = 0;
-    }
+async function listFeedbackUploadDir(): Promise<string[]> {
+  const uploadDir = path.join(process.cwd(), "public", "uploads", "feedback");
+  try {
+    return await fs.readdir(uploadDir);
+  } catch {
+    return [];
   }
+}
+
+describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation", () => {
+  const createdMemberIds: string[] = [];
+  const originalEnv = { ...process.env };
+  let fetchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
+    process.env = {
+      ...originalEnv,
+      ENABLE_FEEDBACK: "true",
+      POCKETBASE_FEEDBACK_URL: "https://pb.example.com",
+      POCKETBASE_FEEDBACK_TOKEN: "pb-test-token",
+    };
+    fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ id: "pb-mock-id" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+    );
     mockState.headers = new Headers({ "x-forwarded-for": "203.0.113.10" });
     mockState.sessionMember = null;
     await resetRateLimitersForTest();
   });
 
-  afterEach(async () => {
-    await cleanupCreatedFeedbacksAndFiles();
+  afterEach(() => {
+    process.env = { ...originalEnv };
+    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
-    await cleanupCreatedFeedbacksAndFiles();
     if (createdMemberIds.length > 0) {
       await prisma.member.deleteMany({ where: { id: { in: createdMemberIds } } });
     }
@@ -122,9 +126,10 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
       const res = await submitFeedbackAction(
         buildFeedbackFormData({ message: `Anoniem probleem ${i + 1}`, file })
       );
-      if (res.feedbackId) createdFeedbackIds.push(res.feedbackId);
       expect(res.success).toBe(true);
-      expect(res.feedbackId).toBeDefined();
+      if (res.success) {
+        expect(res.feedbackId).toBe("pb-mock-id");
+      }
     }
 
     const fourthFile = new File([new Uint8Array(validJpeg)], "screen-4.jpg", {
@@ -133,9 +138,11 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
     const fourth = await submitFeedbackAction(
       buildFeedbackFormData({ message: "Vierde poging moet blokkeren", file: fourthFile })
     );
-    if (fourth.feedbackId) createdFeedbackIds.push(fourth.feedbackId);
     expect(fourth.success).toBe(false);
-    expect(fourth.error).toMatch(/te veel/i);
+    if (!fourth.success) {
+      expect(fourth.error).toMatch(/te veel/i);
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
 
   it("allows 10 unauthenticated feedbacks for unidentified-ip and blocks the 11th", async () => {
@@ -145,20 +152,22 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
       const res = await submitFeedbackAction(
         buildFeedbackFormData({ message: `Unidentified feedback ${i + 1}` })
       );
-      if (res.feedbackId) createdFeedbackIds.push(res.feedbackId);
       expect(res.success).toBe(true);
     }
 
     const eleventh = await submitFeedbackAction(
       buildFeedbackFormData({ message: "Elfde feedback moet blokkeren" })
     );
-    if (eleventh.feedbackId) createdFeedbackIds.push(eleventh.feedbackId);
     expect(eleventh.success).toBe(false);
-    expect(eleventh.error).toMatch(/te veel/i);
+    if (!eleventh.success) {
+      expect(eleventh.error).toMatch(/te veel/i);
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(10);
   });
 
-  it("rejects screenshots > 2 MB for unauthenticated callers", async () => {
+  it("rejects screenshots > 2 MB for unauthenticated callers without calling fetch or writing local files", async () => {
     mockState.headers = new Headers({ "x-forwarded-for": "203.0.113.11" });
+    const beforeFiles = await listFeedbackUploadDir();
     const oversizedJpeg = makeJpegBuffer(2 * 1024 * 1024 + 1);
     const file = new File([new Uint8Array(oversizedJpeg)], "big.jpg", {
       type: "image/jpeg",
@@ -167,9 +176,12 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
     const res = await submitFeedbackAction(
       buildFeedbackFormData({ message: "Te grote screenshot anoniem", file })
     );
-    if (res.feedbackId) createdFeedbackIds.push(res.feedbackId);
     expect(res.success).toBe(false);
-    expect(res.error).toMatch(/2\s*MB/i);
+    if (!res.success) {
+      expect(res.error).toMatch(/2\s*MB/i);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(await listFeedbackUploadDir()).toEqual(beforeFiles);
   });
 
   it("allows authenticated members up to 15 feedbacks/hr with <= 5 MB screenshots and blocks the 16th", async () => {
@@ -190,26 +202,27 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
     const first = await submitFeedbackAction(
       buildFeedbackFormData({ message: "Lid feedback 1 met 3MB bijlage", file: mediumFile })
     );
-    if (first.feedbackId) createdFeedbackIds.push(first.feedbackId);
     expect(first.success).toBe(true);
 
     for (let i = 1; i < 15; i++) {
       const res = await submitFeedbackAction(
         buildFeedbackFormData({ message: `Lid feedback ${i + 1}` })
       );
-      if (res.feedbackId) createdFeedbackIds.push(res.feedbackId);
       expect(res.success).toBe(true);
     }
 
     const sixteenth = await submitFeedbackAction(
       buildFeedbackFormData({ message: "Zestiende feedback moet blokkeren" })
     );
-    if (sixteenth.feedbackId) createdFeedbackIds.push(sixteenth.feedbackId);
     expect(sixteenth.success).toBe(false);
-    expect(sixteenth.error).toMatch(/te veel/i);
+    if (!sixteenth.success) {
+      expect(sixteenth.error).toMatch(/te veel/i);
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(15);
   });
 
-  it("rejects spoofed image mime types via magic-byte detection and invalid feedbackStorage mimeType", async () => {
+  it("rejects spoofed image mime types via magic-byte detection without calling fetch or creating local files", async () => {
+    const beforeFiles = await listFeedbackUploadDir();
     const spoofedFile = new File([Buffer.from("not-an-image")], "fake.jpg", {
       type: "image/jpeg",
     });
@@ -217,30 +230,15 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
     const actionRes = await submitFeedbackAction(
       buildFeedbackFormData({ message: "Spoofed image upload test", file: spoofedFile })
     );
-    if (actionRes.feedbackId) createdFeedbackIds.push(actionRes.feedbackId);
     expect(actionRes.success).toBe(false);
-    expect(actionRes.error).toMatch(/ongeldig afbeeldingsformaat/i);
-
-    await expect(
-      saveUploadedFeedbackImage(
-        Buffer.from("not-an-image"),
-        "image/svg+xml" as unknown as AllowedImageMimeType
-      )
-    ).rejects.toThrow();
-
-    // Verify no orphan file was created for the rejected action call
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "feedback");
-    const exists = await fs
-      .access(uploadDir)
-      .then(() => true)
-      .catch(() => false);
-    if (exists) {
-      const files = await fs.readdir(uploadDir);
-      expect(files.some((name) => name.endsWith(".svg"))).toBe(false);
+    if (!actionRes.success) {
+      expect(actionRes.error).toMatch(/ongeldig afbeeldingsformaat/i);
     }
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(await listFeedbackUploadDir()).toEqual(beforeFiles);
   });
 
-  it("rejects non-file string 'screenshot' in submitFeedbackAction without throwing", async () => {
+  it("rejects non-file string 'screenshot' in submitFeedbackAction without throwing or calling fetch", async () => {
     const formData = new FormData();
     formData.append("message", "Feedback met ongeldige string bijlage");
     formData.append("category", "BUG");
@@ -249,15 +247,20 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
 
     const res = await submitFeedbackAction(formData);
     expect(res.success).toBe(false);
-    expect(res.error).toMatch(/ongeldig bestand/i);
+    if (!res.success) {
+      expect(res.error).toMatch(/ongeldig bestand/i);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("rejects message > 2000 chars and truncates pageUrl and userAgent to 500 chars", async () => {
+  it("rejects message > 2000 chars and truncates pageUrl and userAgent to 500 chars in forwarded FormData", async () => {
     const tooLong = "a".repeat(2001);
     const rejected = await submitFeedbackAction(buildFeedbackFormData({ message: tooLong }));
-    if (rejected.feedbackId) createdFeedbackIds.push(rejected.feedbackId);
     expect(rejected.success).toBe(false);
-    expect(rejected.error).toMatch(/2000/);
+    if (!rejected.success) {
+      expect(rejected.error).toMatch(/2000/);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
 
     const longPageUrl = `/quizzes/${"x".repeat(600)}`;
     const longUserAgent = `Mozilla/5.0-${"y".repeat(600)}`;
@@ -269,15 +272,18 @@ describe("Anti-Abuse Quotas — Part 1: Tiered Feedback & Magic-Byte Validation"
       })
     );
     expect(accepted.success).toBe(true);
-    createdFeedbackIds.push(accepted.feedbackId!);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
 
-    const stored = await prisma.feedback.findUnique({
-      where: { id: accepted.feedbackId! },
-    });
-    expect(stored?.pageUrl).toHaveLength(500);
-    expect(stored?.userAgent).toHaveLength(500);
-    expect(stored?.pageUrl).toBe(longPageUrl.slice(0, 500));
-    expect(stored?.userAgent).toBe(longUserAgent.slice(0, 500));
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    const forwarded = init.body as FormData;
+    const forwardedPageUrl = forwarded.get("pageUrl");
+    const forwardedUserAgent = forwarded.get("userAgent");
+    expect(typeof forwardedPageUrl).toBe("string");
+    expect(typeof forwardedUserAgent).toBe("string");
+    expect(forwardedPageUrl).toHaveLength(500);
+    expect(forwardedUserAgent).toHaveLength(500);
+    expect(forwardedPageUrl).toBe(longPageUrl.slice(0, 500));
+    expect(forwardedUserAgent).toBe(longUserAgent.slice(0, 500));
   });
 
   it("renders FeedbackWidget with visitor fallback, member name, and disabled close/cancel buttons while submitting", () => {

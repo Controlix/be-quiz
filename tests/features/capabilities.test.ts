@@ -9,6 +9,7 @@ describe("Capability Registry", () => {
     expect(caps.whatsappShare).toBe(false);
     expect(caps.emailRegistration).toBe(false);
     expect(caps.sharedGoogleCalendar).toBe(false);
+    expect(caps.feedback).toBe(false);
   });
 
   it("defaults sharedGoogleCalendar to false when env is unset", () => {
@@ -70,5 +71,56 @@ describe("Capability Registry", () => {
   it("enables emailRegistration only when ENABLE_EMAIL_REGISTRATION is 'true'", () => {
     const caps = getCapabilities({ ENABLE_EMAIL_REGISTRATION: "true" });
     expect(caps.emailRegistration).toBe(true);
+  });
+
+  it("does NOT enable feedback when ENABLE_FEEDBACK is 'true' without PocketBase URL and token", () => {
+    expect(getCapabilities({ ENABLE_FEEDBACK: "true" }).feedback).toBe(false);
+    expect(
+      getCapabilities({
+        ENABLE_FEEDBACK: "true",
+        POCKETBASE_FEEDBACK_URL: "https://feedback.example.com",
+      }).feedback
+    ).toBe(false);
+    expect(
+      getCapabilities({
+        ENABLE_FEEDBACK: "true",
+        POCKETBASE_FEEDBACK_TOKEN: "pb-intake-token",
+      }).feedback
+    ).toBe(false);
+  });
+
+  it("does NOT enable feedback when PocketBase URL or token is whitespace-only", () => {
+    expect(
+      getCapabilities({
+        ENABLE_FEEDBACK: "true",
+        POCKETBASE_FEEDBACK_URL: "   ",
+        POCKETBASE_FEEDBACK_TOKEN: "pb-intake-token",
+      }).feedback
+    ).toBe(false);
+
+    expect(
+      getCapabilities({
+        ENABLE_FEEDBACK: "true",
+        POCKETBASE_FEEDBACK_URL: "https://feedback.example.com",
+        POCKETBASE_FEEDBACK_TOKEN: "   ",
+      }).feedback
+    ).toBe(false);
+  });
+
+  it("does NOT auto-detect feedback from PocketBase credentials without ENABLE_FEEDBACK='true'", () => {
+    const caps = getCapabilities({
+      POCKETBASE_FEEDBACK_URL: "https://feedback.example.com",
+      POCKETBASE_FEEDBACK_TOKEN: "pb-intake-token",
+    });
+    expect(caps.feedback).toBe(false);
+  });
+
+  it("enables feedback when ENABLE_FEEDBACK is 'true' and PocketBase URL and token are non-empty", () => {
+    const caps = getCapabilities({
+      ENABLE_FEEDBACK: "true",
+      POCKETBASE_FEEDBACK_URL: "https://feedback.example.com",
+      POCKETBASE_FEEDBACK_TOKEN: "pb-intake-token",
+    });
+    expect(caps.feedback).toBe(true);
   });
 });

@@ -10,6 +10,7 @@ const fullCapabilities = {
   whatsappShare: true,
   emailRegistration: true,
   sharedGoogleCalendar: true,
+  feedback: false,
 };
 
 function findButtonHtmlByLabel(html: string, label: string): string | null {

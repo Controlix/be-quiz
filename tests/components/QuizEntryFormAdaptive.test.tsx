@@ -21,6 +21,7 @@ describe("Adaptive Quiz Creation Form", () => {
           whatsappShare: false,
           emailRegistration: false,
           sharedGoogleCalendar: false,
+          feedback: false,
         }}
       >
         <QuizEntryForm />
@@ -48,6 +49,7 @@ describe("Adaptive Quiz Creation Form", () => {
           whatsappShare: false,
           emailRegistration: false,
           sharedGoogleCalendar: false,
+          feedback: false,
         }}
       >
         <QuizEntryForm />

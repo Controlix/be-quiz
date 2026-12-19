@@ -42,6 +42,7 @@ describe("QuizDetailClient Declined Players Integration", () => {
     whatsappShare: false,
     emailRegistration: false,
     sharedGoogleCalendar: false,
+    feedback: false,
   };
 
   it("initializes and renders declined members from quiz team data", () => {

@@ -31,10 +31,8 @@ describe("storagePruner", () => {
       expect(extractStorageKey("/uploads/flyer-1.jpg")).toBe("uploads/flyer-1.jpg");
     });
 
-    it("extracts key from relative local feedback path", () => {
-      expect(extractStorageKey("/uploads/feedback/screen-1.png")).toBe(
-        "uploads/feedback/screen-1.png"
-      );
+    it("extracts key from relative nested local path", () => {
+      expect(extractStorageKey("/uploads/nested/screen-1.png")).toBe("uploads/nested/screen-1.png");
     });
 
     it("extracts key from Vercel Blob URL with uploads prefix", () => {
@@ -43,9 +41,9 @@ describe("storagePruner", () => {
       ).toBe("uploads/flyer-2.jpg");
       expect(
         extractStorageKey(
-          "https://abc123xyz.public.blob.vercel-storage.com/uploads/feedback/screen-2.png"
+          "https://abc123xyz.public.blob.vercel-storage.com/uploads/nested/screen-2.png"
         )
-      ).toBe("uploads/feedback/screen-2.png");
+      ).toBe("uploads/nested/screen-2.png");
     });
 
     it("returns null for external non-storage URLs", () => {
@@ -56,7 +54,7 @@ describe("storagePruner", () => {
   });
 
   describe("getReferencedStorageKeys", () => {
-    it("queries quizzes and feedback and returns unique normalized storage keys", async () => {
+    it("queries quizzes and returns unique normalized storage keys", async () => {
       const mockPrisma = {
         quiz: {
           findMany: vi.fn().mockResolvedValue([
@@ -68,21 +66,12 @@ describe("storagePruner", () => {
             { flyerImageUrl: null },
           ]),
         },
-        feedback: {
-          findMany: vi
-            .fn()
-            .mockResolvedValue([
-              { screenshot: "/uploads/feedback/screen.jpg" },
-              { screenshot: null },
-            ]),
-        },
       };
 
       const keys = await getReferencedStorageKeys(mockPrisma);
       expect(keys.has("uploads/quiz-flyer.jpg")).toBe(true);
       expect(keys.has("uploads/blob-flyer.png")).toBe(true);
-      expect(keys.has("uploads/feedback/screen.jpg")).toBe(true);
-      expect(keys.size).toBe(3);
+      expect(keys.size).toBe(2);
     });
   });
 
@@ -96,9 +85,6 @@ describe("storagePruner", () => {
         quiz: {
           findMany: vi.fn().mockResolvedValue([{ flyerImageUrl: "/uploads/referenced.jpg" }]),
         },
-        feedback: {
-          findMany: vi.fn().mockResolvedValue([]),
-        },
       };
 
       // Mock fs.readdir
@@ -109,12 +95,12 @@ describe("storagePruner", () => {
             { name: "referenced.jpg", isFile: () => true, isDirectory: () => false },
             { name: "old-orphan.jpg", isFile: () => true, isDirectory: () => false },
             { name: "young-orphan.jpg", isFile: () => true, isDirectory: () => false },
-            { name: "feedback", isFile: () => false, isDirectory: () => true },
+            { name: "nested", isFile: () => false, isDirectory: () => true },
           ]) as any;
         }
-        if (str.endsWith(path.join("public", "uploads", "feedback"))) {
+        if (str.endsWith(path.join("public", "uploads", "nested"))) {
           return Promise.resolve([
-            { name: "old-feedback-orphan.png", isFile: () => true, isDirectory: () => false },
+            { name: "old-nested-orphan.png", isFile: () => true, isDirectory: () => false },
           ]) as any;
         }
         return Promise.resolve([]);
@@ -132,7 +118,7 @@ describe("storagePruner", () => {
         if (str.includes("young-orphan.jpg")) {
           return Promise.resolve({ mtimeMs: youngerThan24h, size: 8000 }) as any;
         }
-        if (str.includes("old-feedback-orphan.png")) {
+        if (str.includes("old-nested-orphan.png")) {
           return Promise.resolve({ mtimeMs: olderThan24h, size: 12000 }) as any;
         }
         return Promise.resolve({ mtimeMs: now, size: 0 }) as any;
@@ -147,9 +133,9 @@ describe("storagePruner", () => {
       });
 
       expect(summary.mode).toBe("local");
-      expect(summary.examined).toBe(4); // 3 root files + 1 feedback file
+      expect(summary.examined).toBe(4); // 3 root files + 1 nested file
       expect(summary.referenced).toBe(1);
-      expect(summary.deleted).toBe(2); // old-orphan.jpg and old-feedback-orphan.png
+      expect(summary.deleted).toBe(2); // old-orphan.jpg and old-nested-orphan.png
       expect(summary.reclaimedBytes).toBe(22000);
       expect(unlinkSpy).toHaveBeenCalledTimes(2);
     });
@@ -160,7 +146,6 @@ describe("storagePruner", () => {
 
       const mockPrisma = {
         quiz: { findMany: vi.fn().mockResolvedValue([]) },
-        feedback: { findMany: vi.fn().mockResolvedValue([]) },
       };
 
       vi.spyOn(fs, "readdir").mockImplementation((dirPath) => {
@@ -193,7 +178,6 @@ describe("storagePruner", () => {
 
       const mockPrisma = {
         quiz: { findMany: vi.fn().mockResolvedValue([]) },
-        feedback: { findMany: vi.fn().mockResolvedValue([]) },
       };
 
       vi.spyOn(fs, "readdir").mockImplementation((dirPath) => {
@@ -239,7 +223,6 @@ describe("storagePruner", () => {
               { flyerImageUrl: "https://blob.vercel-storage.com/uploads/active.jpg" },
             ]),
         },
-        feedback: { findMany: vi.fn().mockResolvedValue([]) },
       };
 
       const listMock = vi.mocked(vercelBlob.list);

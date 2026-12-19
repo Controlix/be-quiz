@@ -10,7 +10,7 @@ describe("GET /uploads/[...path]", () => {
 
   beforeEach(async () => {
     tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "be-quiz-uploads-test-"));
-    await fs.mkdir(path.join(tmpRoot, "public", "uploads", "feedback"), { recursive: true });
+    await fs.mkdir(path.join(tmpRoot, "public", "uploads", "nested"), { recursive: true });
     vi.spyOn(process, "cwd").mockReturnValue(tmpRoot);
   });
 
@@ -32,14 +32,14 @@ describe("GET /uploads/[...path]", () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
   });
 
-  it("serves nested feedback PNG and WEBP images from public/uploads/feedback", async () => {
+  it("serves nested PNG and WEBP images from public/uploads/nested", async () => {
     const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
     const webpBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46]);
-    await fs.writeFile(path.join(tmpRoot, "public", "uploads", "feedback", "shot.png"), pngBytes);
+    await fs.writeFile(path.join(tmpRoot, "public", "uploads", "nested", "shot.png"), pngBytes);
     await fs.writeFile(path.join(tmpRoot, "public", "uploads", "flyer.webp"), webpBytes);
 
-    const pngRes = await GET(new NextRequest("http://localhost:3000/uploads/feedback/shot.png"), {
-      params: Promise.resolve({ path: ["feedback", "shot.png"] }),
+    const pngRes = await GET(new NextRequest("http://localhost:3000/uploads/nested/shot.png"), {
+      params: Promise.resolve({ path: ["nested", "shot.png"] }),
     });
     expect(pngRes.status).toBe(200);
     expect(pngRes.headers.get("Content-Type")).toBe("image/png");

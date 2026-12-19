@@ -248,7 +248,7 @@ describe("memberService.updateMemberRole guest transitions", () => {
 });
 
 describe("memberService.deleteGuestMember", () => {
-  it("deletes GUEST along with cascaded Invite and Session and nulls Feedback.memberId", async () => {
+  it("deletes GUEST along with cascaded Invite and Session", async () => {
     const suffix = Date.now();
     const guest = await createMemberWithInvite(
       `DeleteGuest-${suffix}`,
@@ -262,22 +262,12 @@ describe("memberService.deleteGuestMember", () => {
         expiresAt: new Date(Date.now() + 60_000),
       },
     });
-    const feedback = await prisma.feedback.create({
-      data: {
-        message: "Feedback van gast",
-        pageUrl: "/quizzes",
-        memberId: guest.id,
-      },
-    });
 
     await deleteGuestMember(guest.id);
 
     expect(await prisma.member.findUnique({ where: { id: guest.id } })).toBeNull();
     expect(await prisma.invite.findUnique({ where: { memberId: guest.id } })).toBeNull();
     expect(await prisma.session.findUnique({ where: { id: session.id } })).toBeNull();
-    const reloadedFeedback = await prisma.feedback.findUnique({ where: { id: feedback.id } });
-    expect(reloadedFeedback).not.toBeNull();
-    expect(reloadedFeedback?.memberId).toBeNull();
   });
 
   it("rejects deleting a non-GUEST member", async () => {

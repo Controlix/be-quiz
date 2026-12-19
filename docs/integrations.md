@@ -6,16 +6,17 @@ This document provides a comprehensive overview of all external systems, APIs, p
 
 ## Summary Matrix
 
-| Integration / Feature Category  | Setup Requirement           | Status                | Supported Platforms / Protocols          | Description & Implementation Details                                                                                                                                            |
-| :------------------------------ | :-------------------------- | :-------------------- | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **WhatsApp Sharing**            | **Zero-Setup (Generic)**    | **Active**            | WhatsApp Click-to-Chat (`wa.me`)         | Pre-fills friendly greetings, join links, and event details for sharing invites or quiz notifications over WhatsApp.                                                            |
-| **Email Registration**          | **Zero-Setup (Generic)**    | **Active**            | Standard `mailto:` protocol              | Pre-fills organizer email addresses and structured registration body text for mail-based quiz sign-ups.                                                                         |
-| **iCalendar (`.ics`) Export**   | **Zero-Setup (Generic)**    | **Active**            | RFC 5545 iCalendar standard              | Generates `.ics` calendar subscription feeds and downloadable event files so players can add quizzes to Apple Calendar, Outlook, etc.                                           |
-| **Google Calendar Web Links**   | **Zero-Setup (Generic)**    | **Active**            | Google Calendar Web URL API              | Generates direct web links (`calendar.google.com/calendar/render`) pre-populated with quiz title, start/end times, and location.                                                |
-| **AI Vision / OCR**             | **Specific Setup Required** | **Active**            | Google Gemini Vision / OpenAI Vision     | Scans uploaded quiz flyer images or poster attachments to automatically extract structured event metadata (title, date, time, location, team size, entry fee, organizer email). |
-| **Cloud Object Storage**        | **Specific Setup Required** | **Active**            | Vercel Blob (`@vercel/blob`)             | Stores uploaded quiz flyers and feedback diagnostic screenshots in cloud blob storage, with local filesystem fallback.                                                          |
-| **Shared Google Calendar Sync** | **Specific Setup Required** | **Active**            | Google Calendar API v3 (Service Account) | Server-side background synchronization of team quizzes directly into an organization's central Google Calendar via service account credentials.                                 |
-| **Maps & Navigation**           | **Specific Setup Required** | **Planned (Roadmap)** | Google Maps / Apple Maps / Waze          | Tapping venue addresses on quiz cards or detail views to open direct route navigation in external map apps.                                                                     |
+| Integration / Feature Category     | Setup Requirement           | Status                | Supported Platforms / Protocols          | Description & Implementation Details                                                                                                                                                                                                                                                                                                 |
+| :--------------------------------- | :-------------------------- | :-------------------- | :--------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **WhatsApp Sharing**               | **Zero-Setup (Generic)**    | **Active**            | WhatsApp Click-to-Chat (`wa.me`)         | Pre-fills friendly greetings, join links, and event details for sharing invites or quiz notifications over WhatsApp.                                                                                                                                                                                                                 |
+| **Email Registration**             | **Zero-Setup (Generic)**    | **Active**            | Standard `mailto:` protocol              | Pre-fills organizer email addresses and structured registration body text for mail-based quiz sign-ups.                                                                                                                                                                                                                              |
+| **iCalendar (`.ics`) Export**      | **Zero-Setup (Generic)**    | **Active**            | RFC 5545 iCalendar standard              | Generates `.ics` calendar subscription feeds and downloadable event files so players can add quizzes to Apple Calendar, Outlook, etc.                                                                                                                                                                                                |
+| **Google Calendar Web Links**      | **Zero-Setup (Generic)**    | **Active**            | Google Calendar Web URL API              | Generates direct web links (`calendar.google.com/calendar/render`) pre-populated with quiz title, start/end times, and location.                                                                                                                                                                                                     |
+| **AI Vision / OCR**                | **Specific Setup Required** | **Active**            | Google Gemini Vision / OpenAI Vision     | Scans uploaded quiz flyer images or poster attachments to automatically extract structured event metadata (title, date, time, location, team size, entry fee, organizer email).                                                                                                                                                      |
+| **Cloud Object Storage**           | **Specific Setup Required** | **Active**            | Vercel Blob (`@vercel/blob`)             | Stores uploaded quiz flyers in cloud blob storage, with local filesystem fallback.                                                                                                                                                                                                                                                   |
+| **Shared Google Calendar Sync**    | **Specific Setup Required** | **Active**            | Google Calendar API v3 (Service Account) | Server-side background synchronization of team quizzes directly into an organization's central Google Calendar via service account credentials.                                                                                                                                                                                      |
+| **External Feedback (PocketBase)** | **Specific Setup Required** | **Active**            | PocketBase REST API (Append-Only)        | Forwards in-app bug reports, ideas, and optional screenshots from `FeedbackWidget` server-to-server to an isolated PocketBase instance ([ADR 0016](./adr/0016-external-pocketbase-feedback-backend.md)), which sends Resend alerts to the maintainer. See [External PocketBase Feedback Setup](./deployment/pocketbase-feedback.md). |
+| **Maps & Navigation**              | **Specific Setup Required** | **Planned (Roadmap)** | Google Maps / Apple Maps / Waze          | Tapping venue addresses on quiz cards or detail views to open direct route navigation in external map apps.                                                                                                                                                                                                                          |
 
 ---
 
@@ -26,6 +27,7 @@ graph TD
     subgraph Client ["BE-Quiz Web App (Client / Server Actions)"]
         UI[UI Components & Dashboard]
         FlyerUploader[Flyer Uploader]
+        FeedbackWidget[Feedback Widget]
         QuizDetail[Quiz Details & RSVPs]
     end
 
@@ -37,11 +39,13 @@ graph TD
         AI["AI Vision APIs<br/>(Gemini / OpenAI Keys)"]:::specific
         Blob["Cloud Object Storage<br/>(Vercel Blob / Local FS)"]:::specific
         GCalShared["Shared Google Calendar Sync<br/>(Service Account & Calendar ID)"]:::specific
+        PocketBase["External PocketBase<br/>(Feedback & Resend Alerts)"]:::specific
         Maps["Maps & Navigation<br/>(Google / Apple / Waze)"]:::planned
     end
 
     FlyerUploader -->|Image Upload / OCR| AI
-    FlyerUploader -->|Store Flyer / Screenshot| Blob
+    FlyerUploader -->|Store Flyer| Blob
+    FeedbackWidget -->|Append-Only Intake| PocketBase
     QuizDetail -->|Background Sync| GCalShared
     QuizDetail -->|Share Invites| WhatsApp
     QuizDetail -->|Sign up| Email

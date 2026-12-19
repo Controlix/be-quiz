@@ -11,6 +11,7 @@ const fullCapabilities = {
   whatsappShare: true,
   emailRegistration: true,
   sharedGoogleCalendar: false,
+  feedback: false,
 };
 
 const baseToolbarProps = {

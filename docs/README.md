@@ -11,7 +11,7 @@ This directory separates **current** documentation from **historical / archived*
 | [`database/schema.md`](./database/schema.md)      | PostgreSQL / Prisma schema and entity relationships                                                                                                        |
 | [`api/openapi.yaml`](./api/openapi.yaml)          | OpenAPI 3.1 HTTP route contract (single source of truth)                                                                                                   |
 | [`infrastructure/`](./infrastructure/overview.md) | Production provider/DNS topology ([overview](./infrastructure/overview.md)) and [backing services, storage & egress](./infrastructure/backing-services.md) |
-| [`deployment/`](./deployment/overview.md)         | Compute models, Dokploy migration runbook, and VPS architectures                                                                                           |
+| [`deployment/`](./deployment/overview.md)         | Compute models, Dokploy migration runbook, [external PocketBase feedback setup](./deployment/pocketbase-feedback.md), and VPS architectures                |
 | [`integrations.md`](./integrations.md)            | External integrations matrix and capability guardrails                                                                                                     |
 | [`adr/`](./adr/template.md)                       | Architecture Decision Records (MADR format)                                                                                                                |
 

@@ -55,6 +55,7 @@ graph TD
         StorageTarget[Asset Storage: Vercel Blob / Local Volume]
         AIModels[Google Gemini / OpenAI Vision APIs]
         GoogleCalendarAPI["Google Calendar API (Shared Team Calendar)"]
+        PocketBase["External PocketBase (Feedback & Alerts)"]
     end
 
     %% Network & Protocol Boundaries
@@ -68,6 +69,7 @@ graph TD
     RSC --> ServerCaps
     RSC --> CoreServices
     Actions --> CoreServices
+    Actions -.->|Append-Only Intake (ENABLE_FEEDBACK)| PocketBase
     RouteHandlers --> VisionMod
     RouteHandlers --> CalMod
 
@@ -95,7 +97,7 @@ The application cleanly partitions responsibilities between code executing in th
   - **Lineup & RSVP Controls:** `QuizDetailClient`, `TeamLineup`, `MemberRosterClient` handle user taps, instant attendance status toggles, and drag-and-drop roster reordering.
   - **Creation & Edit Wizards:** `QuizEntryForm`, `QuizMetadataFields`, `EditQuizDialog`, `EditQuizClient`, `FlyerUploader` handle drag-and-drop image uploads, clipboard pasting (`Ctrl+V`), collaborative metadata corrections, and local preview rendering before submission.
   - **Authentication:** `LoginPinClient` provides the personal 4-digit PIN keypad and instant validation feedback.
-  - **Interactive Overlays:** `FeedbackWidget` (with client-side screenshot capture via `html2canvas-pro`), `ConfirmDialog`, and dashboard tabs in `QuizzesDashboard`.
+  - **Interactive Overlays:** `FeedbackWidget` (rendered only when `capabilities.feedback` is enabled, with client-side screenshot capture via `html2canvas-pro` submitting via `submitFeedbackAction` per [ADR 0016](../adr/0016-external-pocketbase-feedback-backend.md)), `ConfirmDialog`, and dashboard tabs in `QuizzesDashboard`.
 - **State Management & UI Adaptation:**
   - `CapabilitiesContext`: Consumes server-evaluated capabilities and exposes `useCapabilities()` so client components adaptively hide disabled feature buttons without visual layout shifts.
   - Pure state derivations: Attendee counts, waitlist numbers, and button states are derived on the fly from the authoritative single domain state.
@@ -117,7 +119,8 @@ The application cleanly partitions responsibilities between code executing in th
   - Pure Prisma ORM interactions; completely isolated from presentation logic.
 - **Protected External Integrations:**
   - Direct communication with Google Gemini or OpenAI Vision APIs using private server environment variables (`GEMINI_API_KEY`, `OPENAI_API_KEY`).
-  - File storage writes via `@vercel/blob` tokens or local disk volume writes.
+  - Append-only server-to-server forwarding of validated feedback & screenshots to an external PocketBase instance via `submitFeedbackAction` (`src/lib/pocketbaseFeedback.ts`, `POCKETBASE_FEEDBACK_URL`, `POCKETBASE_FEEDBACK_TOKEN`) when `ENABLE_FEEDBACK=true` ([ADR 0016](../adr/0016-external-pocketbase-feedback-backend.md)).
+  - File storage writes via `@vercel/blob` tokens or local disk volume writes (`public/uploads/` for quiz flyers).
 
 ---
 
@@ -162,13 +165,14 @@ The application cleanly partitions responsibilities between code executing in th
 
 The **Capability Registry (`src/features/capabilities/`)** manages modular auxiliary integrations. Every optional integration defaults to `false` and requires explicit opt-in via environment variables.
 
-| Capability                 | Property (`AppCapabilities`) | Environment Variable                                                      | Default | UI Impact when Disabled                                                                        | API Route Behavior                                                 |
-| :------------------------- | :--------------------------- | :------------------------------------------------------------------------ | :------ | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| **AI Flyer Vision**        | `vision`                     | `ENABLE_AI_VISION=true` (plus valid `GEMINI_API_KEY` or `OPENAI_API_KEY`) | `false` | Flyer dropzone, camera upload, and AI extraction prompt omitted; clean manual entry form shown | `POST /api/quizzes/extract` returns `501 Not Implemented`          |
-| **iCal / Calendar Export** | `icalExport`                 | `ENABLE_ICAL_EXPORT=true`                                                 | `false` | `.ics` download link and "Add to Google Calendar" button hidden in `ActionToolbar`             | `GET /api/quizzes/[id]/calendar.ics` returns `501 Not Implemented` |
-| **Shared Google Calendar** | `sharedGoogleCalendar`       | `ENABLE_SHARED_GOOGLE_CALENDAR=true` (with valid Google credentials)      | `false` | No direct button needed; background sync subscriber is not attached                            | N/A (background push)                                              |
-| **WhatsApp Lineup Share**  | `whatsappShare`              | `ENABLE_WHATSAPP_SHARE=true`                                              | `false` | "Deel via WhatsApp" action button hidden in `ActionToolbar`                                    | N/A (client-side deep link)                                        |
-| **Email Registration**     | `emailRegistration`          | `ENABLE_EMAIL_REGISTRATION=true`                                          | `false` | "Mail Inschrijving" action button hidden in `ActionToolbar`                                    | N/A (client-side mailto link)                                      |
+| Capability                 | Property (`AppCapabilities`) | Environment Variable                                                                  | Default | UI Impact when Disabled                                                                        | API Route Behavior                                                           |
+| :------------------------- | :--------------------------- | :------------------------------------------------------------------------------------ | :------ | :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **AI Flyer Vision**        | `vision`                     | `ENABLE_AI_VISION=true` (plus valid `GEMINI_API_KEY` or `OPENAI_API_KEY`)             | `false` | Flyer dropzone, camera upload, and AI extraction prompt omitted; clean manual entry form shown | `POST /api/quizzes/extract` returns `501 Not Implemented`                    |
+| **iCal / Calendar Export** | `icalExport`                 | `ENABLE_ICAL_EXPORT=true`                                                             | `false` | `.ics` download link and "Add to Google Calendar" button hidden in `ActionToolbar`             | `GET /api/quizzes/[id]/calendar.ics` returns `501 Not Implemented`           |
+| **Shared Google Calendar** | `sharedGoogleCalendar`       | `ENABLE_SHARED_GOOGLE_CALENDAR=true` (with valid Google credentials)                  | `false` | No direct button needed; background sync subscriber is not attached                            | N/A (background push)                                                        |
+| **WhatsApp Lineup Share**  | `whatsappShare`              | `ENABLE_WHATSAPP_SHARE=true`                                                          | `false` | "Deel via WhatsApp" action button hidden in `ActionToolbar`                                    | N/A (client-side deep link)                                                  |
+| **Email Registration**     | `emailRegistration`          | `ENABLE_EMAIL_REGISTRATION=true`                                                      | `false` | "Mail Inschrijving" action button hidden in `ActionToolbar`                                    | N/A (client-side mailto link)                                                |
+| **External Feedback**      | `feedback`                   | `ENABLE_FEEDBACK=true` (plus `POCKETBASE_FEEDBACK_URL` & `POCKETBASE_FEEDBACK_TOKEN`) | `false` | Floating `FeedbackWidget` omitted from layout (`ADR 0016`)                                     | `submitFeedbackAction` rejects with `"Feedback is momenteel uitgeschakeld."` |
 
 - **Server Resolution:** Evaluated via `getCapabilities(env?: NodeJS.ProcessEnv)`.
 - **Client Resolution:** Hydrated via `useCapabilities()` hook / context provider.
@@ -194,10 +198,10 @@ To preserve Core Domain Independence (Invariant 2), core domain services never i
 2. **Core Domain Independence:** Core domain services (`quizService`, `rsvpService`, `paymentService`, `registrationService`) have zero dependencies on auxiliary third-party APIs. The core app can operate with only PostgreSQL and Next.js.
 3. **Deterministic Time Zone Handling:** All event dates are stored in UTC in the database, but formatted and computed with explicit awareness of the event's configured timezone (`Europe/Brussels` by default).
 4. **Adaptive UI Contracts:** Disabled integrations are omitted from the user interface entirely, presenting a clean and purpose-built experience for each deployment mode.
-5. **Database-enforced Integrity:** Foreign keys use strict constraints (`Cascade` for child sessions/RSVPs, `Restrict` for creators and registrars, `SetNull` for feedback authors).
+5. **Database-enforced Integrity:** Foreign keys use strict constraints (`Cascade` for child sessions/RSVPs, `Restrict` for creators and registrars).
 6. **Single Source of Truth for Client State:** Client components that manage or reflect domain entities (e.g. RSVPs, rosters) must maintain a single unified collection or pure reducer as the sole source of truth. Child controls, status pills, and lineup partitions must be purely derived from this single state, never stored in duplicate or parallel state arrays that can drift (see [Client RSVP State: Single Source of Truth](./rsvp-state.md)).
 7. **Node-based Deterministic Testing:** The test suite operates in Vitest under `environment: "node"`. Domain rules, transitions, and state reducers must be designed and verified as pure functions or backend service integration tests. Component tests verify markup via `renderToStaticMarkup` without relying on browser DOM emulation (`@testing-library/react`, `jsdom`).
-8. **Zero Secret Leakage:** Database connection strings, encryption secrets, and third-party AI keys never pass to the client bundle; all sensitive interactions are guarded by server boundaries.
+8. **Zero Secret Leakage:** Database connection strings, encryption secrets, third-party AI keys, and `POCKETBASE_FEEDBACK_TOKEN` never pass to the client bundle; all sensitive interactions are guarded by server boundaries, and **be-quiz** stores zero maintenance DB or Resend credentials ([ADR 0016](../adr/0016-external-pocketbase-feedback-backend.md)).
 9. **Cross-Chunk In-Process Singleton Persistence:** In Next.js server runtimes where Webpack/Turbopack code-splits Server Components, Server Actions, Route Handlers, and Instrumentation into isolated module closures, any stateful in-process infrastructure intended to be shared across execution boundaries (such as database connection pools or domain event brokers) must be anchored to `globalThis`. Naive file-level `new Service()` singletons are strictly prohibited for shared runtime infrastructure because chunk isolation causes silent state divergence in serverless deployments.
 
 ---

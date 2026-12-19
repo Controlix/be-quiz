@@ -28,6 +28,7 @@ describe("QuizDetailClient Flyer Display", () => {
     whatsappShare: false,
     emailRegistration: false,
     sharedGoogleCalendar: false,
+    feedback: false,
   };
 
   it("renders interactive flyer trigger and keeps lightbox closed initially when flyerImageUrl is present", () => {

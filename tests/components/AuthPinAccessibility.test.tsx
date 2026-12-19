@@ -22,6 +22,7 @@ const defaultCapabilities = {
   whatsappShare: false,
   emailRegistration: false,
   sharedGoogleCalendar: false,
+  feedback: false,
 };
 
 function findUnassociatedLabels(html: string): string[] {

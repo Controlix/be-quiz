@@ -1,17 +1,23 @@
 "use server";
 
-import { prisma } from "@/lib/db";
+import { getCapabilities } from "@/features/capabilities";
 import { getSessionMember } from "@/lib/auth";
 import { getClientIp, UNIDENTIFIED_IP } from "@/lib/clientIp";
-import { consumeRateLimit } from "@/lib/rateLimit";
-import { detectImageMimeType } from "@/lib/imageValidation";
-import { saveUploadedFeedbackImage, deleteFeedbackImage } from "@/lib/feedbackStorage";
 import { getErrorMessage } from "@/lib/errors";
-import { FeedbackCategory } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { detectImageMimeType, type AllowedImageMimeType } from "@/lib/imageValidation";
+import { forwardFeedbackToPocketBase } from "@/lib/pocketbaseFeedback";
+import { consumeRateLimit } from "@/lib/rateLimit";
+import { getAppOriginFromHeaders } from "@/lib/requestUrl";
+
+type FeedbackCategory = "BUG" | "IDEA" | "QUESTION";
+
+type SubmitFeedbackResult =
+  { success: true; feedbackId?: string } | { success: false; error: string };
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_METADATA_LENGTH = 500;
+const MAX_MEMBER_NAME_LENGTH = 100;
+const MAX_APP_ORIGIN_LENGTH = 255;
 const ANONYMOUS_MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
 const AUTHENTICATED_MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024;
 
@@ -27,9 +33,9 @@ function getFormString(formData: FormData, key: string): string {
 }
 
 function parseFeedbackCategory(rawCategory: string): FeedbackCategory {
-  if (rawCategory === "IDEA") return FeedbackCategory.IDEA;
-  if (rawCategory === "QUESTION") return FeedbackCategory.QUESTION;
-  return FeedbackCategory.BUG;
+  if (rawCategory === "IDEA") return "IDEA";
+  if (rawCategory === "QUESTION") return "QUESTION";
+  return "BUG";
 }
 
 async function consumeFeedbackRateLimit(sessionMemberId: string | null) {
@@ -41,12 +47,15 @@ async function consumeFeedbackRateLimit(sessionMemberId: string | null) {
   return consumeRateLimit(policy, clientIp);
 }
 
-async function extractValidatedScreenshotUrl(
+async function extractValidatedScreenshot(
   rawScreenshot: FormDataEntryValue | null,
   isAuthenticated: boolean
-): Promise<{ ok: true; url: string | null } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; screenshot: { buffer: Buffer; mimeType: AllowedImageMimeType } | null }
+  | { ok: false; error: string }
+> {
   if (rawScreenshot === null) {
-    return { ok: true, url: null };
+    return { ok: true, screenshot: null };
   }
   if (!(rawScreenshot instanceof File)) {
     return { ok: false, error: "Ongeldig bestand ontvangen." };
@@ -59,7 +68,7 @@ async function extractValidatedScreenshotUrl(
     return { ok: false, error: `Afbeelding is te groot (maximaal ${maxMbLabel}).` };
   }
   if (rawScreenshot.size === 0) {
-    return { ok: true, url: null };
+    return { ok: true, screenshot: null };
   }
   const buffer = Buffer.from(await rawScreenshot.arrayBuffer());
   const detectedMime = detectImageMimeType(buffer);
@@ -69,12 +78,15 @@ async function extractValidatedScreenshotUrl(
       error: "Ongeldig afbeeldingsformaat (alleen JPEG, PNG of WebP toegestaan).",
     };
   }
-  const url = await saveUploadedFeedbackImage(buffer, detectedMime);
-  return { ok: true, url };
+  return { ok: true, screenshot: { buffer, mimeType: detectedMime } };
 }
 
-export async function submitFeedbackAction(formData: FormData) {
+export async function submitFeedbackAction(formData: FormData): Promise<SubmitFeedbackResult> {
   try {
+    if (!getCapabilities().feedback) {
+      return { success: false, error: "Feedback is momenteel uitgeschakeld." };
+    }
+
     const message = getFormString(formData, "message").trim();
     if (message.length < 3) {
       return { success: false, error: "Bericht is te kort (minimaal 3 tekens)." };
@@ -92,9 +104,12 @@ export async function submitFeedbackAction(formData: FormData) {
     const userAgent = rawUserAgent ? rawUserAgent.slice(0, MAX_METADATA_LENGTH) : null;
 
     const sessionMember = await getSessionMember().catch(() => null);
-    const memberId = sessionMember?.id ?? null;
+    const memberName = sessionMember?.name
+      ? sessionMember.name.slice(0, MAX_MEMBER_NAME_LENGTH)
+      : null;
+    const appOrigin = (await getAppOriginFromHeaders()).slice(0, MAX_APP_ORIGIN_LENGTH);
 
-    const limitResult = await consumeFeedbackRateLimit(memberId);
+    const limitResult = await consumeFeedbackRateLimit(sessionMember?.id ?? null);
     if (!limitResult.allowed) {
       return {
         success: false,
@@ -102,7 +117,7 @@ export async function submitFeedbackAction(formData: FormData) {
       };
     }
 
-    const screenshotResult = await extractValidatedScreenshotUrl(
+    const screenshotResult = await extractValidatedScreenshot(
       formData.get("screenshot"),
       Boolean(sessionMember)
     );
@@ -110,93 +125,28 @@ export async function submitFeedbackAction(formData: FormData) {
       return { success: false, error: screenshotResult.error };
     }
 
-    const feedback = await prisma.feedback.create({
-      data: {
-        category,
-        message,
-        pageUrl,
-        userAgent,
-        screenshot: screenshotResult.url,
-        memberId,
-      },
+    const forwarded = await forwardFeedbackToPocketBase({
+      category,
+      message,
+      pageUrl,
+      userAgent,
+      memberName,
+      appOrigin,
+      screenshot: screenshotResult.screenshot,
     });
 
-    try {
-      revalidatePath("/admin/feedback");
-      revalidatePath("/admin");
-    } catch {}
+    if (!forwarded.ok) {
+      return {
+        success: false,
+        error: "Fout bij versturen van feedback. Probeer het later opnieuw.",
+      };
+    }
 
-    return { success: true, feedbackId: feedback.id };
+    return { success: true, feedbackId: forwarded.feedbackId };
   } catch (err: unknown) {
-    return { success: false, error: getErrorMessage(err, "Fout bij opslaan van feedback.") };
-  }
-}
-
-export async function toggleFeedbackResolvedAction(feedbackId: string) {
-  try {
-    const currentMember = await getSessionMember().catch(() => null);
-    if (!currentMember || currentMember.role !== "ADMIN") {
-      return { success: false, error: "Niet geautoriseerd." };
-    }
-
-    const existing = await prisma.feedback.findUnique({
-      where: { id: feedbackId },
-    });
-
-    if (!existing) {
-      return { success: false, error: "Feedback item niet gevonden." };
-    }
-
-    const nextResolved = !existing.isResolved;
-    const updated = await prisma.feedback.update({
-      where: { id: feedbackId },
-      data: {
-        isResolved: nextResolved,
-        resolvedAt: nextResolved ? new Date() : null,
-      },
-    });
-
-    try {
-      revalidatePath("/admin/feedback");
-      revalidatePath("/admin");
-    } catch {}
-
-    return { success: true, isResolved: updated.isResolved };
-  } catch (err: unknown) {
-    return { success: false, error: getErrorMessage(err, "Fout bij bijwerken van status.") };
-  }
-}
-
-export async function deleteFeedbackAction(feedbackId: string) {
-  try {
-    const currentMember = await getSessionMember().catch(() => null);
-    if (!currentMember || currentMember.role !== "ADMIN") {
-      return { success: false, error: "Niet geautoriseerd." };
-    }
-
-    const existing = await prisma.feedback.findUnique({
-      where: { id: feedbackId },
-    });
-
-    if (!existing) {
-      return { success: false, error: "Feedback item niet gevonden." };
-    }
-
-    if (existing.screenshot) {
-      await deleteFeedbackImage(existing.screenshot);
-    }
-
-    await prisma.feedback.delete({
-      where: { id: feedbackId },
-    });
-
-    try {
-      revalidatePath("/admin/feedback");
-      revalidatePath("/admin");
-    } catch {}
-
-    return { success: true };
-  } catch (err: unknown) {
-    return { success: false, error: getErrorMessage(err, "Fout bij verwijderen.") };
+    return {
+      success: false,
+      error: getErrorMessage(err, "Fout bij versturen van feedback. Probeer het later opnieuw."),
+    };
   }
 }

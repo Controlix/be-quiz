@@ -40,7 +40,6 @@ model Member {
   teamsPaid       Team[]      @relation("TeamPayer")
   overridesGiven  Rsvp[]      @relation("RsvpOverrider")
   guestRsvps      Rsvp[]      @relation("GuestInviter")
-  feedbacks       Feedback[]
   quizRatings     QuizRating[]
 }
 
@@ -163,30 +162,6 @@ model TeamSetting {
   id              String   @id @default("singleton")
   defaultTeamName String   @default("Onze Quizploeg")
   updatedAt       DateTime @updatedAt
-}
-
-enum FeedbackCategory {
-  BUG
-  IDEA
-  QUESTION
-}
-
-model Feedback {
-  id         String           @id @default(cuid())
-  category   FeedbackCategory @default(BUG)
-  message    String
-  pageUrl    String
-  userAgent  String?
-  screenshot String?
-  memberId   String?
-  member     Member?          @relation(fields: [memberId], references: [id], onDelete: SetNull)
-  isResolved Boolean          @default(false)
-  resolvedAt DateTime?
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
-
-  @@index([createdAt])
-  @@index([isResolved])
 }
 
 model CalendarEventMapping {

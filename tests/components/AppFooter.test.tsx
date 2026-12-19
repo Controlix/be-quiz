@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import pkg from "../../package.json";
 import { AppFooter } from "@/components/AppFooter";
 import RootLayout, { viewport } from "@/app/layout";
+import { getCapabilities } from "@/features/capabilities";
 import { getSessionMember } from "@/lib/auth";
 
 vi.mock("@/lib/auth", () => ({
@@ -20,6 +21,7 @@ vi.mock("@/features/capabilities", async () => {
       whatsappShare: false,
       emailRegistration: false,
       sharedGoogleCalendar: false,
+      feedback: false,
     })),
   };
 });
@@ -54,5 +56,39 @@ describe("AppFooter & RootLayout version display", () => {
     expect(viewport.initialScale).toBe(1);
     expect(viewport.maximumScale).toBeUndefined();
     expect(viewport.userScalable).not.toBe(false);
+  });
+
+  it("omits FeedbackWidget from RootLayout when capabilities.feedback is false", async () => {
+    vi.mocked(getSessionMember).mockResolvedValue(null);
+    vi.mocked(getCapabilities).mockReturnValueOnce({
+      vision: false,
+      icalExport: false,
+      whatsappShare: false,
+      emailRegistration: false,
+      sharedGoogleCalendar: false,
+      feedback: false,
+    });
+
+    const element = await RootLayout({ children: <div>Child Content</div> });
+    const html = renderToStaticMarkup(element);
+
+    expect(html).not.toContain('aria-label="Feedback melden"');
+  });
+
+  it("renders FeedbackWidget inside RootLayout when capabilities.feedback is true", async () => {
+    vi.mocked(getSessionMember).mockResolvedValue(null);
+    vi.mocked(getCapabilities).mockReturnValueOnce({
+      vision: false,
+      icalExport: false,
+      whatsappShare: false,
+      emailRegistration: false,
+      sharedGoogleCalendar: false,
+      feedback: true,
+    });
+
+    const element = await RootLayout({ children: <div>Child Content</div> });
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain('aria-label="Feedback melden"');
   });
 });
