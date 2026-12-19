@@ -28,8 +28,7 @@ paths:
         - Core Storage
       summary: Upload and store event flyer image
       description: >
-        Uploads and persists a flyer image using the active storage adapter
-        (Vercel Blob in serverless or local filesystem in development).
+        Uploads and persists a flyer image to local persistent volume storage (`public/uploads/`).
         Requires an authenticated session, validates image magic bytes (JPEG, PNG, WEBP, max 4MB),
         and counts toward the shared per-member `flyer_member` rate limit (15 calls/hour).
       requestBody:
@@ -200,7 +199,7 @@ paths:
       description: >
         Requires an authenticated session (`401` checked prior to `501`), validates image magic bytes
         (JPEG, PNG, WEBP, max 4MB), consumes the shared per-member `flyer_member` rate limit (15 calls/hour),
-        uploads the flyer image to storage (local filesystem or Vercel Blob), and uses multi-modal AI
+        uploads the flyer image to persistent storage (`public/uploads/`), and uses multi-modal AI
         (Google Gemini / OpenAI Vision) to parse title, date, time, venue, team size, fee, and organizer info.
         Only active when `vision` capability is enabled (`ENABLE_AI_VISION === "true"` or AI key configured).
       requestBody:
@@ -273,9 +272,8 @@ paths:
         - Core Storage
       summary: Serve locally persisted uploaded flyer images
       description: >
-        Serves runtime-uploaded flyer images stored under `public/uploads/` when running in local-disk
-        storage mode (when `BLOB_READ_WRITE_TOKEN` is unset). Prevents Next.js standalone
-        startup-only `public/` scanning from returning 404 for newly uploaded assets.
+        Serves runtime-uploaded flyer images stored under `public/uploads/` in standalone container mode.
+        Prevents Next.js standalone startup-only `public/` scanning from returning 404 for newly uploaded assets.
       parameters:
         - name: path
           in: path

@@ -1,5 +1,9 @@
 # BE-Quiz 🏆
 
+[![CI](https://github.com/Controlix/be-quiz/actions/workflows/ci.yml/badge.svg)](https://github.com/Controlix/be-quiz/actions/workflows/ci.yml)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=Controlix_be-quiz&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Controlix_be-quiz)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Controlix_be-quiz&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Controlix_be-quiz)
+
 A modern, mobile-first pub quiz coordination web application built for Belgian quiz teams.
 
 BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scattered emails with a single integrated flow: scan flyers with AI, gather RSVPs, manage active lineups, reserves, and guest players, coordinate multi-channel registration, rate concluded quizzes, and sync calendars.
@@ -43,7 +47,7 @@ BE-Quiz replaces messy WhatsApp threads, forgotten calendar invites, and scatter
 - **Frontend:** [React 19](https://react.dev/), [Tailwind CSS v4](https://tailwindcss.com/), [Lucide React](https://lucide.dev/)
 - **Database & ORM:** PostgreSQL 17, [Prisma ORM 6](https://www.prisma.io/)
 - **AI Vision OCR:** Google Generative AI (Gemini) / OpenAI API (optional)
-- **File Storage:** Local volume disk (`public/uploads/`, primary on Docker/Dokploy) with optional `@vercel/blob` fallback
+- **File Storage:** Persistent local volume disk (`/app/public/uploads`, mounted from `uploads_data`)
 - **Testing & Quality:** [Vitest 5](https://vitest.dev/) (`environment: "node"`, `@vitest/coverage-v8`), [Playwright](https://playwright.dev/) + `@axe-core/playwright` (`schema=e2e`), ESLint 10 (`recommendedTypeChecked` + `eslint-plugin-sonarjs`), Knip, and SonarQube Cloud CI
 
 ---
@@ -181,7 +185,7 @@ Production runs on **Dokploy / Docker Compose** (`docker-compose.prod.yml` on a 
 
 - **Architecture & Runtime Boundaries:** [docs/architecture/overview.md](docs/architecture/overview.md)
 - **Production Setup (Dokploy / Docker):** [DEPLOYMENT.md](./DEPLOYMENT.md)
-- **Compute, CI & Release Lifecycle:** [docs/deployment/overview.md](docs/deployment/overview.md) (archived Vercel guide: [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md))
+- **Compute, CI & Release Lifecycle:** [docs/deployment/overview.md](docs/deployment/overview.md)
 - **Infrastructure & Backing Services:** [docs/infrastructure/overview.md](docs/infrastructure/overview.md) & [docs/infrastructure/backing-services.md](docs/infrastructure/backing-services.md)
 - **Architecture Decision Records:** [docs/adr/](docs/adr/)
 - **Database Schema & ERD:** [docs/database/schema.md](docs/database/schema.md)

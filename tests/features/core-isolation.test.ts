@@ -9,7 +9,7 @@ describe("Core Domain Isolation Invariant", () => {
       "utf8"
     );
     expect(serviceContent).not.toMatch(/from\s+['"].*visionService['"]/);
-    expect(serviceContent).not.toMatch(/from\s+['"].*@vercel\/blob['"]/);
+    expect(serviceContent).not.toMatch(/from\s+['"].*lib\/storage['"]/);
     expect(serviceContent).not.toMatch(/from\s+['"].*@google\/generative-ai['"]/);
   });
 });

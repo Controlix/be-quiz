@@ -2,7 +2,7 @@
 
 Welcome to the **be-quiz** architecture documentation. This document outlines the high-level application architecture, subsystem boundaries, domain services, and runtime execution split between the browser and the server.
 
-For details on compute models and deployment methods (Vercel vs. Docker), see [Deployment Overview](../deployment/overview.md).  
+For details on compute models and deployment methods (Docker / Dokploy), see [Deployment Overview](../deployment/overview.md).  
 For details on backing services, databases, storage tiers, and networking, see [Infrastructure Overview](../infrastructure/overview.md) and [Backing Services, Storage & Egress](../infrastructure/backing-services.md).
 
 ---
@@ -52,7 +52,7 @@ graph TD
 
     subgraph DataAndExternal["Backing Stores & External Services"]
         Postgres[(PostgreSQL Database)]
-        StorageTarget[Asset Storage: Vercel Blob / Local Volume]
+        StorageTarget[Asset Storage: Persistent Local Volume /app/public/uploads]
         AIModels[Google Gemini / OpenAI Vision APIs]
         GoogleCalendarAPI["Google Calendar API (Shared Team Calendar)"]
         PocketBase["External PocketBase (Feedback & Alerts)"]
@@ -89,7 +89,7 @@ graph TD
 
 ## 2. Runtime Execution Boundary: Browser vs. Server
 
-The application cleanly partitions responsibilities between code executing in the **user's browser** and code executing on the **Next.js server runtime** (whether running on Vercel Serverless or in a standalone Docker container):
+The application cleanly partitions responsibilities between code executing in the **user's browser** and code executing on the **Next.js server runtime** (running in a standalone Docker container on Dokploy):
 
 ### 2.1 What Runs in the Browser (Client Side)
 
@@ -120,7 +120,7 @@ The application cleanly partitions responsibilities between code executing in th
 - **Protected External Integrations:**
   - Direct communication with Google Gemini or OpenAI Vision APIs using private server environment variables (`GEMINI_API_KEY`, `OPENAI_API_KEY`).
   - Append-only server-to-server forwarding of validated feedback & screenshots to an external PocketBase instance via `submitFeedbackAction` (`src/lib/pocketbaseFeedback.ts`, `POCKETBASE_FEEDBACK_URL`, `POCKETBASE_FEEDBACK_TOKEN`) when `ENABLE_FEEDBACK=true` ([ADR 0016](../adr/0016-external-pocketbase-feedback-backend.md)).
-  - File storage writes via `@vercel/blob` tokens or local disk volume writes (`public/uploads/` for quiz flyers).
+  - File storage writes to persistent local disk volume (`public/uploads/` for quiz flyers).
 
 ---
 
@@ -130,7 +130,7 @@ The application cleanly partitions responsibilities between code executing in th
 - **Language:** TypeScript
 - **Database & ORM:** PostgreSQL managed with [Prisma ORM](https://www.prisma.io/)
 - **Styling:** [Tailwind CSS](https://tailwindcss.com/) v4
-- **Storage:** Dual-mode storage (Local filesystem volume in `public/uploads/` with automatic fallback to `@vercel/blob`)
+- **Storage:** Persistent local filesystem volume mounted at `/app/public/uploads` (served via `/uploads/[...path]` per [ADR 0017](../adr/0017-decommission-vercel-exclusive-dokploy.md))
 - **Testing & Coverage:** [Vitest](https://vitest.dev/) (`environment: "node"`) with `@vitest/coverage-v8` (`npm run test:coverage`, emitting `coverage/lcov.info` with enforced thresholds)
 - **Code Quality & Formatting:** ESLint 10 (Flat Config) with `typescript-eslint` (`recommendedTypeChecked`), `eslint-plugin-sonarjs`, `@next/eslint-plugin-next`, Prettier with `prettier-plugin-tailwindcss`, and Knip v6 (`knip`, `knip:prod`) for dead code and unused export detection
 - **Security & Quality Verification:** `secretlint` (local pre-commit secret scanning), `audit-ci` (dependency CVE auditing), `husky` + `lint-staged`, and CI-based SonarQube Cloud scanning (`SonarSource/sonarqube-scan-action`)
@@ -186,7 +186,7 @@ To preserve Core Domain Independence (Invariant 2), core domain services never i
 
 - **Event Bus:** A lightweight, strongly-typed in-process pub/sub event bus emits fine-grained domain events (`team.registered`, `team.registration_cancelled`, `quiz.details_updated`, `team.roster_changed`, `team.payment_changed`, `quiz.cancelled`).
 - **Asynchronous Subscribers:** Feature modules (such as `src/features/calendar/shared/`) subscribe to domain events. When a subscriber is triggered, it runs asynchronously and isolates errors: failures in external APIs log structured error diagnostics without ever failing the user's action or rolling back database state.
-- **Serverless Background Coordination:** On serverless platforms (such as Vercel), asynchronous promises returned by event listeners are scheduled via Next.js `after()` (`next/server`) dynamically when executed within a server action or route request context. This prevents the serverless runtime from freezing or terminating early before background Google Calendar API requests and database mappings settle, while gracefully falling back to standard unblocked promises in tests and CLI scripts.
+- **Asynchronous Background Coordination:** Asynchronous promises returned by event listeners are scheduled via Next.js `after()` (`next/server`) dynamically when executed within a server action or route request context, ensuring background Google Calendar API requests and database mappings settle, while gracefully falling back to standard unblocked promises in tests and CLI scripts.
 - **Chunk-Safe Singleton Lifecycle:** The in-process event bus is anchored to `globalThis.__domainEvents__` to ensure that listeners registered during server startup (`src/instrumentation.ts`) remain authoritative when Server Actions or API routes emit events from separate webpack closures.
 - **Test Isolation:** The event bus provides a `clear()` method enabling pure, deterministic unit and integration testing without leftover cross-test listeners.
 
