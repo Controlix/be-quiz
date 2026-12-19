@@ -133,6 +133,7 @@ erDiagram
 
 - `USER`
 - `ADMIN`
+- `GUEST` (Read-only explorer role; blocked from creating/editing quizzes, RSVPing, registering/paying teams, rating quizzes, and `/admin/*`, keeping zero `Restrict` foreign-key references for clean deletion)
 
 ### `QuizStatus`
 

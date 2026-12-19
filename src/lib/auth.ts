@@ -1,10 +1,19 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { hashToken, generateSecureToken } from "@/lib/crypto";
-import { Member } from "@prisma/client";
+import { Member, Role } from "@prisma/client";
 
 export const SESSION_COOKIE_NAME = "session_token";
 export const SESSION_DURATION_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
+export const READ_ONLY_GUEST_ERROR = "Alleen-lezen gasttoegang: wijzigingen zijn niet toegestaan.";
+
+export function isGuestRole(role: Role): boolean {
+  return role === "GUEST";
+}
+
+export function canMutateRole(role: Role): boolean {
+  return !isGuestRole(role);
+}
 
 export async function setMemberPin(memberId: string, pin: string): Promise<void> {
   if (!/^\d{4}$/.test(pin)) {

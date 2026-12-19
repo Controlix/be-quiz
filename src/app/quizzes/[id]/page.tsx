@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getQuizById } from "@/services/quizService";
-import { getSessionMember } from "@/lib/auth";
+import { getSessionMember, isGuestRole } from "@/lib/auth";
 import { getQuizRatingSummary } from "@/services/ratingService";
 import { getAllMembers } from "@/services/memberService";
 import { QuizDetailClient } from "@/components/QuizDetailClient";
@@ -36,6 +36,7 @@ export default async function QuizDetailPage({ params }: Readonly<QuizPageProps>
       currentMemberId={currentMember.id}
       currentMemberName={currentMember.name}
       isAdmin={currentMember.role === "ADMIN"}
+      isReadOnly={isGuestRole(currentMember.role)}
       initialRatingSummary={ratingSummary}
       allMembers={allMembers}
     />

@@ -10,7 +10,11 @@ import {
 } from "@/services/rsvpService";
 import { unregisterTeam } from "@/services/registrationService";
 import { cancelQuiz } from "@/services/quizService";
-import { updateMemberRole } from "@/services/memberService";
+import {
+  createMemberWithInvite,
+  deleteGuestMember,
+  updateMemberRole,
+} from "@/services/memberService";
 import { revalidatePath } from "next/cache";
 
 import { adminResetMemberPinAction } from "@/actions/authActions";
@@ -93,37 +97,44 @@ export async function adminUpdateTeamCapacityAction(teamId: string, newMaxTeamSi
   }
 }
 
-export async function adminAddMemberAction(name: string) {
+export async function adminAddMemberAction(
+  name: string,
+  role: "USER" | "GUEST" = "USER"
+): Promise<{
+  success: boolean;
+  inviteUrl?: string;
+  memberId?: string;
+  role?: "USER" | "GUEST";
+  error?: string;
+}> {
   try {
     const currentMember = await getSessionMember();
     if (!currentMember || currentMember.role !== "ADMIN") {
       return { success: false, error: "Niet geautoriseerd." };
     }
 
-    const member = await prisma.member.create({
-      data: {
-        name,
-        role: "USER",
-      },
-    });
+    if (role !== "USER" && role !== "GUEST") {
+      return { success: false, error: "Ongeldige rol." };
+    }
 
     const rawToken = generateSecureToken();
     const tokenHash = hashToken(rawToken);
-
-    await prisma.invite.create({
-      data: {
-        memberId: member.id,
-        tokenHash,
-      },
-    });
+    const member = await createMemberWithInvite(name, role, tokenHash);
 
     const appUrl = await getAppOriginFromHeaders();
     const inviteUrl = `${appUrl}/auth/join?token=${rawToken}`;
 
     try {
       revalidatePath("/admin/members");
+      revalidatePath("/admin");
+      revalidatePath("/auth/login");
     } catch {}
-    return { success: true, inviteUrl, memberId: member.id };
+    return {
+      success: true,
+      inviteUrl,
+      memberId: member.id,
+      role: member.role as "USER" | "GUEST",
+    };
   } catch (err: unknown) {
     return { success: false, error: getErrorMessage(err) };
   }
@@ -187,6 +198,28 @@ export async function adminUpdateMemberRoleAction(
     await updateMemberRole(memberId, newRole, currentMember.id);
     try {
       revalidatePath("/admin/members");
+      revalidatePath("/admin");
+    } catch {}
+    return { success: true };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
+  }
+}
+
+export async function adminDeleteGuestAction(
+  memberId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const currentMember = await getSessionMember();
+    if (!currentMember || currentMember.role !== "ADMIN") {
+      return { success: false, error: "Niet geautoriseerd." };
+    }
+
+    await deleteGuestMember(memberId);
+    try {
+      revalidatePath("/admin/members");
+      revalidatePath("/admin");
+      revalidatePath("/auth/login");
     } catch {}
     return { success: true };
   } catch (err: unknown) {

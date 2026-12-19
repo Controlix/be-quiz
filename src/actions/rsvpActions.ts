@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { getSessionMember } from "@/lib/auth";
+import { requireWriteMemberSession } from "@/lib/writeSession";
 import { setRsvp } from "@/services/rsvpService";
 import { getQuizRatingSummary } from "@/services/ratingService";
 import { getErrorMessage } from "@/lib/errors";
@@ -9,10 +9,11 @@ import { revalidatePath } from "next/cache";
 
 async function updateRsvpAction(teamId: string, status: "ATTENDING" | "DECLINED", quizId?: string) {
   try {
-    const sessionMember = await getSessionMember();
-    if (!sessionMember) {
-      return { success: false, error: "Niet ingelogd" };
+    const session = await requireWriteMemberSession();
+    if (!session.ok) {
+      return { success: false, error: session.error };
     }
+    const sessionMember = session.member;
 
     await setRsvp(teamId, sessionMember.id, status);
     let resolvedQuizId = quizId;

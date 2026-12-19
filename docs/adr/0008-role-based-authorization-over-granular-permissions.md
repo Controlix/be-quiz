@@ -63,3 +63,45 @@ If the application ever expands into multi-tenant league management or introduce
 
 - Verified by existing route guards (`AdminLayout` using `requireAdminSession()`), Server Action guards (`adminActions.ts`), and unit test suites verifying admin-only constraints.
 - Fully documented in [`docs/architecture/roles-and-permissions.md`](../architecture/roles-and-permissions.md).
+
+---
+
+## Amendment (2026-12-19): Read-Only `GUEST` Role (`#C.7`)
+
+**Date:** 2026-12-19  
+**Amends:** Option 3 (`Role` enum & authorization guards)  
+**Spec:** [`docs/superpowers/specs/2026-12-19-read-only-guest-access-design.md`](../superpowers/specs/2026-12-19-read-only-guest-access-design.md)
+
+### Context
+
+Team coordinators requested a read-only explorer role so prospective players or friends can sign in with a 4-digit PIN, browse upcoming and concluded quizzes, inspect flyers and lineups, and explore the interface without creating or editing quizzes, RSVPing, adding lineup guests, toggling registration/payments, rating quizzes, or accessing `/admin/*`.
+
+### Decision
+
+Extend **Option 3 (Coarse Role-Based Access Control)** directly from two values to a strictly ordered three-value enum in `prisma/schema.prisma`:
+
+```prisma
+enum Role {
+  USER
+  ADMIN
+  GUEST
+}
+```
+
+Authorization remains coarse and table-free (`GUEST < USER < ADMIN`):
+
+1. **Read-Only vs. Write-Capable Session Guards:**
+   - `getSessionMember()` (`src/lib/auth.ts`) authenticates any valid member session (`GUEST`, `USER`, or `ADMIN`) for read-only browsing (`/quizzes`, `/quizzes/[id]`, iCal export, and `/auth/set-pin` onboarding).
+   - `isGuestRole(role)` and `canMutateRole(role)` (`src/lib/auth.ts`) classify `GUEST` as read-only and restrict mutating operations to `USER` and `ADMIN`.
+   - `requireWriteMemberSession(unauthError?)` (`src/lib/writeSession.ts`) centralizes write-session validation across mutating non-admin Server Actions (`quizActions.ts`, `rsvpActions.ts`, `guestActions.ts`, `registrationActions.ts`, `ratingActions.ts`), rejecting `GUEST` sessions with `READ_ONLY_GUEST_ERROR`.
+   - Mutating flyer API routes (`POST /api/quizzes/upload-flyer`, `POST /api/quizzes/extract`) enforce `401` (unauthenticated) followed by `403` (`isGuestRole`) before capability checks or rate limiting.
+   - `requireAdminSession()` / `currentMember.role === "ADMIN"` guards continue to reject both `USER` and `GUEST` uniformly.
+2. **Domain & Foreign-Key Cleanliness:**
+   - Because `GUEST` accounts cannot create quizzes, register/pay for teams, RSVP, or invite lineup guests—and `rsvpService` rejects `GUEST` targets in `adminOverrideAttend` / `adminOverrideDecline`—`GUEST` rows never accumulate `Restrict` foreign keys and can be cleanly deleted via `deleteGuestMember()` in `/admin/members`.
+   - Existing `USER` and `ADMIN` accounts cannot be demoted to `GUEST`; only `GUEST -> USER` promotion is permitted.
+3. **Why Not Permission Join Tables or a Separate Flag:**
+   - Adding a single coarse `GUEST` value to `Role` avoids impossible combinations (`ADMIN` + `isReadOnly: true`), avoids duplicating `Invite`/`Session`/PIN-cooldown flows, and preserves zero permission join tables or capability bitmasks in accordance with Option 3.
+
+### Validation & Confirmation
+
+- Verified by `tests/lib/authGuestRole.test.ts`, `tests/services/guestServiceGuards.test.ts`, `tests/actions/guestReadOnlyActions.test.ts`, `tests/actions/adminGuestActions.test.ts`, `tests/api/upload-flyer.test.ts`, `tests/api/extract.test.ts`, `tests/components/GuestReadOnlyControls.test.tsx`, `tests/components/GuestReadOnlyPages.test.tsx`, and `tests/e2e-browser/guest-readonly.spec.ts`.

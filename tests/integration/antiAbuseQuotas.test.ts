@@ -3,10 +3,11 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import fs from "fs/promises";
 import path from "path";
+import type { Role } from "@prisma/client";
 
 const mockState = vi.hoisted(() => ({
   headers: new Headers(),
-  sessionMember: null as { id: string; name: string; role: "USER" | "ADMIN" } | null,
+  sessionMember: null as { id: string; name: string; role: Role } | null,
 }));
 
 vi.mock("next/headers", () => ({
@@ -332,7 +333,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
   const createdMemberIds: string[] = [];
   const originalEnv = { ...process.env };
 
-  async function createTestMember(prefix: string, role: "USER" | "ADMIN" = "USER") {
+  async function createTestMember(prefix: string, role: Role = "USER") {
     const member = await prisma.member.create({
       data: {
         name: `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

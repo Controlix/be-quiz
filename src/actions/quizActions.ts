@@ -9,7 +9,7 @@ import {
 } from "@/services/quizService";
 import { validateQuizFields } from "@/lib/quizValidation";
 import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
-import { getSessionMember } from "@/lib/auth";
+import { requireWriteMemberSession } from "@/lib/writeSession";
 import { isQuizLockedForUser, QUIZ_LOCKED_MUTATION_ERROR } from "@/lib/quizLock";
 import { consumeRateLimit } from "@/lib/rateLimit";
 import { getErrorMessage } from "@/lib/errors";
@@ -23,10 +23,11 @@ function formatQuizCooldownError(retryAfterSeconds: number): string {
 
 export async function createQuizAction(data: CreateQuizInput, _creatorId?: string) {
   try {
-    const sessionMember = await getSessionMember();
-    if (!sessionMember) {
-      return { success: false, error: "Niet ingelogd." };
+    const session = await requireWriteMemberSession("Niet ingelogd.");
+    if (!session.ok) {
+      return { success: false, error: session.error };
     }
+    const sessionMember = session.member;
 
     const validation = validateQuizFields({
       title: data.title,
@@ -166,10 +167,11 @@ export async function updateQuizDetailsAction(
   rawInput: UpdateQuizMetadataInput
 ): Promise<UpdateQuizDetailsActionResult> {
   try {
-    const currentMember = await getSessionMember();
-    if (!currentMember) {
-      return { success: false, error: "Niet ingelogd" };
+    const session = await requireWriteMemberSession();
+    if (!session.ok) {
+      return { success: false, error: session.error };
     }
+    const currentMember = session.member;
 
     const existingQuiz = await getQuizById(quizId);
     if (!existingQuiz) {

@@ -89,6 +89,14 @@ export async function seedMultiQuizE2eState(): Promise<E2eSeedResult> {
     },
   });
 
+  await prisma.member.create({
+    data: {
+      name: "Gast",
+      role: "GUEST",
+      pinHash: hashToken("4321"),
+    },
+  });
+
   const extraQuizzes = [
     { title: "E2E Zondag Quiz", location: "Antwerpen", daysAhead: 14 },
     { title: "E2E Kwisavond", location: "Leuven", daysAhead: 21 },

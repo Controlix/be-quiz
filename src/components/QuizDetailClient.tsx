@@ -85,6 +85,7 @@ interface QuizDetailClientProps {
   currentMemberId: string;
   currentMemberName?: string;
   isAdmin?: boolean;
+  isReadOnly?: boolean;
   initialRatingSummary?: QuizRatingSummary;
   allMembers?: Array<{ id: string; name: string }>;
 }
@@ -124,9 +125,11 @@ export function QuizDetailClient({
   currentMemberId,
   currentMemberName = "Lid",
   isAdmin = false,
+  isReadOnly = false,
   initialRatingSummary,
   allMembers = [],
 }: Readonly<QuizDetailClientProps>) {
+  const effectiveAdmin = isAdmin && !isReadOnly;
   const team = quiz.team;
   const initialRsvps = mapInitialRsvps(team);
 
@@ -165,6 +168,7 @@ export function QuizDetailClient({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleSaveQuizDetails = async (payload: UpdateQuizMetadataInput) => {
+    if (isReadOnly) return;
     const res = await updateQuizDetailsAction(quizDetails.id, payload);
     if (!res.success) {
       throw new Error(res.error);
@@ -176,7 +180,7 @@ export function QuizDetailClient({
   };
 
   const handleRsvpChange = async (status: "ATTENDING" | "DECLINED") => {
-    if (!team) return;
+    if (isReadOnly || !team) return;
     try {
       const res =
         status === "ATTENDING"
@@ -204,7 +208,7 @@ export function QuizDetailClient({
   };
 
   const handleAddGuest = async (guestName: string) => {
-    if (!team) return;
+    if (isReadOnly || !team) return;
     setIsAddingGuest(true);
     try {
       const res = await addGuestAction(team.id, guestName);
@@ -224,7 +228,7 @@ export function QuizDetailClient({
   };
 
   const handleRemoveGuest = async (rsvpId: string) => {
-    if (!team) return;
+    if (isReadOnly || !team) return;
     try {
       const res = await removeGuestAction(rsvpId, team.id);
       if (!res.success) {
@@ -238,11 +242,12 @@ export function QuizDetailClient({
   };
 
   const handleAdminOverrideDecline = (memberId: string) => {
+    if (isReadOnly) return;
     setSelectedMemberToDecline(memberId);
   };
 
   const confirmAdminOverrideDecline = async () => {
-    if (!selectedMemberToDecline || !team) return;
+    if (isReadOnly || !selectedMemberToDecline || !team) return;
     const memberId = selectedMemberToDecline;
     setSelectedMemberToDecline(null);
 
@@ -259,7 +264,7 @@ export function QuizDetailClient({
   };
 
   const handleAdminOverrideAttend = async (memberId: string) => {
-    if (!team) return;
+    if (isReadOnly || !team) return;
     try {
       const res = await adminOverrideAttendAction(team.id, memberId, currentMemberId);
       if (!res.success) {
@@ -273,7 +278,7 @@ export function QuizDetailClient({
   };
 
   const handleEnrollMember = async (memberId: string, memberName: string) => {
-    if (!team) return;
+    if (isReadOnly || !team) return;
     setIsEnrollingMember(true);
     try {
       const res = await adminOverrideAttendAction(team.id, memberId, currentMemberId);
@@ -287,7 +292,7 @@ export function QuizDetailClient({
   };
 
   const handleReorder = async (sourceIndex: number, destinationIndex: number) => {
-    if (!team) return;
+    if (isReadOnly || !team) return;
     try {
       const res = await adminReorderRsvpAction(team.id, sourceIndex, destinationIndex);
       if (!res.success) {
@@ -301,7 +306,7 @@ export function QuizDetailClient({
   };
 
   const handleRegisterToggle = async () => {
-    if (!team) return;
+    if (isReadOnly || !team) return;
     try {
       const res = await setRegisteredAction(team.id, currentMemberId);
       if (!res.success) {
@@ -315,7 +320,7 @@ export function QuizDetailClient({
   };
 
   const handlePaymentToggle = async () => {
-    if (!team) return;
+    if (isReadOnly || !team) return;
     try {
       const res = await toggleFeePaidAction(team.id, currentMemberId);
       if (!res.success) {
@@ -336,7 +341,7 @@ export function QuizDetailClient({
   const isConcluded = isQuizConcluded(new Date(quizDetails.startsAt), quizDetails.durationMinutes);
   const isCancelled = quizDetails.status === "CANCELLED";
   const isPersonalLocked = isPersonalRsvpLocked(quizDetails);
-  const isLockedForUser = isQuizLockedForUser(quizDetails, isAdmin ? "ADMIN" : "USER");
+  const isLockedForUser = isQuizLockedForUser(quizDetails, effectiveAdmin ? "ADMIN" : "USER");
 
   const dateStr = formatEuropeanDateTime(quizDetails.startsAt);
 
@@ -355,14 +360,21 @@ export function QuizDetailClient({
           {!isLockedForUser && (
             <button
               type="button"
-              onClick={() => setIsEditDialogOpen(true)}
-              className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200 hover:text-slate-900"
+              disabled={isReadOnly}
+              onClick={() => {
+                if (!isReadOnly) setIsEditDialogOpen(true);
+              }}
+              className={
+                isReadOnly
+                  ? "inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700"
+                  : "inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200 hover:text-slate-900"
+              }
             >
               <Pencil className="h-3.5 w-3.5" />
               <span>Bewerken</span>
             </button>
           )}
-          {isAdmin && (
+          {effectiveAdmin && (
             <Link
               href={`/quizzes/${quizDetails.id}/edit`}
               className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200 hover:text-slate-900"
@@ -374,6 +386,16 @@ export function QuizDetailClient({
           <span className="text-xs font-medium text-slate-500">Quiz Details</span>
         </div>
       </div>
+
+      {isReadOnly && (
+        <div
+          role="status"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
+        >
+          Gastmodus (alleen-lezen) — je kunt alle quizgegevens bekijken, maar geen wijzigingen
+          aanbrengen.
+        </div>
+      )}
 
       <div className="flex flex-col gap-4 md:grid md:grid-cols-12 md:items-start md:gap-6">
         {/* Left Column on Desktop/Tablet (contents on mobile to preserve exact portrait order) */}
@@ -446,6 +468,7 @@ export function QuizDetailClient({
                 isConcluded={isConcluded}
                 isEligible={isEligible}
                 isCancelled={isCancelled}
+                isReadOnly={isReadOnly}
                 onRatingChange={setRatingSummary}
               />
             </div>
@@ -468,6 +491,7 @@ export function QuizDetailClient({
               teamName={team?.name || "De Quizvrienden"}
               contactName={currentMemberName}
               isLocked={isLockedForUser}
+              isReadOnly={isReadOnly}
               onRegisterToggle={() => {
                 void handleRegisterToggle();
               }}
@@ -489,7 +513,8 @@ export function QuizDetailClient({
               }}
               reservePosition={reservePosition}
               isLocked={isPersonalLocked}
-              isAdmin={isAdmin}
+              isAdmin={effectiveAdmin}
+              isReadOnly={isReadOnly}
             />
           </div>
 
@@ -498,13 +523,24 @@ export function QuizDetailClient({
             <div className="order-5 flex flex-wrap items-center gap-2 md:order-none">
               <button
                 type="button"
-                onClick={() => setIsAddGuestOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
+                disabled={isReadOnly}
+                onClick={() => {
+                  if (!isReadOnly) setIsAddGuestOpen(true);
+                }}
+                className={
+                  isReadOnly
+                    ? "inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700"
+                    : "inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
+                }
               >
-                <UserPlus className="h-3.5 w-3.5 text-blue-600" />
+                <UserPlus
+                  className={
+                    isReadOnly ? "h-3.5 w-3.5 text-slate-600" : "h-3.5 w-3.5 text-blue-600"
+                  }
+                />
                 <span>+ Gast toevoegen</span>
               </button>
-              {isAdmin && (
+              {effectiveAdmin && (
                 <button
                   type="button"
                   onClick={() => setIsEnrollMemberOpen(true)}
@@ -523,8 +559,8 @@ export function QuizDetailClient({
               attendees={attendees}
               declinedMembers={declinedMembers}
               maxTeamSize={maxTeamSize}
-              isAdmin={isAdmin}
-              isLocked={isLockedForUser}
+              isAdmin={effectiveAdmin}
+              isLocked={isLockedForUser || isReadOnly}
               currentMemberId={currentMemberId}
               onAdminOverrideDecline={handleAdminOverrideDecline}
               onAdminOverrideAttend={(memberId) => {

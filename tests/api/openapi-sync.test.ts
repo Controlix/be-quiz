@@ -21,11 +21,12 @@ describe("OpenAPI Synchronization", () => {
     expect(joinBlock).toContain("/auth/set-pin");
   });
 
-  it("documents /api/quizzes/upload-flyer with 200, 400, 401, 429, and 500 responses", () => {
+  it("documents /api/quizzes/upload-flyer with 200, 400, 401, 403, 429, and 500 responses", () => {
     const uploadBlock = getPathBlock("/api/quizzes/upload-flyer:", "/auth/join:");
     expect(uploadBlock).toContain('"200":');
     expect(uploadBlock).toContain('"400":');
     expect(uploadBlock).toContain('"401":');
+    expect(uploadBlock).toContain('"403":');
     expect(uploadBlock).toContain('"429":');
     expect(uploadBlock).toContain('"500":');
   });
@@ -35,11 +36,12 @@ describe("OpenAPI Synchronization", () => {
     expect(openApiContent).toContain('"501":');
   });
 
-  it("documents /api/quizzes/extract with 200, 400, 401, 429, 500, and 501 responses", () => {
+  it("documents /api/quizzes/extract with 200, 400, 401, 403, 429, 500, and 501 responses", () => {
     const extractBlock = getPathBlock("/api/quizzes/extract:", "/uploads/{path}:");
     expect(extractBlock).toContain('"200":');
     expect(extractBlock).toContain('"400":');
     expect(extractBlock).toContain('"401":');
+    expect(extractBlock).toContain('"403":');
     expect(extractBlock).toContain('"429":');
     expect(extractBlock).toContain('"500":');
     expect(extractBlock).toContain('"501":');

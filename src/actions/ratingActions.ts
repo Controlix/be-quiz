@@ -1,6 +1,6 @@
 "use server";
 
-import { getSessionMember } from "@/lib/auth";
+import { requireWriteMemberSession } from "@/lib/writeSession";
 import { submitQuizRating, QuizRatingSummary } from "@/services/ratingService";
 import { getErrorMessage } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
@@ -10,10 +10,11 @@ export async function rateQuizAction(
   score: number
 ): Promise<{ success: true; summary: QuizRatingSummary } | { success: false; error: string }> {
   try {
-    const member = await getSessionMember();
-    if (!member) {
-      return { success: false, error: "Niet ingelogd" };
+    const session = await requireWriteMemberSession();
+    if (!session.ok) {
+      return { success: false, error: session.error };
     }
+    const member = session.member;
 
     const summary = await submitQuizRating({
       quizId,

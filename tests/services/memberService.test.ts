@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { prisma } from "../../src/lib/db";
-import { updateMemberRole, getAllMembers } from "../../src/services/memberService";
+import {
+  updateMemberRole,
+  getAllMembers,
+  getLoginMembers,
+  createMemberWithInvite,
+  deleteGuestMember,
+} from "../../src/services/memberService";
 
 describe("memberService.updateMemberRole", () => {
   it("rejects self-demotion when actorId equals targetMemberId and newRole is USER", async () => {
@@ -120,5 +126,197 @@ describe("memberService.getAllMembers", () => {
       "id",
       "name",
     ]);
+  });
+
+  it("excludes GUEST members from getAllMembers", async () => {
+    const suffix = Date.now();
+    const user = await prisma.member.create({
+      data: { name: `Regular-${suffix}`, role: "USER" },
+    });
+    const guest = await prisma.member.create({
+      data: { name: `GuestOnly-${suffix}`, role: "GUEST" },
+    });
+
+    const members = await getAllMembers();
+    expect(members.some((m) => m.id === user.id)).toBe(true);
+    expect(members.some((m) => m.id === guest.id)).toBe(false);
+  });
+});
+
+describe("memberService.getLoginMembers", () => {
+  it("returns { id, name, hasPin } for GUEST members without role or isGuest", async () => {
+    const suffix = Date.now();
+    const guest = await prisma.member.create({
+      data: { name: `LoginGuest-${suffix}`, role: "GUEST", pinHash: "hash-123" },
+    });
+
+    const members = await getLoginMembers();
+    const entry = members.find((m) => m.id === guest.id);
+
+    expect(entry).toEqual({
+      id: guest.id,
+      name: `LoginGuest-${suffix}`,
+      hasPin: true,
+    });
+    expect(entry).not.toHaveProperty("role");
+    expect(entry).not.toHaveProperty("isGuest");
+  });
+});
+
+describe("memberService.createMemberWithInvite", () => {
+  it("trims name and creates Member with GUEST role and Invite atomically", async () => {
+    const tokenHash = `guest-token-hash-${Date.now()}`;
+    const member = await createMemberWithInvite("  Anna Gast  ", "GUEST", tokenHash);
+
+    expect(member.name).toBe("Anna Gast");
+    expect(member.role).toBe("GUEST");
+
+    const invite = await prisma.invite.findUnique({
+      where: { memberId: member.id },
+    });
+    expect(invite).not.toBeNull();
+    expect(invite?.tokenHash).toBe(tokenHash);
+  });
+
+  it("rejects whitespace-only names", async () => {
+    await expect(
+      createMemberWithInvite("   \t\n  ", "GUEST", `empty-name-hash-${Date.now()}`)
+    ).rejects.toThrow("Naam is verplicht.");
+  });
+
+  it("rejects invalid roles", async () => {
+    await expect(
+      createMemberWithInvite("Geen Admin", "ADMIN" as never, `bad-role-hash-${Date.now()}`)
+    ).rejects.toThrow("Ongeldige rol.");
+  });
+});
+
+describe("memberService.updateMemberRole guest transitions", () => {
+  it("promotes a GUEST to USER without triggering sole-admin errors", async () => {
+    const suffix = Date.now();
+    const admin = await prisma.member.create({
+      data: { name: `SoleAdminPromoter-${suffix}`, role: "ADMIN" },
+    });
+    const guest = await prisma.member.create({
+      data: { name: `GuestToPromote-${suffix}`, role: "GUEST" },
+    });
+
+    // Verify with mocked sole-admin context that count() is skipped on GUEST -> USER promotion
+    const countSpy = vi.fn().mockResolvedValue(1);
+    const updateSpy = vi.fn().mockResolvedValue({ ...guest, role: "USER" });
+    const txSpy = vi.spyOn(prisma, "$transaction").mockImplementation((callback: any) => {
+      const mockTx = {
+        member: {
+          findUnique: () => Promise.resolve(guest),
+          count: countSpy,
+          update: updateSpy,
+        },
+      };
+      return callback(mockTx);
+    });
+
+    try {
+      const promotedMocked = await updateMemberRole(guest.id, "USER", admin.id);
+      expect(promotedMocked.role).toBe("USER");
+      expect(countSpy).not.toHaveBeenCalled();
+    } finally {
+      txSpy.mockRestore();
+    }
+
+    // Also verify real database persistence
+    const promoted = await updateMemberRole(guest.id, "USER", admin.id);
+    expect(promoted.id).toBe(guest.id);
+    expect(promoted.role).toBe("USER");
+
+    const reloaded = await prisma.member.findUnique({ where: { id: guest.id } });
+    expect(reloaded?.role).toBe("USER");
+  });
+
+  it("forbids demoting USER or ADMIN to GUEST", async () => {
+    const suffix = Date.now();
+    const admin = await prisma.member.create({
+      data: { name: `AdminNoGuestDemote-${suffix}`, role: "ADMIN" },
+    });
+    const user = await prisma.member.create({
+      data: { name: `UserNoGuestDemote-${suffix}`, role: "USER" },
+    });
+
+    await expect(updateMemberRole(user.id, "GUEST" as never, admin.id)).rejects.toThrow(
+      "Ongeldige rol."
+    );
+  });
+});
+
+describe("memberService.deleteGuestMember", () => {
+  it("deletes GUEST along with cascaded Invite and Session", async () => {
+    const suffix = Date.now();
+    const guest = await createMemberWithInvite(
+      `DeleteGuest-${suffix}`,
+      "GUEST",
+      `del-invite-${suffix}`
+    );
+    const session = await prisma.session.create({
+      data: {
+        memberId: guest.id,
+        tokenHash: `del-session-${suffix}`,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+
+    await deleteGuestMember(guest.id);
+
+    expect(await prisma.member.findUnique({ where: { id: guest.id } })).toBeNull();
+    expect(await prisma.invite.findUnique({ where: { memberId: guest.id } })).toBeNull();
+    expect(await prisma.session.findUnique({ where: { id: session.id } })).toBeNull();
+  });
+
+  it("rejects deleting a non-GUEST member", async () => {
+    const user = await prisma.member.create({
+      data: { name: `NonGuest-${Date.now()}`, role: "USER" },
+    });
+
+    await expect(deleteGuestMember(user.id)).rejects.toThrow(
+      "Alleen gastaccounts kunnen verwijderd worden."
+    );
+  });
+
+  it("rejects deleting a missing member", async () => {
+    await expect(deleteGuestMember("missing-member-id")).rejects.toThrow("Lid niet gevonden.");
+  });
+
+  it("rejects deleting a GUEST with non-zero Restrict relation counts", async () => {
+    const guestId = `constrained-guest-${Date.now()}`;
+    const deleteSpy = vi.fn();
+
+    const txSpy = vi.spyOn(prisma, "$transaction").mockImplementation((callback: any) => {
+      const mockTx = {
+        member: {
+          findUnique: () =>
+            Promise.resolve({
+              id: guestId,
+              role: "GUEST",
+              _count: {
+                quizzesCreated: 0,
+                teamsRegistered: 0,
+                teamsPaid: 0,
+                rsvps: 1,
+                overridesGiven: 0,
+                guestRsvps: 0,
+              },
+            }),
+          delete: deleteSpy,
+        },
+      };
+      return callback(mockTx);
+    });
+
+    try {
+      await expect(deleteGuestMember(guestId)).rejects.toThrow(
+        "Dit account heeft gekoppelde quizgegevens en kan niet worden verwijderd."
+      );
+      expect(deleteSpy).not.toHaveBeenCalled();
+    } finally {
+      txSpy.mockRestore();
+    }
   });
 });

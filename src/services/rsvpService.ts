@@ -83,6 +83,14 @@ export async function adminOverrideDecline(
   const team = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT id FROM "Team" WHERE id = ${teamId} FOR UPDATE`;
 
+    const targetMember = await tx.member.findUnique({
+      where: { id: memberId },
+      select: { role: true },
+    });
+    if (targetMember?.role === "GUEST") {
+      throw new Error("Gastaccounts kunnen niet ingeschreven worden voor een quiz.");
+    }
+
     await tx.rsvp.upsert({
       where: {
         teamId_memberId: {
@@ -126,6 +134,14 @@ export async function adminOverrideAttend(
 ): Promise<{ quizId: string }> {
   const { quizId, changed } = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT id FROM "Team" WHERE id = ${teamId} FOR UPDATE`;
+
+    const targetMember = await tx.member.findUnique({
+      where: { id: memberId },
+      select: { role: true },
+    });
+    if (targetMember?.role === "GUEST") {
+      throw new Error("Gastaccounts kunnen niet ingeschreven worden voor een quiz.");
+    }
 
     const existing = await tx.rsvp.findUnique({
       where: {

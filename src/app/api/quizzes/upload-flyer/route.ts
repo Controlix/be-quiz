@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionMember } from "@/lib/auth";
+import { getSessionMember, isGuestRole, READ_ONLY_GUEST_ERROR } from "@/lib/auth";
 import { parseAndValidateFlyerUpload } from "@/lib/flyerUploadRequest";
 import { saveUploadedFlyer } from "@/lib/storage";
 
@@ -8,6 +8,9 @@ export async function POST(req: NextRequest) {
     const sessionMember = await getSessionMember();
     if (!sessionMember) {
       return NextResponse.json({ error: "Niet aangemeld" }, { status: 401 });
+    }
+    if (isGuestRole(sessionMember.role)) {
+      return NextResponse.json({ error: READ_ONLY_GUEST_ERROR }, { status: 403 });
     }
 
     const parsed = await parseAndValidateFlyerUpload(req, sessionMember.id);

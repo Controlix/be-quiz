@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { getSessionMember } from "@/lib/auth";
+import { requireWriteMemberSession } from "@/lib/writeSession";
 import { registerTeam } from "@/services/registrationService";
 import { toggleFeePayment } from "@/services/paymentService";
 import { getErrorMessage } from "@/lib/errors";
@@ -9,10 +9,11 @@ import { revalidatePath } from "next/cache";
 
 export async function setRegisteredAction(teamId: string, _memberId?: string) {
   try {
-    const sessionMember = await getSessionMember();
-    if (!sessionMember) {
-      return { success: false, error: "Niet ingelogd" };
+    const session = await requireWriteMemberSession();
+    if (!session.ok) {
+      return { success: false, error: session.error };
     }
+    const sessionMember = session.member;
 
     await registerTeam(teamId, sessionMember.id, sessionMember.role);
 
@@ -36,10 +37,11 @@ export async function setRegisteredAction(teamId: string, _memberId?: string) {
 
 export async function toggleFeePaidAction(teamId: string, _memberId?: string) {
   try {
-    const sessionMember = await getSessionMember();
-    if (!sessionMember) {
-      return { success: false, error: "Niet ingelogd" };
+    const session = await requireWriteMemberSession();
+    if (!session.ok) {
+      return { success: false, error: session.error };
     }
+    const sessionMember = session.member;
 
     const isPaid = await toggleFeePayment(teamId, sessionMember.id, sessionMember.role);
 
