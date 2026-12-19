@@ -3,7 +3,6 @@ import fs from "fs/promises";
 import path from "path";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { getErrorCode } from "@/lib/errors";
-import { list, del } from "@vercel/blob";
 
 export interface PruneSummary {
   examined: number;
@@ -11,7 +10,7 @@ export interface PruneSummary {
   deleted: number;
   reclaimedBytes: number;
   durationMs: number;
-  mode: "local" | "blob";
+  mode: "local";
 }
 
 export interface PrunePrismaClient {
@@ -101,43 +100,6 @@ interface PruneContext {
   counters: PruneCounters;
 }
 
-async function pruneBlobUploads(ctx: PruneContext): Promise<void> {
-  let cursor: string | undefined;
-  let hasMore = true;
-
-  while (hasMore) {
-    const response: Awaited<ReturnType<typeof list>> = await list({
-      prefix: "uploads/",
-      cursor,
-    });
-
-    for (const blob of response.blobs) {
-      ctx.counters.examined++;
-      const key = extractStorageKey(blob.url) ?? blob.pathname;
-
-      if (ctx.protectedKeys.has(key)) {
-        ctx.counters.referenced++;
-        continue;
-      }
-
-      const ageMs = ctx.now - new Date(blob.uploadedAt).getTime();
-      if (ageMs < ctx.ttlMs) {
-        continue;
-      }
-
-      ctx.counters.deleted++;
-      ctx.counters.reclaimedBytes += blob.size;
-
-      if (!ctx.dryRun) {
-        await del(blob.url);
-      }
-    }
-
-    hasMore = Boolean(response.hasMore);
-    cursor = response.hasMore ? response.cursor : undefined;
-  }
-}
-
 async function readDirEntriesSafe(currentDir: string): Promise<Dirent[] | null> {
   try {
     return await fs.readdir(currentDir, { withFileTypes: true });
@@ -205,9 +167,6 @@ export async function pruneOrphanedUploads(options: PruneOptions = {}): Promise<
   const now = options.now ?? Date.now();
   const ttlMs = force ? 0 : (options.ttlMs ?? DEFAULT_TTL_MS);
 
-  const isBlobMode = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
-  const mode: "local" | "blob" = isBlobMode ? "blob" : "local";
-
   const protectedKeys = await getReferencedStorageKeys(options.prismaClient);
   const ctx: PruneContext = {
     protectedKeys,
@@ -222,16 +181,12 @@ export async function pruneOrphanedUploads(options: PruneOptions = {}): Promise<
     },
   };
 
-  if (isBlobMode) {
-    await pruneBlobUploads(ctx);
-  } else {
-    const rootUploadsDir = path.join(process.cwd(), "public", "uploads");
-    await scanLocalDirectory(rootUploadsDir, "uploads", ctx);
-  }
+  const rootUploadsDir = path.join(process.cwd(), "public", "uploads");
+  await scanLocalDirectory(rootUploadsDir, "uploads", ctx);
 
   return {
     ...ctx.counters,
     durationMs: Date.now() - startTime,
-    mode,
+    mode: "local",
   };
 }

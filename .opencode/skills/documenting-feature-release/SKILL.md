@@ -64,7 +64,7 @@ Before declaring work finished or opening a Pull Request, run `git diff --stat H
   ```
 - **Sync `.env.example`:** Every new variable or capability flag (`ENABLE_*`) must be present in `.env.example` with clear comments explaining purpose, default value, and required external credentials.
 - **Sync Root `DEPLOYMENT.md`:** Update the Environment Variables Reference table and add configuration steps for any new external service, permission grants, or keys.
-- **Sync `docs/deployment/overview.md`:** Document compute model impact (Docker standalone container, background promises, Next.js `after()`, or Vercel serverless preview behavior).
+- **Sync `docs/deployment/overview.md`:** Document compute model impact (Docker standalone container, background promises, Next.js `after()`).
 - **Sync `docs/infrastructure/overview.md` & `docs/infrastructure/backing-services.md`:** Update the live provider/DNS topology schematic (`overview.md`) and backing services, storage behavior, ingress/rate-limiting layers, backup targets, and outbound egress hosts (`backing-services.md`) whenever hosting, networking, storage, or external API dependencies change.
 
 ---

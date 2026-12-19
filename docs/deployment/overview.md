@@ -2,22 +2,22 @@
 
 This document outlines the deployment models, compute execution environments, build pipelines, and operational procedures for **be-quiz**.
 
-For the logical application architecture and service boundaries, consult [Architecture Overview](../architecture/overview.md). For physical/cloud topology, consult [Infrastructure Overview](../infrastructure/overview.md); for backing services, database pooling, and storage tiers, consult [Backing Services, Storage & Egress](../infrastructure/backing-services.md). For step-by-step production setup on Dokploy, see root [DEPLOYMENT.md](../../DEPLOYMENT.md). For provisioning the external PocketBase feedback backend on Dokploy, see [External PocketBase Feedback Setup](pocketbase-feedback.md). For migrating an existing Vercel deployment to Dokploy, see [Vercel to Dokploy Migration Guide](migration-vercel-to-dokploy.md). For the archived Vercel setup guide, see [Archived Vercel Guide](archive/vercel.md).
+For the logical application architecture and service boundaries, consult [Architecture Overview](../architecture/overview.md). For physical/cloud topology, consult [Infrastructure Overview](../infrastructure/overview.md); for backing services, database pooling, and storage tiers, consult [Backing Services, Storage & Egress](../infrastructure/backing-services.md). For step-by-step production setup on Dokploy, see root [DEPLOYMENT.md](../../DEPLOYMENT.md). For provisioning the external PocketBase feedback backend on Dokploy, see [External PocketBase Feedback Setup](pocketbase-feedback.md). For historical migration reference, see [Archived Vercel to Dokploy Migration Guide](archive/migration-vercel-to-dokploy.md) and [Archived Vercel Guide](archive/vercel.md).
 
 ---
 
-## 1. Deployment Models Summary
+## 1. Deployment Model Summary
 
-**be-quiz** uses **Docker / Dokploy** as its primary production deployment model, while retaining Vercel compatibility (currently used for PR previews):
+**be-quiz** uses **Docker / Dokploy** (`docker-compose.prod.yml`) as its exclusive production deployment model ([ADR 0010](../adr/0010-dokploy-docker-primary-hosting.md), [ADR 0017](../adr/0017-decommission-vercel-exclusive-dokploy.md)):
 
-| Aspect                | Model A: Docker / Dokploy (Primary / Preferred)                   | Model B: Vercel Serverless (Archived / PR Previews) |
-| :-------------------- | :---------------------------------------------------------------- | :-------------------------------------------------- |
-| **Primary Target**    | Dokploy Compose (`docker-compose.prod.yml`), self-hosted VPS      | Managed serverless hosting / PR previews            |
-| **Compute Engine**    | Long-running Node.js process (`node server.js`, `node:24-alpine`) | AWS Lambda / Vercel Serverless Functions            |
-| **Process Lifecycle** | Persistent long-running daemon                                    | Ephemeral (spin-up on demand, scales to zero)       |
-| **Build Artifact**    | Next.js Standalone Build (`.next/standalone`)                     | Vercel Serverless Output (`.vercel/output`)         |
-| **Port / Binding**    | Binds to `0.0.0.0:3000` (exposed internally to Traefik proxy)     | Handled automatically by Vercel edge router         |
-| **Asset Storage**     | Persistent volume at `/app/public/uploads` (`/uploads/[...path]`) | Vercel Blob (`@vercel/blob`)                        |
+| Aspect                | Production Specification                                          |
+| :-------------------- | :---------------------------------------------------------------- |
+| **Primary Target**    | Dokploy Compose (`docker-compose.prod.yml`), self-hosted VPS      |
+| **Compute Engine**    | Long-running Node.js process (`node server.js`, `node:24-alpine`) |
+| **Process Lifecycle** | Persistent long-running daemon                                    |
+| **Build Artifact**    | Next.js Standalone Build (`.next/standalone`)                     |
+| **Port / Binding**    | Binds to `0.0.0.0:3000` (exposed internally to Traefik proxy)     |
+| **Asset Storage**     | Persistent volume at `/app/public/uploads` (`/uploads/[...path]`) |
 
 ### 1.1 Release & Deployment Lifecycle (GitHub CI vs. Dokploy VPS)
 
@@ -185,22 +185,15 @@ Production PostgreSQL (`postgres_data`) and uploads (`uploads_data`) are backed 
 
 ---
 
-## 3. Model B: Vercel Serverless PaaS (Archived / PR Previews)
+## 3. Decommissioned Compute Models (Vercel Serverless PaaS)
 
-> **Note:** Dokploy / Docker is the preferred production hosting model. See [Archived Vercel Guide](archive/vercel.md) for full legacy Vercel setup instructions (Vercel GitHub integration is disconnected; `npm run build` retains a `VERCEL_ENV !== 'preview'` guard for compatibility).
-
-### 3.1 How Serverless Mode Operates
-
-- **React Server Components & Server Actions:** Compiled into serverless Lambda functions routed automatically by the Vercel edge network.
-- **Cold Starts & Scaling:** Invocations scale instantaneously with incoming traffic and terminate when idle.
-- **Static Assets & Uploads:** Static files (`/_next/static/*`) are served via Vercel's CDN; uploaded assets use Vercel Blob (`BLOB_READ_WRITE_TOKEN`).
-- **Background Tasks & Event Bus (Serverless Safety):** Domain events dispatched asynchronously by core services (e.g. shared Google Calendar updates on team registrations, RSVP changes, or payment updates) are dynamically scheduled via Next.js `after()` (`next/server`). This instructs the serverless platform to keep the lambda execution context alive until background network calls and database mappings resolve, preventing premature function freezing when user responses complete. Outside of active request scopes (such as Vitest tests, database seeds, or standalone scripts), tasks run safely in standard unblocked background promises.
+> **Historical Notice:** Vercel serverless deployment and PR previews were decommissioned per [ADR 0017](../adr/0017-decommission-vercel-exclusive-dokploy.md). Dokploy Compose (`docker-compose.prod.yml`) is the exclusive supported production compute model. For historical documentation on the former Vercel setup, see [Archived Vercel Guide](archive/vercel.md).
 
 ---
 
 ## 4. Database Migrations in Release Pipelines
 
-Regardless of the deployment model, database schema changes are managed with versioned SQL migrations under `prisma/migrations/` (see [ADR 0009](../adr/0009-versioned-prisma-migrate-workflow.md)):
+Database schema changes are managed with versioned SQL migrations under `prisma/migrations/` (see [ADR 0009](../adr/0009-versioned-prisma-migrate-workflow.md)):
 
 - **Authoring Migrations (Local Development):**
   ```bash
@@ -210,7 +203,7 @@ Regardless of the deployment model, database schema changes are managed with ver
   ```bash
   DATABASE_URL="..." npx prisma migrate deploy
   ```
-  _(Note: On Vercel Production and local builds, `npm run build` runs `npx prisma migrate deploy` automatically before `next build`, while Vercel Preview builds skip migrations when sharing Production's database. Pre-existing databases provisioned before `prisma migrate` adoption must be baselined once with `npx prisma migrate resolve --applied 0_init`.)_
+  _(Note: In production Dokploy deployments, `prisma migrate deploy` is automatically executed prior to application startup by the dedicated `migrate` init container in `docker-compose.prod.yml`.)_
 - **Initial Admin Seed Data:**
   ```bash
   DATABASE_URL="..." npx tsx prisma/seed.ts
@@ -267,7 +260,7 @@ When `ENABLE_SHARED_GOOGLE_CALENDAR="true"` is enabled, the application communic
 
 ### 6.3 Environment Variables Configuration
 
-Set the following variables in Vercel or your `.env` / container environment:
+Set the following variables in Dokploy or your `.env` / container environment:
 
 ```env
 ENABLE_SHARED_GOOGLE_CALENDAR="true"
@@ -276,5 +269,5 @@ GOOGLE_SERVICE_ACCOUNT_EMAIL="be-quiz-calendar-sync@<project-id>.iam.gserviceacc
 GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC...\n-----END PRIVATE KEY-----\n"
 ```
 
-- **Multiline Private Key Formatting:** The application's native OAuth2 JWT client automatically normalizes literal `\n` character sequences into standard PEM linebreaks. You can safely paste the private key either with literal `\n` in `.env` or as multiline PEM directly into the Vercel Dashboard secret value editor.
+- **Multiline Private Key Formatting:** The application's native OAuth2 JWT client automatically normalizes literal `\n` character sequences into standard PEM linebreaks. You can safely paste the private key either with literal `\n` in `.env` or as multiline PEM directly into Dokploy environment settings.
 - **Database Mapping:** Ensure `npx prisma migrate deploy` has run during deployment to provision the `CalendarEventMapping` model in PostgreSQL.

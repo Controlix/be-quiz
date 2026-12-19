@@ -1,29 +1,15 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import path from "path";
 import fs from "fs/promises";
-import * as vercelBlob from "@vercel/blob";
 import {
   extractStorageKey,
   getReferencedStorageKeys,
   pruneOrphanedUploads,
 } from "@/lib/storagePruner";
 
-vi.mock("@vercel/blob", () => ({
-  list: vi.fn(),
-  del: vi.fn(),
-}));
-
 describe("storagePruner", () => {
-  const originalEnv = process.env;
-
   beforeEach(() => {
     vi.restoreAllMocks();
-    process.env = { ...originalEnv };
-    delete process.env.BLOB_READ_WRITE_TOKEN;
-  });
-
-  afterEach(() => {
-    process.env = originalEnv;
   });
 
   describe("extractStorageKey", () => {
@@ -35,15 +21,13 @@ describe("storagePruner", () => {
       expect(extractStorageKey("/uploads/nested/screen-1.png")).toBe("uploads/nested/screen-1.png");
     });
 
-    it("extracts key from Vercel Blob URL with uploads prefix", () => {
-      expect(
-        extractStorageKey("https://abc123xyz.public.blob.vercel-storage.com/uploads/flyer-2.jpg")
-      ).toBe("uploads/flyer-2.jpg");
-      expect(
-        extractStorageKey(
-          "https://abc123xyz.public.blob.vercel-storage.com/uploads/nested/screen-2.png"
-        )
-      ).toBe("uploads/nested/screen-2.png");
+    it("extracts key from absolute URL with uploads prefix", () => {
+      expect(extractStorageKey("https://storage.example.com/uploads/flyer-2.jpg")).toBe(
+        "uploads/flyer-2.jpg"
+      );
+      expect(extractStorageKey("https://storage.example.com/uploads/nested/screen-2.png")).toBe(
+        "uploads/nested/screen-2.png"
+      );
     });
 
     it("returns null for external non-storage URLs", () => {
@@ -60,7 +44,7 @@ describe("storagePruner", () => {
           findMany: vi.fn().mockResolvedValue([
             { flyerImageUrl: "/uploads/quiz-flyer.jpg" },
             {
-              flyerImageUrl: "https://abc.public.blob.vercel-storage.com/uploads/blob-flyer.png",
+              flyerImageUrl: "https://storage.example.com/uploads/blob-flyer.png",
             },
             { flyerImageUrl: "https://external.com/pic.jpg" },
             { flyerImageUrl: null },
@@ -202,81 +186,6 @@ describe("storagePruner", () => {
       expect(summary.deleted).toBe(1);
       expect(summary.reclaimedBytes).toBe(4000);
       expect(unlinkSpy).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe("pruneOrphanedUploads (Blob Mode)", () => {
-    beforeEach(() => {
-      process.env.BLOB_READ_WRITE_TOKEN = "blob-token-test";
-    });
-
-    it("paginates and deletes unreferenced blobs older than 24 hours", async () => {
-      const now = 200_000_000;
-      const olderThan24h = new Date(now - 30 * 60 * 60 * 1000);
-      const youngerThan24h = new Date(now - 1 * 60 * 60 * 1000);
-
-      const mockPrisma = {
-        quiz: {
-          findMany: vi
-            .fn()
-            .mockResolvedValue([
-              { flyerImageUrl: "https://blob.vercel-storage.com/uploads/active.jpg" },
-            ]),
-        },
-      };
-
-      const listMock = vi.mocked(vercelBlob.list);
-      const delMock = vi.mocked(vercelBlob.del);
-
-      listMock
-        .mockResolvedValueOnce({
-          hasMore: true,
-          cursor: "cursor-page-2",
-          blobs: [
-            {
-              url: "https://blob.vercel-storage.com/uploads/active.jpg",
-              pathname: "uploads/active.jpg",
-              size: 5000,
-              uploadedAt: olderThan24h,
-            },
-            {
-              url: "https://blob.vercel-storage.com/uploads/young-orphan.jpg",
-              pathname: "uploads/young-orphan.jpg",
-              size: 8000,
-              uploadedAt: youngerThan24h,
-            },
-          ],
-        } as any)
-        .mockResolvedValueOnce({
-          hasMore: false,
-          cursor: undefined,
-          blobs: [
-            {
-              url: "https://blob.vercel-storage.com/uploads/old-orphan.jpg",
-              pathname: "uploads/old-orphan.jpg",
-              size: 15000,
-              uploadedAt: olderThan24h,
-            },
-          ],
-        } as any);
-
-      delMock.mockResolvedValue(undefined);
-
-      const summary = await pruneOrphanedUploads({
-        dryRun: false,
-        now,
-        prismaClient: mockPrisma,
-      });
-
-      expect(summary.mode).toBe("blob");
-      expect(summary.examined).toBe(3);
-      expect(summary.referenced).toBe(1);
-      expect(summary.deleted).toBe(1); // only old-orphan.jpg
-      expect(summary.reclaimedBytes).toBe(15000);
-      expect(delMock).toHaveBeenCalledTimes(1);
-      expect(delMock).toHaveBeenCalledWith(
-        "https://blob.vercel-storage.com/uploads/old-orphan.jpg"
-      );
     });
   });
 });

@@ -1,7 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
-import { put } from "@vercel/blob";
 import { domainEvents } from "@/lib/events";
 
 const UPLOADS_DIR = path.join(process.cwd(), "public", "uploads");
@@ -16,20 +15,10 @@ export async function saveUploadedFlyer(fileBuffer: Buffer, mimeType: string): P
   const extension = allowedMimes[mimeType] || ".jpg";
   const filename = `${crypto.randomUUID()}${extension}`;
 
-  let flyerUrl: string;
-
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const blob = await put(`uploads/${filename}`, fileBuffer, {
-      access: "public",
-      contentType: mimeType,
-    });
-    flyerUrl = blob.url;
-  } else {
-    await fs.mkdir(UPLOADS_DIR, { recursive: true });
-    const filePath = path.join(UPLOADS_DIR, filename);
-    await fs.writeFile(filePath, fileBuffer);
-    flyerUrl = `/uploads/${filename}`;
-  }
+  await fs.mkdir(UPLOADS_DIR, { recursive: true });
+  const filePath = path.join(UPLOADS_DIR, filename);
+  await fs.writeFile(filePath, fileBuffer);
+  const flyerUrl = `/uploads/${filename}`;
 
   domainEvents.emit({
     type: "asset.uploaded",

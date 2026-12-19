@@ -4,8 +4,8 @@
 
 - **Compute & Storage Deep Dive:** [docs/deployment/overview.md](docs/deployment/overview.md), [docs/infrastructure/overview.md](docs/infrastructure/overview.md) & [docs/infrastructure/backing-services.md](docs/infrastructure/backing-services.md)
 - **Software Boundaries:** [docs/architecture/overview.md](docs/architecture/overview.md)
-- **Migrating an Existing Vercel Instance:** [docs/deployment/migration-vercel-to-dokploy.md](docs/deployment/migration-vercel-to-dokploy.md)
-- **Archived Vercel Hosting Guide:** [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md) _(legacy reference; Vercel GitHub integration is disconnected)_
+- **Historical Migration Reference:** [docs/deployment/archive/migration-vercel-to-dokploy.md](docs/deployment/archive/migration-vercel-to-dokploy.md)
+- **Archived Vercel Hosting Guide:** [docs/deployment/archive/vercel.md](docs/deployment/archive/vercel.md) _(legacy reference)_
 
 ---
 
@@ -14,7 +14,7 @@
 - **Reverse Proxy / SSL:** Dokploy Traefik reverse proxy with automated Let's Encrypt HTTPS routing to internal container port `3000`.
 - **Application Runtime (`app`):** Long-running Next.js standalone server (`node:24-alpine`, `CMD ["node", "server.js"]`, non-root `UID 1001`).
 - **Database (`postgres`) & Migrations (`migrate`):** `postgres:17-alpine` with a dedicated one-shot `migrate` init service (`migrator` target, pinned Prisma CLI `6.19.3`) that applies checked-in SQL migrations before `app` boots.
-- **Asset Storage:** Persistent Docker volume mounted at `/app/public/uploads` (served at runtime via `/uploads/[...path]`). Omit `BLOB_READ_WRITE_TOKEN` so quiz flyers store locally on disk instead of Vercel Blob.
+- **Asset Storage:** Persistent Docker volume mounted at `/app/public/uploads` (served at runtime via `/uploads/[...path]`). Quiz flyers store locally on disk with automated daily off-site S3 backups.
 
 ---
 
@@ -50,7 +50,7 @@ POSTGRES_DB="be_quiz"
 APP_URL="https://quiz.example.com"
 ```
 
-> **Important:** Omit `BLOB_READ_WRITE_TOKEN` on Dokploy/Docker so uploads persist directly to the `/app/public/uploads` volume. Do **not** set `ENABLE_*="true"` with placeholder keys; `getCapabilities()` treats placeholder strings as configured.
+> **Important:** Do **not** set `ENABLE_*="true"` with placeholder keys; `getCapabilities()` treats placeholder strings as configured.
 
 ### Step 3: Configure Domain & HTTPS
 
@@ -60,7 +60,7 @@ APP_URL="https://quiz.example.com"
 ### Step 4: Deploy & Seed Initial Admin (Fresh Installs Only)
 
 1. Click **Deploy**. Dokploy builds `migrator` and `runner`, starts `postgres`, runs `migrate` (`./node_modules/.bin/prisma migrate deploy`), starts `app`, and verifies the `/auth/login` healthcheck.
-2. **If migrating from an existing database:** Follow [docs/deployment/migration-vercel-to-dokploy.md](docs/deployment/migration-vercel-to-dokploy.md) to restore your dump and copy `/uploads` assets.
+2. **If migrating from an existing database:** Follow [docs/deployment/archive/migration-vercel-to-dokploy.md](docs/deployment/archive/migration-vercel-to-dokploy.md) to restore your dump and copy `/uploads` assets.
 3. **If provisioning a brand-new empty database:** Seed the initial administrator (**Marc**, `ADMIN`) once by running `prisma/seed.ts` against your database (for example, using a one-off `deps`-stage container or from a workstation with temporary SSH tunnel access, since the minimal `runner` image intentionally omits `tsx`):
 
    ```bash
@@ -128,14 +128,13 @@ In addition to application-level PostgreSQL/in-memory rate limiting (`ADR 0013`)
 
 ## Environment Variables Reference
 
-### Core Variables by Platform
+### Core Variables
 
-| Variable                | Docker / Dokploy | Vercel (Preview / Legacy) | Description                                                                                                                 |
-| :---------------------- | :--------------- | :------------------------ | :-------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | Auto-built       | Yes                       | PostgreSQL connection string (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` build this in `docker-compose.prod.yml`). |
-| `BLOB_READ_WRITE_TOKEN` | **Omit**         | Yes                       | Enables Vercel Blob uploads. Omit on Docker/Dokploy so uploads persist to `/app/public/uploads` on disk.                    |
-| `APP_URL`               | Yes              | Yes                       | Canonical public URL (e.g. `https://quiz.example.com`), needed for invite links, `.ics` URLs, and share text.               |
-| `UPLOADS_SOURCE`        | Optional         | N/A                       | Overrides the Compose upload volume/bind source (defaults to named volume `uploads_data`).                                  |
+| Variable         | Required   | Description                                                                                                                 |
+| :--------------- | :--------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`   | Auto-built | PostgreSQL connection string (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` build this in `docker-compose.prod.yml`). |
+| `APP_URL`        | Yes        | Canonical public URL (e.g. `https://quiz.example.com`), needed for invite links, `.ics` URLs, and share text.               |
+| `UPLOADS_SOURCE` | Optional   | Overrides the Compose upload volume/bind source (defaults to named volume `uploads_data`).                                  |
 
 ### Optional Modular Capabilities (Default: `false` when unset)
 
@@ -171,8 +170,6 @@ npm run db:migrate -- --name describe_your_change
 ```
 
 On Dokploy Compose deployments, the `migrate` init service runs `./node_modules/.bin/prisma migrate deploy` automatically before `app` starts.
-
-_(Note: Vercel GitHub integration is disconnected; `package.json` `"build"` retains a `VERCEL_ENV !== 'preview'` guard only for manual/local preview-safe builds.)_
 
 ### Check Migration Status, Automated Backups & Disaster Recovery
 
