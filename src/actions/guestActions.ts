@@ -1,6 +1,6 @@
 "use server";
 
-import { getSessionMember } from "@/lib/auth";
+import { requireWriteMemberSession } from "@/lib/writeSession";
 import { prisma } from "@/lib/db";
 import { isQuizLockedForUser, QUIZ_LOCKED_MUTATION_ERROR } from "@/lib/quizLock";
 import { consumeRateLimit } from "@/lib/rateLimit";
@@ -35,10 +35,11 @@ export async function addGuestAction(
   guestName: string
 ): Promise<GuestActionResult> {
   try {
-    const sessionMember = await getSessionMember();
-    if (!sessionMember) {
-      return { success: false, error: "Niet ingelogd" };
+    const session = await requireWriteMemberSession();
+    if (!session.ok) {
+      return { success: false, error: session.error };
     }
+    const sessionMember = session.member;
 
     const team = await prisma.team.findUnique({
       where: { id: teamId },
@@ -91,10 +92,11 @@ export async function removeGuestAction(
   _teamId?: string
 ): Promise<{ success: true } | { success: false; error: string }> {
   try {
-    const sessionMember = await getSessionMember();
-    if (!sessionMember) {
-      return { success: false, error: "Niet ingelogd" };
+    const session = await requireWriteMemberSession();
+    if (!session.ok) {
+      return { success: false, error: session.error };
     }
+    const sessionMember = session.member;
 
     const rsvp = await prisma.rsvp.findUnique({
       where: { id: rsvpId },

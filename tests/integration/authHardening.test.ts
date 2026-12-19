@@ -267,6 +267,37 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       const refreshed = await prisma.member.findUnique({ where: { id: member.id } });
       expect(refreshed?.pinHash).toBe(hashToken("4821"));
     });
+
+    it("succeeds for a GUEST member with pinHash === null: sets PIN and allows loginWithPinAction to issue login cookie", async () => {
+      const guest = await createTestMember({
+        name: `GuestNeedsPin-${Date.now()}`,
+        role: "GUEST",
+        pin: null,
+      });
+      const { token } = await createSession(guest.id);
+      mockState.cookies.set(SESSION_COOKIE_NAME, token);
+
+      const setupRes = await setupInitialPinAction("4821");
+      expect(setupRes).toEqual({ success: true });
+
+      const refreshed = await prisma.member.findUnique({ where: { id: guest.id } });
+      expect(refreshed?.pinHash).toBe(hashToken("4821"));
+
+      mockCookieStore.set.mockClear();
+      mockState.cookies.clear();
+
+      const loginRes = await loginWithPinAction(guest.id, "4821");
+      expect(loginRes).toEqual({ success: true });
+      expect(mockCookieStore.set).toHaveBeenCalledWith(
+        SESSION_COOKIE_NAME,
+        expect.any(String),
+        expect.objectContaining({
+          httpOnly: true,
+          path: "/",
+        })
+      );
+      expect(mockState.cookies.get(SESSION_COOKIE_NAME)).toBeTruthy();
+    });
   });
 
   describe("/auth/join/route.ts hardening", () => {

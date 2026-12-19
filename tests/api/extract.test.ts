@@ -52,6 +52,31 @@ describe("POST /api/quizzes/extract", () => {
     expect(res.status).toBe(401);
   });
 
+  it("returns 403 for GUEST role even when vision is disabled, without calling getCapabilities, consumeRateLimit, or extractQuizDetailsFromImage", async () => {
+    vi.spyOn(auth, "getSessionMember").mockResolvedValue({
+      id: "guest-1",
+      name: "Gast",
+      role: "GUEST",
+    } as any);
+    const getCapSpy = vi.spyOn(capabilities, "getCapabilities").mockReturnValue({
+      vision: false,
+      icalExport: false,
+      sharedGoogleCalendar: false,
+      whatsappShare: false,
+      emailRegistration: false,
+    });
+    const rateLimitSpy = vi.spyOn(rateLimit, "consumeRateLimit");
+    const extractSpy = vi.spyOn(visionService, "extractQuizDetailsFromImage");
+
+    const res = await POST(makeExtractRequest(makeJpegFile()));
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.error).toBe(auth.READ_ONLY_GUEST_ERROR);
+    expect(getCapSpy).not.toHaveBeenCalled();
+    expect(rateLimitSpy).not.toHaveBeenCalled();
+    expect(extractSpy).not.toHaveBeenCalled();
+  });
+
   it("returns 501 when vision capability is disabled without calling consumeRateLimit", async () => {
     vi.spyOn(capabilities, "getCapabilities").mockReturnValue({
       vision: false,

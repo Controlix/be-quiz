@@ -71,6 +71,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden — read-only GUEST accounts cannot upload or extract flyers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "429":
           description: Too Many Requests (shared per-member flyer upload/extraction limit of 15/hour exceeded)
           headers:
@@ -225,6 +231,12 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Unauthorized (active session cookie required; enforced before capability checks)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden — read-only GUEST accounts cannot upload or extract flyers
           content:
             application/json:
               schema:

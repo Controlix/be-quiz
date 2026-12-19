@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { saveUploadedFlyer, extractQuizDetailsFromImage } from "@/features/vision";
 import { getCapabilities } from "@/features/capabilities/capabilities";
-import { getSessionMember } from "@/lib/auth";
+import { getSessionMember, isGuestRole, READ_ONLY_GUEST_ERROR } from "@/lib/auth";
 import { parseAndValidateFlyerUpload } from "@/lib/flyerUploadRequest";
 
 export async function POST(req: NextRequest) {
@@ -9,6 +9,9 @@ export async function POST(req: NextRequest) {
     const sessionMember = await getSessionMember();
     if (!sessionMember) {
       return NextResponse.json({ error: "Niet aangemeld" }, { status: 401 });
+    }
+    if (isGuestRole(sessionMember.role)) {
+      return NextResponse.json({ error: READ_ONLY_GUEST_ERROR }, { status: 403 });
     }
 
     if (!getCapabilities().vision) {
