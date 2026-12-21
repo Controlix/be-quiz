@@ -6,13 +6,33 @@ Actual OpenCode session costs across shipped releases can also be audited locall
 
 ---
 
+## Estimation Methodology: Dual-Track Projections & Selection Guidelines
+
+To ensure realistic, actionable budgeting across the backlog, **all future feature cost estimates MUST provide a two-track execution projection** and an **explicit approach recommendation**:
+
+1. **Track A — Full Subagent-Driven Development (`subagent-driven-development`):**
+   - **Execution Model:** Controller delegates each individual plan task to an isolated `general` subagent implementer, runs per-task reviewer subagents, and finishes with a whole-branch review subagent.
+   - **When to Use:** Broad surface areas, multi-file UI/CSS refactors (e.g. `#F.6`), external container/infrastructure provisioning (e.g. `#F.4`), or tasks with parallelizable, independent workstreams.
+   - **Cost Profile:** Higher token spend (~6–15+ sessions) due to repeated subagent context boots and prompt serialization, but prevents controller context pollution on massive features.
+
+2. **Track B — Inline Main Agent Execution (`executing-plans`) + Fresh-Context Gate Subagents:**
+   - **Execution Model:** Controller directly executes the sequential TDD tasks in the working tree, but **strictly retains mandatory fresh-context `general` subagent reviews at the 3 critical quality gates**: (1) Design Spec & ADR Review, (2) Implementation Plan Review, and (3) Final Whole-Branch Code Review.
+   - **When to Use:** Compact, tightly coupled backend or domain features (< 5 files), zero UI/viewport complexity, zero new external containers, and strictly sequential dependencies.
+   - **Cost Profile:** ~35–45% lower token and session count (~3–4 sessions total) by eliminating intermediate task dispatch overhead, while maintaining 100% of independent architectural and security verification.
+
+3. **Mandatory Recommendation Invariant:**
+   - Every future roadmap estimate must evaluate file count, UI surface, dependency chain, and infrastructure scope to recommend either Track A or Track B with an explicit technical justification.
+
+---
+
 ## Summary at a Glance
 
-| Feature                                                 | Status / Release                                                | Initial Est. | Updated Scope Est.                         | Actual (OpenCode API Equiv.)                                                           |
-| :------------------------------------------------------ | :-------------------------------------------------------------- | :----------- | :----------------------------------------- | :------------------------------------------------------------------------------------- |
-| **[#F.6] Responsive Tablet & Rotation Layout**          | Shipped ([`v2.17.0`](../feedback/archive-v2.17.0-completed.md)) | ~$0.60–$0.90 | ~$1.70–$2.75                               | **~$7.42** _(controller + 13 subagents)_                                               |
-| **[#F.4] External PocketBase Feedback & Resend Alerts** | Shipped ([`v2.18.0`](../feedback/archive-v2.18.0-completed.md)) | ~$0.25–$0.45 | ~$1.50–$2.50 _(ADR 0016 + 1-step DB drop)_ | **~$18.60 / €17.18** _(`v2.18.0` release total: `$25.81 / €23.85` across 25 sessions)_ |
-| **[#A.3] Venue Maps & Address Separation**              | Open (Tier 1)                                                   | ~$1.40–$2.25 | _Pending brainstorm_                       | _Not yet started_                                                                      |
+| Feature                                                 | Status / Release                                                | Initial Est.                                                      | Updated Scope Est.                         | Actual (OpenCode API Equiv.)                                                           |
+| :------------------------------------------------------ | :-------------------------------------------------------------- | :---------------------------------------------------------------- | :----------------------------------------- | :------------------------------------------------------------------------------------- |
+| **[#F.6] Responsive Tablet & Rotation Layout**          | Shipped ([`v2.17.0`](../feedback/archive-v2.17.0-completed.md)) | ~$0.60–$0.90                                                      | ~$1.70–$2.75                               | **~$7.42** _(controller + 13 subagents)_                                               |
+| **[#F.4] External PocketBase Feedback & Resend Alerts** | Shipped ([`v2.18.0`](../feedback/archive-v2.18.0-completed.md)) | ~$0.25–$0.45                                                      | ~$1.50–$2.50 _(ADR 0016 + 1-step DB drop)_ | **~$18.60 / €17.18** _(`v2.18.0` release total: `$25.81 / €23.85` across 25 sessions)_ |
+| **[#A.3] Venue Maps & Address Separation**              | Open (Tier 1)                                                   | ~$1.40–$2.25                                                      | _Pending brainstorm_                       | _Not yet started_                                                                      |
+| **[#C.1] Secure PIN Storage Upgrade**                   | Open (Tier 2)                                                   | **~$2.20–$3.20** _(Inline, Rec.)_ / **~$3.80–$5.50** _(Full SDD)_ | _Pending brainstorm_                       | _Not yet started_                                                                      |
 
 ---
 
@@ -65,3 +85,22 @@ Actual OpenCode session costs across shipped releases can also be audited locall
 | **Initial Roadmap Est.** | Full-stack (Prisma migration, AI prompts, Calendar sync, Maps links) | ~35–50 min   | 20–25 | 800k–1.3M / 25k–40k | ~$1.40–$2.25      |
 | **Updated Scope Est.**   | _Pending brainstorm_                                                 | —            | —     | —                   | —                 |
 | **Actual**               | _Not yet started_                                                    | —            | —     | —                   | —                 |
+
+---
+
+### #C.1 — Secure PIN Storage Upgrade & Seamless Migration
+
+- **Status:** `[ ] Open` (Tier 2 Quality Gate)
+- **Scope:** `src/lib/crypto.ts`, `src/lib/auth.ts`, `src/actions/authActions.ts`, tests (`tests/auth/pinAuth.test.ts`, `tests/integration/authHardening.test.ts`), `docs/adr/0018-salted-scrypt-pin-storage.md`.
+
+| Execution Track                                                      | Scope & Workflow                                                                                              | Elapsed Time | Sessions / Subagents                           | Tokens (In / Out)   | Cost (USD / EUR Equiv.)         |
+| :------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------ | :----------- | :--------------------------------------------- | :------------------ | :------------------------------ |
+| **Track A — Full SDD** (`subagent-driven-development`)               | Controller delegates Tasks 1–3 to isolated subagent implementers + per-task subagent reviewers + gate reviews | ~40–55 min   | 6–8 sessions (controller + 5–7 subagents)      | 2.2M–3.2M / 40k–60k | **~$3.80–$5.50 / ~€3.50–€5.00** |
+| **Track B — Inline Main Agent** (`executing-plans`, **Recommended**) | Controller executes TDD tasks inline; fresh-context `general` subagents review Spec, Plan, and Final Branch   | ~25–35 min   | 3–4 sessions (controller + 2–3 gate subagents) | 1.3M–1.8M / 35k–48k | **~$2.20–$3.20 / ~€2.00–€2.95** |
+
+- **Approach Recommendation & Rationale: Track B (Inline Main Agent)**
+  - **Why Track B is Optimal for #C.1:**
+    1. **Strictly Sequential Dependency Chain:** The implementation is a direct waterfall ($\text{pure } scrypt \text{ helper} \to \text{auth service} \to \text{server action} \to \text{integration tests}$) with no parallel workstreams. Spawning separate subagents adds serialization friction without concurrency benefits.
+    2. **Zero UI / Layout Footprint:** Unlike `#F.6` (14 UI files, multi-viewport CSS, Axe WCAG fixes), `#C.1` has 0 UI components and touches only ~3 source files and 2 test files (~200 LOC total).
+    3. **Zero External Infrastructure:** Unlike `#F.4` (multi-day PocketBase/Dokploy provisioning), `#C.1` uses standard `node:crypto` with 0 new containers and 0 DB migrations.
+    4. **Uncompromised Quality Gates:** Retaining mandatory fresh-context `general` subagents for (1) Spec/ADR review, (2) Plan review, and (3) Final Whole-Branch code review guarantees independent multi-agent scrutiny while saving ~40% in cost and time.
