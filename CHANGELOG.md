@@ -21,6 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v2.19.1] - 2026-12-19
+
+### Architectural Changes
+
+- **Vercel Decommission & Exclusive Dokploy Consolidation (`ADR 0017`, `src/lib/storage.ts`, `src/lib/storagePruner.ts`, `package.json`, `docs/`):**
+  - Removed `@vercel/blob`, `BLOB_READ_WRITE_TOKEN` dual-mode storage branching, `vercel.json`, and Vercel preview build guards (simplifying `package.json` `"build"` to `next build`), consolidating flyer storage exclusively on local persistent Docker volumes (`public/uploads/`).
+  - Streamlined `package.json` scripts (`"private": true`), archived `migration-vercel-to-dokploy.md` under `docs/deployment/archive/`, and synced `DEPLOYMENT.md`, `README.md`, `docs/deployment/overview.md`, `docs/infrastructure/backing-services.md`, `docs/architecture/overview.md`, `docs/integrations.md`, and `docs/api/openapi.yaml`.
+
+---
+
 ## [v2.19.0] - 2026-12-19
 
 ### Added

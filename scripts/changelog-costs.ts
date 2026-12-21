@@ -156,7 +156,16 @@ function getTagTimestampsMs(): Map<string, number> {
     const [tag, commitSecStr, tagSecStr] = trimmed.split("|");
     const commitSec = Number(commitSecStr);
     const tagSec = Number(tagSecStr);
-    const epochSec = Number.isFinite(commitSec) && commitSec > 0 ? commitSec : tagSec;
+    const isLiveTag =
+      Number.isFinite(commitSec) &&
+      commitSec > 0 &&
+      Number.isFinite(tagSec) &&
+      tagSec >= commitSec &&
+      tagSec - commitSec <= 3600;
+    let epochSec = commitSec;
+    if (isLiveTag || !Number.isFinite(commitSec) || commitSec <= 0) {
+      epochSec = tagSec;
+    }
     if (tag && Number.isFinite(epochSec) && epochSec > 0) {
       map.set(tag, epochSec * 1000);
     }
@@ -199,17 +208,25 @@ function fetchSessions(cwd: string): OpenCodeSessionRecord[] {
   );
 }
 
-function fetchMessageTimestamps(sessionId: string): number[] {
+interface AssistantMessageCost {
+  timestamp: number;
+  cost: number;
+}
+
+function fetchAssistantMessages(sessionId: string): AssistantMessageCost[] {
   const data = fetchAllPages(`/api/session/${sessionId}/message`);
-  const timestamps: number[] = [];
+  const messages: AssistantMessageCost[] = [];
   for (const msg of data) {
     if (typeof msg !== "object" || msg === null) continue;
-    const record = msg as { type?: unknown; time?: { created?: unknown } };
+    const record = msg as { type?: unknown; cost?: unknown; time?: { created?: unknown } };
     if (record.type === "assistant" && typeof record.time?.created === "number") {
-      timestamps.push(record.time.created);
+      messages.push({
+        timestamp: record.time.created,
+        cost: typeof record.cost === "number" && Number.isFinite(record.cost) ? record.cost : 0,
+      });
     }
   }
-  return timestamps;
+  return messages;
 }
 
 function findWindowIndex(ts: number, windows: ReleaseWindow[]): number {
@@ -226,16 +243,30 @@ function splitMultiWindowSession(
   hitSets: Array<Set<string>>
 ): void {
   const cost = session.cost ?? 0;
-  const msgTimes = fetchMessageTimestamps(session.id);
+  const messages = fetchAssistantMessages(session.id);
 
-  if (msgTimes.length > 0) {
+  if (messages.length > 0) {
+    const totalMsgCost = messages.reduce((sum, m) => sum + m.cost, 0);
+    if (totalMsgCost > 0) {
+      const costByWindow = new Map<number, number>();
+      for (const msg of messages) {
+        const idx = findWindowIndex(msg.timestamp, windows);
+        costByWindow.set(idx, (costByWindow.get(idx) ?? 0) + msg.cost);
+      }
+      for (const [idx, msgCost] of costByWindow.entries()) {
+        totals[idx] += cost * (msgCost / totalMsgCost);
+        hitSets[idx].add(session.id);
+      }
+      return;
+    }
+
     const counts = new Map<number, number>();
-    for (const ts of msgTimes) {
-      const idx = findWindowIndex(ts, windows);
+    for (const msg of messages) {
+      const idx = findWindowIndex(msg.timestamp, windows);
       counts.set(idx, (counts.get(idx) ?? 0) + 1);
     }
     for (const [idx, count] of counts.entries()) {
-      totals[idx] += cost * (count / msgTimes.length);
+      totals[idx] += cost * (count / messages.length);
       hitSets[idx].add(session.id);
     }
     return;
@@ -260,7 +291,7 @@ function attributeCosts(
     const startIdx = findWindowIndex(session.time.created, windows);
     const endIdx = findWindowIndex(session.time.updated, windows);
 
-    if (startIdx === endIdx || session.parentID) {
+    if (startIdx === endIdx) {
       totals[endIdx] += cost;
       hitSets[endIdx].add(session.id);
     } else {
