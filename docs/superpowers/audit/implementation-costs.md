@@ -38,7 +38,7 @@ To ensure realistic, actionable budgeting across the backlog, **all future featu
 | :------------------------------------------------------ | :---------------------------------------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
 | **[#F.6] Responsive Tablet & Rotation Layout**          | Shipped ([`v2.17.0`](../feedback/archive-v2.17.0-completed.md))   | ~$0.60–$0.90                                                      | ~$1.70–$2.75                                                                     | **~$7.42** _(controller + 13 subagents)_                                               |
 | **[#F.4] External PocketBase Feedback & Resend Alerts** | Shipped ([`v2.18.0`](../feedback/archive-v2.18.0-completed.md))   | ~$0.25–$0.45                                                      | ~$1.50–$2.50 _(ADR 0016 + 1-step DB drop)_                                       | **~$18.60 / €17.18** _(`v2.18.0` release total: `$25.81 / €23.85` across 25 sessions)_ |
-| **[#A.3] Venue Maps & Address Separation**              | Open (Tier 1)                                                     | ~$1.40–$2.25                                                      | _Pending brainstorm_                                                             | _Not yet started_                                                                      |
+| **[#A.3] Venue Maps & Address Separation**              | Open (Tier 1)                                                     | ~$1.40–$2.25                                                      | **~$6.40–$8.60** _(Track B, Rec.)_ / **~$8.50–$12.00** _(Track A)_               | _Not yet started_                                                                      |
 | **[#C.1] Secure PIN Storage Upgrade**                   | Completed ([`v2.20.0`](../feedback/archive-v2.20.0-completed.md)) | **~$2.20–$3.20** _(Track B, Rec.)_ / **~$3.80–$5.50** _(Track A)_ | **~$4.50–$6.50** _(Fail-closed `PIN_PEPPER` + session upgrade + Docker/E2E/ADR)_ | **~$7.94 / €7.34** _(controller `$6.54` + 3 subagents `$1.40`; `+$0.96` pre-estimate)_ |
 
 ---
@@ -85,13 +85,29 @@ To ensure realistic, actionable budgeting across the backlog, **all future featu
 ### #A.3 — Venue Maps Integration & Physical Address Separation
 
 - **Status:** `[ ] Open` (Tier 1)
-- **Scope:** `schema.prisma`, `QuizCard.tsx`, `QuizDetailClient.tsx`, `QuizEntryForm.tsx`, `calendarService.ts`.
+- **Blast Radius & Scope:** ~18–24 files total
+  - **Schema & Migration:** `prisma/schema.prisma`, `prisma/migrations/*_venue_address_separation/migration.sql`, `docs/database/schema.md`.
+  - **Services & Server Actions:** `src/services/quizService.ts`, `src/actions/quizActions.ts`, `src/lib/quizValidation.ts`, `src/services/visionService.ts`, `src/lib/whatsapp.ts`.
+  - **Calendar & iCal:** `src/lib/ical.ts`, `src/features/calendar/shared/formatter.ts`, `src/features/calendar/shared/subscriber.ts`, `src/app/api/quizzes/[id]/calendar.ics/route.ts`, `src/features/calendar/googleCalendarClient.ts`.
+  - **UI Forms & Views:** `src/components/QuizMetadataFields.tsx`, `src/components/QuizEntryForm.tsx`, `src/components/EditQuizDialog.tsx`, `src/components/QuizCard.tsx`, `src/components/QuizDetailClient.tsx`, `src/components/QuizzesDashboard.tsx`, `src/components/ActionToolbar.tsx`.
+  - **Testing & E2E:** `tests/services/visionService.test.ts`, `tests/api/extract.test.ts`, `tests/ui/formValidation.test.ts`, `tests/features/calendar/*.test.ts`, `tests/components/*.test.tsx`, `tests/e2e-browser/helpers/e2eDb.ts`, `scripts/docker-smoke.sh`.
+  - **Documentation & ADR:** `docs/adr/0019-venue-address-separation.md`, `docs/api/openapi.yaml`, `docs/architecture/overview.md`, `CHANGELOG.md`, `docs/roadmap.md`.
 
-| Stage                    | Scope                                                                | Elapsed Time | Turns | Tokens (In / Out)   | Cost (USD Equiv.) |
-| :----------------------- | :------------------------------------------------------------------- | :----------- | :---- | :------------------ | :---------------- |
-| **Initial Roadmap Est.** | Full-stack (Prisma migration, AI prompts, Calendar sync, Maps links) | ~35–50 min   | 20–25 | 800k–1.3M / 25k–40k | ~$1.40–$2.25      |
-| **Updated Scope Est.**   | _Pending brainstorm_                                                 | —            | —     | —                   | —                 |
-| **Actual**               | _Not yet started_                                                    | —            | —     | —                   | —                 |
+| Stage / Track                                       | Scope & Workflow                                                                                                                               | Elapsed Time | Sessions / Subagents                          | Tokens (Uncached In / Cached / Out + Reasoning) | Cost (USD / EUR Equiv.)                  |
+| :-------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- | :----------- | :-------------------------------------------- | :---------------------------------------------- | :--------------------------------------- |
+| **Initial Roadmap Est. (Deprecated)**               | Naive token projection (Prisma migration, AI prompts, Calendar sync, Maps links)                                                               | ~35–50 min   | 1 session / 20–25 turns                       | 800k–1.3M / — / 25k–40k                         | ~$1.40–$2.25 _(severely underestimated)_ |
+| **Track A Est. (Full SDD)**                         | Controller delegates 4–5 tasks to subagent implementers + per-task reviewers + 3 gate reviews                                                  | ~60–80 min   | 11–13 sessions (controller + 10–12 subagents) | ~4.5M–6.0M uncached / ~80k–110k out             | **~$8.50–$12.00** / **~€7.80–€11.00**    |
+| **Track B Est. (Inline Execution + 3 Gates, Rec.)** | Controller executes sequential TDD slice + 3 fresh-context gate reviews (Spec/ADR, Plan, Whole-Branch) + release closeout                      | ~50–65 min   | 4 sessions (controller + 3 gate subagents)    | ~3.2M uncached / ~9.5M cached / ~70k out        | **~$6.40–$8.60** / **~€5.90–€7.90**      |
+| **Track B Optimized (Session Split)**               | Session 1: Brainstorming + Spec + ADR + Plan + Gates 1 & 2 (~$2.50). Session 2: TDD execution + Verification + Gate 3 + Release Docs (~$4.50). | ~50–65 min   | 5 sessions (2 controllers + 3 subagents)      | ~2.4M uncached / ~6.5M cached / ~65k out        | **~$6.00–$8.20** / **~€5.50–€7.60**      |
+| **Actual**                                          | _Not yet started_                                                                                                                              | —            | —                                             | —                                               | —                                        |
+
+- **Recommendation & Rationale:**
+  - **Recommended Approach: Track B (Inline Main Agent Execution + 3 Fresh-Context Gate Subagents).**
+  - **Technical Justification:**
+    1. **Tightly Coupled Vertical Slice:** Item `#A.3` is a cohesive vertical data refactor (Schema -> Service/Action -> Vision parser -> UI form fields -> Calendar/Navigation formatters). Splitting these coupled files across separate subagents in Track A introduces context duplication, worktree DB push synchronization issues, and redundant prompt overhead.
+    2. **Bounded UI Surface Area:** Unlike `#F.6`, which rebuilt the layout and geometry of 14+ screens across 4 viewports, `#A.3` introduces two input fields in `QuizMetadataFields.tsx`, a map pin trigger on `QuizCard.tsx` and `QuizDetailClient.tsx`, and URL formatting. It does not warrant a massive subagent swarm.
+    3. **Rigorous Quality Without Subagent Bloat:** Retaining the 3 mandatory independent gate reviews (Spec/ADR Review, Plan Review, and Final Whole-Branch Code Review) provides full external architectural verification (~$1.40–$1.60 spend) while avoiding ~$2.50–$3.50 in intermediate task-implementer startup costs.
+    4. **Session Split Opportunity:** Executing Brainstorming/Planning in Session 1, then opening a fresh controller session for execution (`executing-plans`), eliminates ~30–40% of the accumulated conversational context during the test/verification turns.
 
 ---
 
