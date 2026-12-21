@@ -60,7 +60,7 @@ export async function seedE2eState(): Promise<E2eSeedResult> {
   const quiz = await prisma.quiz.create({
     data: {
       title: quizTitle,
-      location: "Gent",
+      address: "Gent",
       startsAt,
       createdById: admin.id,
       team: {
@@ -100,16 +100,16 @@ export async function seedMultiQuizE2eState(): Promise<E2eSeedResult> {
   });
 
   const extraQuizzes = [
-    { title: "E2E Zondag Quiz", location: "Antwerpen", daysAhead: 14 },
-    { title: "E2E Kwisavond", location: "Leuven", daysAhead: 21 },
-    { title: "E2E Finale Quiz", location: "Brugge", daysAhead: 28 },
+    { title: "E2E Zondag Quiz", address: "Antwerpen", daysAhead: 14 },
+    { title: "E2E Kwisavond", address: "Leuven", daysAhead: 21 },
+    { title: "E2E Finale Quiz", address: "Brugge", daysAhead: 28 },
   ];
 
   for (const item of extraQuizzes) {
     await prisma.quiz.create({
       data: {
         title: item.title,
-        location: item.location,
+        address: item.address,
         startsAt: new Date(Date.now() + item.daysAhead * 24 * 60 * 60 * 1000),
         createdById: seeded.adminId,
         team: {

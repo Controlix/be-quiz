@@ -43,7 +43,7 @@ describe("Shared Calendar Subscriber", () => {
       data: {
         title: "Kwies van de Eeuw",
         startsAt: new Date("2026-11-25T19:00:00Z"),
-        location: "Kerkstraat 1, Gent",
+        address: "Kerkstraat 1, Gent",
         createdById: admin.id,
         team: {
           create: {
@@ -99,7 +99,7 @@ describe("Shared Calendar Subscriber", () => {
       data: {
         title: "Re-registration Quiz",
         startsAt: new Date("2026-11-25T19:00:00Z"),
-        location: "Gent",
+        address: "Gent",
         createdById: admin.id,
         team: {
           create: {
@@ -200,7 +200,7 @@ describe("Shared Calendar Subscriber", () => {
       data: {
         title: "Roster Update Quiz",
         startsAt: new Date("2026-11-25T19:00:00Z"),
-        location: "Gent",
+        address: "Gent",
         createdById: admin.id,
         team: {
           create: {
@@ -248,7 +248,7 @@ describe("Shared Calendar Subscriber", () => {
       data: {
         title: "Self-Healing Quiz",
         startsAt: new Date("2026-11-25T19:00:00Z"),
-        location: "Gent",
+        address: "Gent",
         createdById: admin.id,
         team: {
           create: {
@@ -293,7 +293,7 @@ describe("Shared Calendar Subscriber", () => {
       data: {
         title: "Stale Mapping Quiz",
         startsAt: new Date("2026-11-25T19:00:00Z"),
-        location: "Gent",
+        address: "Gent",
         createdById: admin.id,
         team: {
           create: {
@@ -351,7 +351,7 @@ describe("Shared Calendar Subscriber", () => {
       data: {
         title: "Failing Quiz",
         startsAt: new Date("2026-11-25T19:00:00Z"),
-        location: "Gent",
+        address: "Gent",
         createdById: admin.id,
         team: {
           create: {

@@ -55,6 +55,7 @@ vi.mock("@/features/capabilities", async () => {
       emailRegistration: true,
       sharedGoogleCalendar: false,
       feedback: false,
+      addressLookup: false,
     })),
   };
 });
@@ -64,7 +65,8 @@ function makeDashboardQuiz(id: string, title: string, startsAt: string): Dashboa
     id,
     title,
     startsAt,
-    location: "Zaal Centrum, Gent met een hele lange locatietekst",
+    venueName: "Zaal Centrum",
+    address: "Gent met een hele lange locatietekst",
     status: "OPEN",
     team: {
       name: "Onze Quizploeg",
@@ -125,7 +127,7 @@ describe("ResponsiveLayout — RootShell & Dashboard", () => {
           id: "q1",
           title: "Test Quiz",
           startsAt: new Date("2027-01-10T19:00:00.000Z"),
-          location: "Gent",
+          address: "Gent",
           status: "OPEN",
           team: {
             name: "Ploeg",
@@ -177,6 +179,7 @@ describe("ResponsiveLayout — QuizDetailClient Split-View & Child Margins", () 
           emailRegistration: true,
           sharedGoogleCalendar: false,
           feedback: false,
+          addressLookup: false,
         }}
       >
         <QuizDetailClient
@@ -185,7 +188,7 @@ describe("ResponsiveLayout — QuizDetailClient Split-View & Child Margins", () 
             title: "Herfstquiz",
             startsAt: "2025-01-10T19:00:00.000Z",
             durationMinutes: 180,
-            location: "Gent",
+            address: "Gent",
             flyerImageUrl: "/uploads/flyer.jpg",
             entryFee: "€20 / ploeg",
             team: {
@@ -238,6 +241,7 @@ describe("ResponsiveLayout — Forms, Admin & Auth", () => {
           emailRegistration: false,
           sharedGoogleCalendar: false,
           feedback: false,
+          addressLookup: false,
         }}
       >
         <QuizEntryForm />

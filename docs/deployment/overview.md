@@ -104,6 +104,7 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-quiz}:${POSTGRES_PASSWORD:-quiz}@postgres:5432/${POSTGRES_DB:-be_quiz}?schema=public"
       ENABLE_SHARED_GOOGLE_CALENDAR: ${ENABLE_SHARED_GOOGLE_CALENDAR:-false}
       ENABLE_AI_VISION: ${ENABLE_AI_VISION:-false}
+      ENABLE_ADDRESS_LOOKUP: ${ENABLE_ADDRESS_LOOKUP:-false}
       ENABLE_EMAIL_REGISTRATION: ${ENABLE_EMAIL_REGISTRATION:-false}
       ENABLE_ICAL_EXPORT: ${ENABLE_ICAL_EXPORT:-false}
       ENABLE_WHATSAPP_SHARE: ${ENABLE_WHATSAPP_SHARE:-false}
@@ -221,6 +222,7 @@ The application core operates independently without third-party services. Option
 | Variable                        | Values                | Purpose                                                                  | External Dependencies                                                                          |
 | :------------------------------ | :-------------------- | :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
 | `ENABLE_AI_VISION`              | `"true"` \| `"false"` | AI flyer vision scanning & information extraction                        | `GEMINI_API_KEY` or `OPENAI_API_KEY`                                                           |
+| `ENABLE_ADDRESS_LOOKUP`         | `"true"` \| `"false"` | Web-grounded Belgian venue & address lookup (`ADR 0019`)                 | `GEMINI_API_KEY` (Paid Tier 1)                                                                 |
 | `ENABLE_ICAL_EXPORT`            | `"true"` \| `"false"` | `.ics` calendar file downloads & personal Google Calendar template links | None                                                                                           |
 | `ENABLE_SHARED_GOOGLE_CALENDAR` | `"true"` \| `"false"` | Automated shared team Google Calendar push and sync                      | `GOOGLE_CALENDAR_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`     |
 | `ENABLE_WHATSAPP_SHARE`         | `"true"` \| `"false"` | 1-tap WhatsApp lineup and RSVP sharing                                   | None                                                                                           |

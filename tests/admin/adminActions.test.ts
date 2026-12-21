@@ -14,7 +14,7 @@ describe("Admin Override & Capacity Demotion Logic", () => {
       {
         title: "Admin Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 1,
       },
       admin.id
@@ -46,7 +46,7 @@ describe("Admin Override & Capacity Demotion Logic", () => {
       {
         title: "Capacity Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 2,
       },
       admin.id

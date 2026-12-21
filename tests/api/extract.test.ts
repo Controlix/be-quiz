@@ -6,6 +6,7 @@ import * as capabilities from "@/features/capabilities/capabilities";
 import * as rateLimit from "@/lib/rateLimit";
 import * as storage from "@/lib/storage";
 import * as visionService from "@/services/visionService";
+import * as addressLookupService from "@/features/addressLookup/addressLookupService";
 import { resetRateLimitersForTest } from "../helpers/rateLimitTestHelpers";
 
 function makeJpegFile(name = "flyer.jpg"): File {
@@ -39,6 +40,7 @@ describe("POST /api/quizzes/extract", () => {
       whatsappShare: false,
       emailRegistration: false,
       feedback: false,
+      addressLookup: false,
     });
   });
 
@@ -66,6 +68,7 @@ describe("POST /api/quizzes/extract", () => {
       whatsappShare: false,
       emailRegistration: false,
       feedback: false,
+      addressLookup: false,
     });
     const rateLimitSpy = vi.spyOn(rateLimit, "consumeRateLimit");
     const extractSpy = vi.spyOn(visionService, "extractQuizDetailsFromImage");
@@ -87,6 +90,7 @@ describe("POST /api/quizzes/extract", () => {
       whatsappShare: false,
       emailRegistration: false,
       feedback: false,
+      addressLookup: false,
     });
     const rateLimitSpy = vi.spyOn(rateLimit, "consumeRateLimit");
 
@@ -122,7 +126,7 @@ describe("POST /api/quizzes/extract", () => {
     expect(invalidMimeRes.status).toBe(400);
   });
 
-  it("saves the flyer, extracts quiz details, and returns 200", async () => {
+  it("saves the flyer, extracts quiz details, and returns 200 preserving raw OCR when addressLookup is disabled", async () => {
     vi.spyOn(storage, "saveUploadedFlyer").mockResolvedValue("/uploads/extracted-flyer.jpg");
     vi.spyOn(visionService, "extractQuizDetailsFromImage").mockResolvedValue({
       isValid: true,
@@ -131,13 +135,16 @@ describe("POST /api/quizzes/extract", () => {
         title: "De Grote Quiz",
         date: "2026-12-20",
         time: "20:00",
-        location: "Gent",
+        venueName: "Zaal De Bron",
+        address: "Lede",
         maxTeamSize: 4,
       },
     });
+    const lookupSpy = vi.spyOn(addressLookupService, "lookupAddressWithGemini");
 
     const res = await POST(makeExtractRequest(makeJpegFile()));
     expect(res.status).toBe(200);
+    expect(lookupSpy).not.toHaveBeenCalled();
     const json = await res.json();
     expect(json).toEqual({
       flyerImageUrl: "/uploads/extracted-flyer.jpg",
@@ -147,9 +154,137 @@ describe("POST /api/quizzes/extract", () => {
         title: "De Grote Quiz",
         date: "2026-12-20",
         time: "20:00",
-        location: "Gent",
+        venueName: "Zaal De Bron",
+        address: "Lede",
         maxTeamSize: 4,
       },
+      addressLookupNote: null,
+    });
+  });
+
+  it("enriches OCR venue/address with lookupAddressWithGemini when addressLookup is true without charging address_lookup_member", async () => {
+    vi.spyOn(capabilities, "getCapabilities").mockReturnValue({
+      vision: true,
+      icalExport: false,
+      sharedGoogleCalendar: false,
+      whatsappShare: false,
+      emailRegistration: false,
+      feedback: false,
+      addressLookup: true,
+    });
+    vi.spyOn(storage, "saveUploadedFlyer").mockResolvedValue("/uploads/extracted-flyer.jpg");
+    vi.spyOn(visionService, "extractQuizDetailsFromImage").mockResolvedValue({
+      isValid: true,
+      missingFields: [],
+      data: {
+        title: "Turnzaal Quiz",
+        date: "2026-12-20",
+        time: "20:00",
+        venueName: "Turnzaal",
+        address: "Opwijksestraat 22 9280 Lebbeke",
+        maxTeamSize: 4,
+      },
+    });
+    const rateLimitSpy = vi.spyOn(rateLimit, "consumeRateLimit");
+    const lookupSpy = vi.spyOn(addressLookupService, "lookupAddressWithGemini").mockResolvedValue({
+      ok: true,
+      found: true,
+      venueName: "Turnzaal Het Puzzeltje (Gemeentelijke Basisschool De Puzzel)",
+      address: "Opwijksestraat 22, 9280 Lebbeke",
+      note: "Turnzaal van vestigingsplaats Het Puzzeltje",
+    });
+
+    const res = await POST(makeExtractRequest(makeJpegFile()));
+    expect(res.status).toBe(200);
+    expect(lookupSpy).toHaveBeenCalledWith({
+      venueName: "Turnzaal",
+      address: "Opwijksestraat 22 9280 Lebbeke",
+    });
+    expect(rateLimitSpy).toHaveBeenCalledTimes(1);
+    expect(rateLimitSpy).toHaveBeenCalledWith("flyer_member", "member-extract-test");
+    expect(rateLimitSpy).not.toHaveBeenCalledWith("address_lookup_member", expect.anything());
+
+    const json = await res.json();
+    expect(json).toEqual({
+      flyerImageUrl: "/uploads/extracted-flyer.jpg",
+      isValid: true,
+      missingFields: [],
+      data: {
+        title: "Turnzaal Quiz",
+        date: "2026-12-20",
+        time: "20:00",
+        venueName: "Turnzaal Het Puzzeltje (Gemeentelijke Basisschool De Puzzel)",
+        address: "Opwijksestraat 22, 9280 Lebbeke",
+        maxTeamSize: 4,
+      },
+      addressLookupNote: "Turnzaal van vestigingsplaats Het Puzzeltje",
+    });
+  });
+
+  it("preserves raw OCR venue/address and returns addressLookupNote: null when enrichment fails or finds no match", async () => {
+    vi.spyOn(capabilities, "getCapabilities").mockReturnValue({
+      vision: true,
+      icalExport: false,
+      sharedGoogleCalendar: false,
+      whatsappShare: false,
+      emailRegistration: false,
+      feedback: false,
+      addressLookup: true,
+    });
+    vi.spyOn(storage, "saveUploadedFlyer").mockResolvedValue("/uploads/extracted-flyer.jpg");
+    vi.spyOn(visionService, "extractQuizDetailsFromImage").mockResolvedValue({
+      isValid: true,
+      missingFields: [],
+      data: {
+        title: "Lokale Quiz",
+        date: "2026-12-20",
+        time: "20:00",
+        venueName: "Zaal Onbekend",
+        maxTeamSize: 4,
+      },
+    });
+
+    vi.spyOn(addressLookupService, "lookupAddressWithGemini").mockResolvedValueOnce({
+      ok: false,
+      error: "Upstream 500",
+    });
+    const errRes = await POST(makeExtractRequest(makeJpegFile()));
+    expect(errRes.status).toBe(200);
+    expect(await errRes.json()).toEqual({
+      flyerImageUrl: "/uploads/extracted-flyer.jpg",
+      isValid: true,
+      missingFields: [],
+      data: {
+        title: "Lokale Quiz",
+        date: "2026-12-20",
+        time: "20:00",
+        venueName: "Zaal Onbekend",
+        maxTeamSize: 4,
+      },
+      addressLookupNote: null,
+    });
+
+    vi.spyOn(addressLookupService, "lookupAddressWithGemini").mockResolvedValueOnce({
+      ok: true,
+      found: false,
+      venueName: null,
+      address: null,
+      note: null,
+    });
+    const missRes = await POST(makeExtractRequest(makeJpegFile()));
+    expect(missRes.status).toBe(200);
+    expect(await missRes.json()).toEqual({
+      flyerImageUrl: "/uploads/extracted-flyer.jpg",
+      isValid: true,
+      missingFields: [],
+      data: {
+        title: "Lokale Quiz",
+        date: "2026-12-20",
+        time: "20:00",
+        venueName: "Zaal Onbekend",
+        maxTeamSize: 4,
+      },
+      addressLookupNote: null,
     });
   });
 });

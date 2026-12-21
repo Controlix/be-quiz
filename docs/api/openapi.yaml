@@ -20,6 +20,8 @@ tags:
     description: Dynamic iCalendar feed generation (requires `icalExport` capability)
   - name: Integrations - Vision
     description: AI flyer OCR and detail extraction (requires `vision` capability)
+  - name: Integrations - Address Lookup
+    description: Web-grounded Belgian venue and address lookup via Gemini Google Search Grounding (requires `addressLookup` capability)
 
 paths:
   /api/quizzes/upload-flyer:
@@ -300,6 +302,109 @@ paths:
         "404":
           description: Asset not found, invalid path, or unsupported file extension
 
+  /api/locations/lookup:
+    post:
+      tags:
+        - Integrations - Address Lookup
+      summary: Look up and verify a Belgian quiz venue or street address
+      description: >
+        Requires an authenticated session (`401`), blocks read-only `GUEST` accounts (`403`),
+        checks `addressLookup` capability (`ENABLE_ADDRESS_LOOKUP === "true"` + Gemini API key, `501`),
+        validates request bounds (`400`), enforces the per-member `address_lookup_member` rate limit
+        (30 calls/hour, `429`), and queries Gemini `gemini-3.5-flash-lite` with live Google Search
+        Grounding (`ADR 0019`) to resolve or verify Belgian venue names and physical addresses.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                venueName:
+                  type: string
+                  nullable: true
+                  maxLength: 120
+                  example: "Turnzaal"
+                address:
+                  type: string
+                  nullable: true
+                  maxLength: 200
+                  example: "Opwijksestraat 22 9280 Lebbeke"
+                query:
+                  type: string
+                  nullable: true
+                  maxLength: 200
+                  description: Legacy fallback query string when venueName and address are omitted
+      responses:
+        "200":
+          description: Lookup completed (match found or clean miss)
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - found
+                  - venueName
+                  - address
+                  - note
+                properties:
+                  found:
+                    type: boolean
+                    example: true
+                  venueName:
+                    type: string
+                    nullable: true
+                    example: "Turnzaal Het Puzzeltje (Gemeentelijke Basisschool De Puzzel)"
+                  address:
+                    type: string
+                    nullable: true
+                    example: "Opwijksestraat 22, 9280 Lebbeke"
+                  note:
+                    type: string
+                    nullable: true
+                    example: "Turnzaal van vestigingsplaats Het Puzzeltje van GBS De Puzzel"
+        "400":
+          description: Invalid JSON, missing query fields, or length limit exceeded (`venueName > 120`, `address > 200`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized (active session cookie required)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden — read-only GUEST accounts cannot invoke address lookup
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too Many Requests (`address_lookup_member` quota of 30 calls/hour exceeded)
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until the rate-limit window resets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: Address lookup integration disabled in current deployment profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Upstream Gemini Search Grounding timeout, HTTP error, or unparseable response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     ErrorResponse:
@@ -345,9 +450,14 @@ components:
             time:
               type: string
               example: "20:00"
-            location:
+            venueName:
               type: string
-              example: "Markt 1, 9000 Gent"
+              nullable: true
+              example: "Turnzaal"
+            address:
+              type: string
+              nullable: true
+              example: "Opwijksestraat 22, 9280 Lebbeke"
             maxTeamSize:
               type: integer
               example: 4
@@ -367,3 +477,8 @@ components:
               type: string
               nullable: true
               example: "€20 / ploeg"
+        addressLookupNote:
+          type: string
+          nullable: true
+          description: Optional context hint from Gemini Search Grounding enrichment when addressLookup is enabled
+          example: "Turnzaal van vestigingsplaats Het Puzzeltje van GBS De Puzzel"

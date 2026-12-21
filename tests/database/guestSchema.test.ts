@@ -11,7 +11,7 @@ describe("Guest Rsvp Database Schema", () => {
       data: {
         title: "Guest Schema Test Quiz",
         startsAt: new Date(),
-        location: "Test Venue",
+        address: "Test Venue",
         createdById: inviter.id,
       },
     });

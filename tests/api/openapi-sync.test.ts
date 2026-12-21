@@ -36,7 +36,7 @@ describe("OpenAPI Synchronization", () => {
     expect(openApiContent).toContain('"501":');
   });
 
-  it("documents /api/quizzes/extract with 200, 400, 401, 403, 429, 500, and 501 responses", () => {
+  it("documents /api/quizzes/extract with 200, 400, 401, 403, 429, 500, and 501 responses and venueName/address fields", () => {
     const extractBlock = getPathBlock("/api/quizzes/extract:", "/uploads/{path}:");
     expect(extractBlock).toContain('"200":');
     expect(extractBlock).toContain('"400":');
@@ -45,6 +45,20 @@ describe("OpenAPI Synchronization", () => {
     expect(extractBlock).toContain('"429":');
     expect(extractBlock).toContain('"500":');
     expect(extractBlock).toContain('"501":');
+    expect(openApiContent).toContain("venueName:");
+    expect(openApiContent).toContain("address:");
+    expect(openApiContent).toContain("addressLookupNote:");
+  });
+
+  it("documents /api/locations/lookup with 200, 400, 401, 403, 429, 501, and 502 responses", () => {
+    const lookupBlock = getPathBlock("/api/locations/lookup:", "components:");
+    expect(lookupBlock).toContain('"200":');
+    expect(lookupBlock).toContain('"400":');
+    expect(lookupBlock).toContain('"401":');
+    expect(lookupBlock).toContain('"403":');
+    expect(lookupBlock).toContain('"429":');
+    expect(lookupBlock).toContain('"501":');
+    expect(lookupBlock).toContain('"502":');
   });
 
   it("ensures every route handler in src/app/api and src/app/auth is present in openapi.yaml", () => {

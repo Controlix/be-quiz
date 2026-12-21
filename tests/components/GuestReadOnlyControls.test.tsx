@@ -12,13 +12,14 @@ const fullCapabilities = {
   emailRegistration: true,
   sharedGoogleCalendar: false,
   feedback: false,
+  addressLookup: false,
 };
 
 const baseToolbarProps = {
   quizId: "quiz-guest-1",
   quizTitle: "Voorjaarsquiz",
   quizDate: new Date("2026-12-20T20:00:00Z"),
-  location: "Gent",
+  address: "Gent",
   durationMinutes: 180,
   organizerEmail: "quiz@example.com",
   registrationUrl: "https://forms.gle/guest-test",

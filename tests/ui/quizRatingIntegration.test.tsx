@@ -10,7 +10,7 @@ describe("Quiz Rating Page Integration", () => {
       title: "Concluded Quiz",
       startsAt: new Date(Date.now() - 86400000),
       durationMinutes: 180,
-      location: "Pub",
+      address: "Pub",
       status: "OPEN",
       team: {
         id: "t-past",

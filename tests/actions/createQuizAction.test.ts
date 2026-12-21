@@ -8,7 +8,7 @@ vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
 
-describe("createQuizAction — registration channels", () => {
+describe("createQuizAction — venue/address & registration channels", () => {
   const createdQuizIds: string[] = [];
   const createdMemberIds: string[] = [];
 
@@ -41,14 +41,15 @@ describe("createQuizAction — registration channels", () => {
     await resetRateLimitersForTest();
   });
 
-  it("persists normalized registrationUrl and trimmed registrationNote into PostgreSQL", async () => {
+  it("persists separated venueName, address, normalized registrationUrl, and trimmed registrationNote into PostgreSQL", async () => {
     const member = await createTestMember();
     vi.spyOn(auth, "getSessionMember").mockResolvedValue(member);
 
     const res = await createQuizAction({
       title: "Lente Quiz",
       startsAt: new Date(Date.now() + 86400000),
-      location: "Zaal Centrum, Gent",
+      venueName: "  Zaal Centrum  ",
+      address: "  Korenmarkt 10, 9000 Gent  ",
       maxTeamSize: 4,
       registrationUrl: "forms.gle/abc123",
       registrationNote: "  Via WhatsApp 0470...  ",
@@ -59,19 +60,33 @@ describe("createQuizAction — registration channels", () => {
     if (res.quizId) createdQuizIds.push(res.quizId);
 
     const stored = await prisma.quiz.findUnique({ where: { id: res.quizId! } });
+    expect(stored?.venueName).toBe("Zaal Centrum");
+    expect(stored?.address).toBe("Korenmarkt 10, 9000 Gent");
     expect(stored?.registrationUrl).toBe("https://forms.gle/abc123");
     expect(stored?.registrationNote).toBe("Via WhatsApp 0470...");
   });
 
-  it("rejects unsafe registrationUrl and overlong registrationNote without creating a quiz row", async () => {
+  it("rejects empty location, unsafe registrationUrl, and overlong registrationNote without creating a quiz row", async () => {
     const member = await createTestMember();
     vi.spyOn(auth, "getSessionMember").mockResolvedValue(member);
     const startsAt = new Date(Date.now() + 86400000);
 
+    const emptyLocRes = await createQuizAction({
+      title: "Zonder Adres Quiz",
+      startsAt,
+      venueName: "   ",
+      address: "",
+      maxTeamSize: 4,
+    });
+    expect(emptyLocRes).toEqual({
+      success: false,
+      error: "Vul minstens een adres of zaalnaam in",
+    });
+
     const badUrlRes = await createQuizAction({
       title: "Onveilige Link Quiz",
       startsAt,
-      location: "Gent",
+      address: "Gent",
       maxTeamSize: 4,
       registrationUrl: "javascript:alert(1)",
     });
@@ -85,7 +100,7 @@ describe("createQuizAction — registration channels", () => {
     const longNoteRes = await createQuizAction({
       title: "Te Lange Instructies Quiz",
       startsAt,
-      location: "Gent",
+      address: "Gent",
       maxTeamSize: 4,
       registrationNote: "A".repeat(301),
     });

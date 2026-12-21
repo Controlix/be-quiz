@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useReducer } from "react";
+import { useEffect, useState, useReducer } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { TeamLineup } from "@/components/TeamLineup";
@@ -28,11 +28,13 @@ import {
 } from "@/lib/rsvpReducer";
 import { isQuizConcluded, QuizRatingSummary } from "@/lib/ratingRules";
 import { isPersonalRsvpLocked, isQuizLockedForUser } from "@/lib/quizLock";
+import { DevicePlatform, detectDevicePlatform, resolveNavigationTarget } from "@/lib/quizLocation";
 import { QuizRatingWidget } from "@/components/QuizRatingWidget";
 import { FlyerLightbox } from "@/components/FlyerLightbox";
 import {
   ArrowLeft,
   MapPin,
+  Navigation,
   Calendar,
   Coins,
   Settings,
@@ -70,7 +72,8 @@ export interface QuizDetailQuizInput {
   title: string;
   startsAt: Date | string;
   durationMinutes?: number;
-  location: string;
+  venueName?: string | null;
+  address?: string | null;
   organizerEmail?: string | null;
   registrationUrl?: string | null;
   registrationNote?: string | null;
@@ -143,7 +146,8 @@ export function QuizDetailClient({
     id: quiz.id,
     title: quiz.title,
     startsAt: quiz.startsAt,
-    location: quiz.location,
+    venueName: quiz.venueName ?? null,
+    address: quiz.address ?? null,
     organizerEmail: quiz.organizerEmail ?? null,
     registrationUrl: quiz.registrationUrl ?? null,
     registrationNote: quiz.registrationNote ?? null,
@@ -152,6 +156,11 @@ export function QuizDetailClient({
     status: normalizeQuizStatus(quiz.status),
     durationMinutes: quiz.durationMinutes ?? 180,
   });
+  const [platform, setPlatform] = useState<DevicePlatform>("desktop");
+
+  useEffect(() => {
+    setPlatform(detectDevicePlatform(navigator.userAgent, navigator.maxTouchPoints));
+  }, []);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isFlyerOpen, setIsFlyerOpen] = useState(false);
 
@@ -344,6 +353,10 @@ export function QuizDetailClient({
   const isLockedForUser = isQuizLockedForUser(quizDetails, effectiveAdmin ? "ADMIN" : "USER");
 
   const dateStr = formatEuropeanDateTime(quizDetails.startsAt);
+  const navTarget = resolveNavigationTarget({
+    address: quizDetails.address,
+    platform,
+  });
 
   return (
     <div className="flex flex-1 flex-col p-4 pb-20 sm:px-6 landscape-short:pb-16">
@@ -447,9 +460,31 @@ export function QuizDetailClient({
                 {dateStr}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 shrink-0 text-blue-600" />
-              <span className="min-w-0 break-words">{quizDetails.location}</span>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start gap-2">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                <div className="flex min-w-0 flex-col">
+                  {quizDetails.venueName && (
+                    <span className="font-medium break-words text-slate-900">
+                      {quizDetails.venueName}
+                    </span>
+                  )}
+                  {quizDetails.address && (
+                    <span className="min-w-0 break-words">{quizDetails.address}</span>
+                  )}
+                </div>
+              </div>
+              {navTarget && (
+                <a
+                  href={navTarget.href}
+                  target={navTarget.opensNewTab ? "_blank" : undefined}
+                  rel={navTarget.opensNewTab ? "noopener noreferrer" : undefined}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
+                >
+                  <Navigation className="h-3.5 w-3.5" />
+                  <span>Route</span>
+                </a>
+              )}
             </div>
             {quizDetails.entryFee && (
               <div className="flex items-center gap-2">
@@ -480,7 +515,8 @@ export function QuizDetailClient({
               quizId={quizDetails.id}
               quizTitle={quizDetails.title}
               quizDate={new Date(quizDetails.startsAt)}
-              location={quizDetails.location}
+              venueName={quizDetails.venueName}
+              address={quizDetails.address}
               durationMinutes={quizDetails.durationMinutes}
               organizerEmail={quizDetails.organizerEmail || undefined}
               registrationUrl={quizDetails.registrationUrl || undefined}

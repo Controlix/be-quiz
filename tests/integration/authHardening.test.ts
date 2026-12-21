@@ -608,7 +608,7 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
         {
           title: `Redirect Guard Quiz ${Date.now()}`,
           startsAt: new Date(Date.now() + 86_400_000),
-          location: "Gent",
+          address: "Gent",
           maxTeamSize: 4,
         },
         adminCreator.id

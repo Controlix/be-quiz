@@ -23,6 +23,7 @@ const defaultCapabilities = {
   emailRegistration: false,
   sharedGoogleCalendar: false,
   feedback: false,
+  addressLookup: false,
 };
 
 function findUnassociatedLabels(html: string): string[] {

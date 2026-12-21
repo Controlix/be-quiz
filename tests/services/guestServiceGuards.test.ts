@@ -19,7 +19,7 @@ describe("read-only GUEST service safeguards", () => {
       {
         title: `Guest Guard Quiz ${suffix}`,
         startsAt: new Date(Date.now() + 86_400_000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id

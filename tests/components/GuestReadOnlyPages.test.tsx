@@ -11,6 +11,7 @@ const fullCapabilities = {
   emailRegistration: true,
   sharedGoogleCalendar: true,
   feedback: false,
+  addressLookup: false,
 };
 
 function findButtonHtmlByLabel(html: string, label: string): string | null {
@@ -32,7 +33,8 @@ function makeDashboardQuiz(overrides: Partial<DashboardQuizItem> = {}): Dashboar
     id: "quiz-dash-1",
     title: "Lente Kwis",
     startsAt: new Date(Date.now() + 86_400_000),
-    location: "Parochiezaal",
+    venueName: "Parochiezaal",
+    address: null,
     entryFee: "€20 / ploeg",
     status: "OPEN",
     team: {
@@ -52,7 +54,8 @@ function makeDetailQuiz(overrides: Partial<QuizDetailQuizInput> = {}): QuizDetai
     title: "Grote Zomerquiz",
     startsAt: new Date(Date.now() + 86_400_000),
     durationMinutes: 180,
-    location: "Zaal Centrum",
+    venueName: "Zaal Centrum",
+    address: null,
     organizerEmail: "org@quiz.be",
     registrationUrl: "https://forms.gle/zomerquiz",
     registrationNote: "Inschrijven via formulier of aan de toog",

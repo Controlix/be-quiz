@@ -1,3 +1,5 @@
+import { stripMarkdownJsonFence } from "@/lib/jsonExtract";
+
 export interface VisionExtractionResult {
   isValid: boolean;
   missingFields: string[];
@@ -5,7 +7,8 @@ export interface VisionExtractionResult {
     title?: string;
     date?: string;
     time?: string;
-    location?: string;
+    venueName?: string;
+    address?: string;
     maxTeamSize?: number;
     organizerEmail?: string;
     registrationUrl?: string;
@@ -47,20 +50,22 @@ function asPositiveNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
-function stripMarkdownJsonFence(rawInput: string): string {
-  let cleanInput = rawInput.trim();
-  if (cleanInput.slice(0, 7).toLowerCase() === "```json") {
-    cleanInput = cleanInput.slice(7);
-    if (cleanInput.endsWith("```")) {
-      cleanInput = cleanInput.slice(0, -3);
-    }
-  } else if (cleanInput.startsWith("```")) {
-    cleanInput = cleanInput.slice(3);
-    if (cleanInput.endsWith("```")) {
-      cleanInput = cleanInput.slice(0, -3);
-    }
+function resolveExtractedLocation(parsedRaw: Record<string, unknown>): {
+  venueName?: string;
+  address?: string;
+} {
+  const venueName = parseOptionalTrimmedString(parsedRaw.venueName);
+  const address = parseOptionalTrimmedString(parsedRaw.address);
+  if (venueName || address) {
+    return { venueName, address };
   }
-  return cleanInput.trim();
+
+  const legacyLocation = parseOptionalTrimmedString(parsedRaw.location);
+  if (!legacyLocation) {
+    return {};
+  }
+
+  return /\d/.test(legacyLocation) ? { address: legacyLocation } : { venueName: legacyLocation };
 }
 
 export function parseVisionExtractionResponse(rawInput: string): VisionExtractionResult {
@@ -83,14 +88,14 @@ export function parseVisionExtractionResponse(rawInput: string): VisionExtractio
     const title = asNonEmptyString(parsedRaw.title);
     const date = asNonEmptyString(parsedRaw.date);
     const time = asNonEmptyString(parsedRaw.time);
-    const location = asNonEmptyString(parsedRaw.location);
+    const { venueName, address } = resolveExtractedLocation(parsedRaw);
     const maxTeamSize = asPositiveNumber(parsedRaw.maxTeamSize);
 
     const missing: string[] = [];
     if (!title) missing.push("title");
     if (!date) missing.push("date");
     if (!time) missing.push("time");
-    if (!location) missing.push("location");
+    if (!venueName && !address) missing.push("location");
     if (!maxTeamSize) missing.push("maxTeamSize");
 
     return {
@@ -100,7 +105,8 @@ export function parseVisionExtractionResponse(rawInput: string): VisionExtractio
         title,
         date,
         time,
-        location,
+        venueName,
+        address,
         maxTeamSize,
         organizerEmail: asNonEmptyString(parsedRaw.organizerEmail),
         registrationUrl: parseOptionalTrimmedString(parsedRaw.registrationUrl),
@@ -166,7 +172,7 @@ async function extractWithGemini(
               {
                 parts: [
                   {
-                    text: "Extract pub quiz details from this flyer poster. If the year is omitted or past, assume 2026. Output strict JSON with keys: title (string), date (YYYY-MM-DD), time (HH:mm), location (string with venue and city), maxTeamSize (integer e.g. 4 or 5 or 6), organizerEmail (string or null), registrationUrl (website, Google Form, or Facebook signup link, or null), registrationNote (non-URL signup instructions such as phone, WhatsApp, Facebook DM, or in-person registration without duplicating email or URL, or null), entryFee (string e.g. '€20 / ploeg' or null).",
+                    text: "Extract pub quiz details from this flyer poster. If the year is omitted or past, assume 2026. Output strict JSON with keys: title (string), date (YYYY-MM-DD), time (HH:mm), venueName (string or null — hall, room, school, café, or building name if printed on the flyer, e.g. 'Turnzaal' or 'De Wattenfabriek', otherwise null), address (string or null — clean street, house number, postal code, and city without room/hall prefixes, e.g. 'Opwijksestraat 22, 9280 Lebbeke', otherwise null), maxTeamSize (integer e.g. 4 or 5 or 6), organizerEmail (string or null), registrationUrl (website, Google Form, or Facebook signup link, or null), registrationNote (non-URL signup instructions such as phone, WhatsApp, Facebook DM, or in-person registration without duplicating email or URL, or null), entryFee (string e.g. '€20 / ploeg' or null).",
                   },
                   {
                     inline_data: {
@@ -229,7 +235,7 @@ async function extractWithOpenAi(
           {
             role: "system",
             content:
-              "Extract pub quiz details from this flyer poster. Output strict JSON with keys: title (string), date (YYYY-MM-DD), time (HH:mm), location (string), maxTeamSize (integer), organizerEmail (string or null), registrationUrl (website, Google Form, or Facebook signup link, or null), registrationNote (non-URL signup instructions such as phone, WhatsApp, Facebook DM, or in-person registration without duplicating email or URL, or null), entryFee (string or null).",
+              "Extract pub quiz details from this flyer poster. Output strict JSON with keys: title (string), date (YYYY-MM-DD), time (HH:mm), venueName (string or null — hall, room, school, café, or building name if printed on the flyer, e.g. 'Turnzaal' or 'De Wattenfabriek', otherwise null), address (string or null — clean street, house number, postal code, and city without room/hall prefixes, e.g. 'Opwijksestraat 22, 9280 Lebbeke', otherwise null), maxTeamSize (integer), organizerEmail (string or null), registrationUrl (website, Google Form, or Facebook signup link, or null), registrationNote (non-URL signup instructions such as phone, WhatsApp, Facebook DM, or in-person registration without duplicating email or URL, or null), entryFee (string or null).",
           },
           {
             role: "user",

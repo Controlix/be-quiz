@@ -24,7 +24,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       title: quiz.title,
       startsAt: quiz.startsAt,
       durationMinutes: quiz.durationMinutes,
-      location: quiz.location,
+      venueName: quiz.venueName,
+      address: quiz.address,
     },
     {
       name: quiz.team.name,

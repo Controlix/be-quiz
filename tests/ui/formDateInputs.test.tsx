@@ -17,6 +17,7 @@ const baseCaps = {
   emailRegistration: false,
   sharedGoogleCalendar: false,
   feedback: false,
+  addressLookup: false,
 };
 
 describe("QuizEntryForm European Date and Time Inputs", () => {

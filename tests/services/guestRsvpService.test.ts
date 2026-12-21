@@ -28,7 +28,7 @@ describe("Guest Players Domain Service (guestRsvpService)", () => {
       data: {
         title: "Guest Players Service Test Quiz",
         startsAt: new Date(Date.now() + 86400000), // tomorrow
-        location: "Service Test Venue",
+        address: "Service Test Venue",
         createdById: adminCharlie.id,
       },
     });
@@ -157,7 +157,7 @@ describe("Guest Players Domain Service (guestRsvpService)", () => {
         title: "Concluded Quiz for Ratings",
         startsAt: new Date(Date.now() - 7200000), // 2 hours ago
         durationMinutes: 60,
-        location: "Test Venue",
+        address: "Test Venue",
         createdById: adminCharlie.id,
       },
     });

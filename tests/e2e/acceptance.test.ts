@@ -27,7 +27,7 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
       {
         title: "Zero RSVP Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Leuven",
+        address: "Leuven",
         maxTeamSize: 4,
         organizerEmail: "org@zero.be",
       },
@@ -64,7 +64,7 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
       {
         title: "FIFO Capacity Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Antwerpen",
+        address: "Antwerpen",
         maxTeamSize: 4,
       },
       admin.id
@@ -92,7 +92,7 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
       {
         title: "Promotion Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Brugge",
+        address: "Brugge",
         maxTeamSize: 2,
       },
       admin.id
@@ -148,7 +148,7 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
       {
         title: "Payment Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Kortrijk",
+        address: "Kortrijk",
         maxTeamSize: 4,
       },
       admin.id
@@ -197,7 +197,7 @@ describe("Pub Quiz App End-to-End Acceptance Suite", () => {
       {
         title: "Concurrency Row Lock Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Mechelen",
+        address: "Mechelen",
         maxTeamSize: 1,
       },
       admin.id

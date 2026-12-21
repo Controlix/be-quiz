@@ -10,7 +10,7 @@ describe("QuizDetailClient Declined Players Integration", () => {
     id: "quiz-1",
     title: "Pubquiz",
     startsAt: new Date("2026-11-20T20:00:00Z"),
-    location: "Gent",
+    address: "Gent",
     durationMinutes: 180,
     entryFee: null,
     team: {
@@ -43,6 +43,7 @@ describe("QuizDetailClient Declined Players Integration", () => {
     emailRegistration: false,
     sharedGoogleCalendar: false,
     feedback: false,
+    addressLookup: false,
   };
 
   it("initializes and renders declined members from quiz team data", () => {

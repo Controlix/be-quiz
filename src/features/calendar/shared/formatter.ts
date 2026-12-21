@@ -1,3 +1,5 @@
+import { getCalendarLocation, normalizeLocationParts } from "@/lib/quizLocation";
+
 export interface GoogleCalendarEventPayload {
   summary: string;
   location: string;
@@ -50,7 +52,8 @@ export function formatGoogleCalendarPayload(params: {
     title: string;
     startsAt: Date;
     durationMinutes: number;
-    location: string;
+    venueName?: string | null;
+    address?: string | null;
     timeZone?: string;
   };
   lineup: string[];
@@ -68,9 +71,15 @@ export function formatGoogleCalendarPayload(params: {
 
   const lineupText = lineup.length > 0 ? lineup.join(", ") : "Geen spelers";
   const paymentText = formatPaymentStatusText(payment);
+  const { venueName, address } = normalizeLocationParts(quiz);
+  const calendarLocation = getCalendarLocation(quiz);
 
   const baseUrl = appUrl || process.env.APP_URL;
-  const lines: string[] = [`Ploeg: ${lineupText}`, `Inschrijvingsgeld: ${paymentText}`];
+  const lines: string[] = [];
+  if (venueName && address) {
+    lines.push(`Zaal: ${venueName}`);
+  }
+  lines.push(`Ploeg: ${lineupText}`, `Inschrijvingsgeld: ${paymentText}`);
 
   if (baseUrl) {
     lines.push("");
@@ -80,7 +89,7 @@ export function formatGoogleCalendarPayload(params: {
 
   return {
     summary: quiz.title,
-    location: quiz.location,
+    location: calendarLocation,
     start: {
       dateTime: start.toISOString(),
       timeZone,

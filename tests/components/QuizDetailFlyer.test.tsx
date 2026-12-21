@@ -9,7 +9,7 @@ describe("QuizDetailClient Flyer Display", () => {
     id: "quiz-1",
     title: "Pubquiz De Vagant",
     startsAt: new Date("2026-11-20T20:00:00Z"),
-    location: "Gent",
+    address: "Gent",
     durationMinutes: 180,
     entryFee: "€20 / ploeg",
     team: {
@@ -29,6 +29,7 @@ describe("QuizDetailClient Flyer Display", () => {
     emailRegistration: false,
     sharedGoogleCalendar: false,
     feedback: false,
+    addressLookup: false,
   };
 
   it("renders interactive flyer trigger and keeps lightbox closed initially when flyerImageUrl is present", () => {

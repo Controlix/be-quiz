@@ -10,7 +10,8 @@ export type RateLimitPolicyName =
   | "feedback_member"
   | "quiz_member"
   | "guest_member"
-  | "flyer_member";
+  | "flyer_member"
+  | "address_lookup_member";
 
 export type RateLimitResult =
   { allowed: true; remaining: number } | { allowed: false; retryAfterSeconds: number };
@@ -85,6 +86,13 @@ const POLICIES: Record<RateLimitPolicyName, PolicyConfig> = {
     duration: 3600,
     blockDuration: 3600,
     inMemoryBlockOnConsumed: 16,
+    inMemoryBlockDuration: 3600,
+  },
+  address_lookup_member: {
+    points: 30,
+    duration: 3600,
+    blockDuration: 3600,
+    inMemoryBlockOnConsumed: 31,
     inMemoryBlockDuration: 3600,
   },
 };

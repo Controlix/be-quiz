@@ -19,7 +19,7 @@ describe("Domain Services Event Emission", () => {
       {
         title: "Reg Test Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id
@@ -48,7 +48,7 @@ describe("Domain Services Event Emission", () => {
       {
         title: "Unreg Test Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id
@@ -79,7 +79,7 @@ describe("Domain Services Event Emission", () => {
       {
         title: "Details Test Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id
@@ -88,7 +88,7 @@ describe("Domain Services Event Emission", () => {
     const spy = vi.fn();
     domainEvents.subscribe("quiz.details_updated", spy);
 
-    await updateQuizDetails(quiz.id, { location: "Nieuwe Locatie" });
+    await updateQuizDetails(quiz.id, { address: "Nieuwe Locatie" });
 
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
@@ -108,7 +108,7 @@ describe("Domain Services Event Emission", () => {
       {
         title: "Cancel Test Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id
@@ -137,7 +137,7 @@ describe("Domain Services Event Emission", () => {
       {
         title: "Rsvp Test Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id
@@ -169,7 +169,7 @@ describe("Domain Services Event Emission", () => {
       {
         title: "Payment Test Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id
@@ -198,7 +198,7 @@ describe("Domain Services Event Emission", () => {
       {
         title: "Unpaid Test Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id

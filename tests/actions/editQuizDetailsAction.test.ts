@@ -35,7 +35,8 @@ describe("updateQuizDetailsAction", () => {
       data: {
         title: "Originele Titel",
         startsAt: baseStart,
-        location: "Zaal A, Gent",
+        venueName: "Zaal A",
+        address: "Korenmarkt 1, 9000 Gent",
         organizerEmail: "old@quiz.be",
         registrationUrl: "https://old.quiz.be/inschrijven",
         registrationNote: "Oude instructies",
@@ -51,7 +52,7 @@ describe("updateQuizDetailsAction", () => {
       data: {
         title: "Gestarte Quiz",
         startsAt: new Date(Date.now() - 60000),
-        location: "Antwerpen",
+        address: "Antwerpen",
         createdById: adminUser.id,
         team: { create: { name: "Ploeg", maxTeamSize: 4 } },
       },
@@ -62,7 +63,7 @@ describe("updateQuizDetailsAction", () => {
         title: "Geannuleerde Quiz",
         startsAt: baseStart,
         status: "CANCELLED",
-        location: "Brugge",
+        address: "Brugge",
         createdById: adminUser.id,
         team: { create: { name: "Ploeg", maxTeamSize: 4 } },
       },
@@ -73,7 +74,7 @@ describe("updateQuizDetailsAction", () => {
         title: "Gearchiveerde Quiz",
         startsAt: baseStart,
         status: "ARCHIVED",
-        location: "Leuven",
+        address: "Leuven",
         createdById: adminUser.id,
         team: { create: { name: "Ploeg", maxTeamSize: 4 } },
       },
@@ -94,7 +95,8 @@ describe("updateQuizDetailsAction", () => {
     const res = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Hacked",
       startsAt: new Date(Date.now() + 172800000),
-      location: "Brussel",
+      venueName: null,
+      address: "Brussel",
       organizerEmail: null,
       entryFee: null,
     });
@@ -108,7 +110,8 @@ describe("updateQuizDetailsAction", () => {
     const res = await updateQuizDetailsAction("non-existent-quiz-id", {
       title: "Titel",
       startsAt: new Date(Date.now() + 172800000),
-      location: "Gent",
+      venueName: null,
+      address: "Gent",
       organizerEmail: null,
       entryFee: null,
     });
@@ -121,7 +124,8 @@ describe("updateQuizDetailsAction", () => {
       const userRes = await updateQuizDetailsAction(locked.id, {
         title: "Geblokkeerde Update",
         startsAt: new Date(Date.now() + 172800000),
-        location: "Nieuw",
+        venueName: null,
+        address: "Nieuw",
         organizerEmail: null,
         entryFee: null,
       });
@@ -131,7 +135,8 @@ describe("updateQuizDetailsAction", () => {
       const adminRes = await updateQuizDetailsAction(locked.id, {
         title: `Admin Fix ${locked.id}`,
         startsAt: new Date(Date.now() + 172800000),
-        location: "Herstelde Locatie",
+        venueName: "Herstelde Zaal",
+        address: "Herstelde Locatie",
         organizerEmail: "admin@quiz.be",
         entryFee: "€5 / persoon",
       });
@@ -139,7 +144,7 @@ describe("updateQuizDetailsAction", () => {
     }
   });
 
-  it("allows USER on open future quiz, clears optional fields with null, preserves governance fields, and emits quiz.details_updated", async () => {
+  it("allows USER on open future quiz, updates venueName/address, clears optional fields with null, preserves governance fields, and emits quiz.details_updated", async () => {
     vi.spyOn(auth, "getSessionMember").mockResolvedValue(regularUser as any);
     const emitted: Array<Extract<DomainEvent, { type: "quiz.details_updated" }>> = [];
     domainEvents.subscribe("quiz.details_updated", (event) => {
@@ -150,7 +155,8 @@ describe("updateQuizDetailsAction", () => {
     const res = await updateQuizDetailsAction(futureQuiz.id, {
       title: "  Aangepaste Titel  ",
       startsAt: nextStart.toISOString(),
-      location: "  Zaal B, Gent  ",
+      venueName: "  Zaal B  ",
+      address: "  Veldstraat 5, 9000 Gent  ",
       organizerEmail: "",
       entryFee: null,
     });
@@ -159,7 +165,8 @@ describe("updateQuizDetailsAction", () => {
     if (res.success) {
       expect(res.quiz.title).toBe("Aangepaste Titel");
       expect(new Date(res.quiz.startsAt).getTime()).toBe(nextStart.getTime());
-      expect(res.quiz.location).toBe("Zaal B, Gent");
+      expect(res.quiz.venueName).toBe("Zaal B");
+      expect(res.quiz.address).toBe("Veldstraat 5, 9000 Gent");
       expect(res.quiz.organizerEmail).toBeNull();
       expect(res.quiz.entryFee).toBeNull();
     }
@@ -170,7 +177,8 @@ describe("updateQuizDetailsAction", () => {
     });
     expect(updated?.title).toBe("Aangepaste Titel");
     expect(updated?.startsAt.getTime()).toBe(nextStart.getTime());
-    expect(updated?.location).toBe("Zaal B, Gent");
+    expect(updated?.venueName).toBe("Zaal B");
+    expect(updated?.address).toBe("Veldstraat 5, 9000 Gent");
     expect(updated?.organizerEmail).toBeNull();
     expect(updated?.entryFee).toBeNull();
     expect(updated?.flyerImageUrl).toBe("/uploads/original.jpg");
@@ -180,14 +188,15 @@ describe("updateQuizDetailsAction", () => {
     expect(emitted[0].quizId).toBe(futureQuiz.id);
   });
 
-  it("rejects empty title/location, invalid/empty/null startsAt, invalid email, and overlong fields", async () => {
+  it("rejects empty title, both location fields empty, invalid/empty/null startsAt, invalid email, and overlong fields", async () => {
     vi.spyOn(auth, "getSessionMember").mockResolvedValue(regularUser as any);
     const validStart = new Date(Date.now() + 172800000);
 
     const emptyTitle = await updateQuizDetailsAction(futureQuiz.id, {
       title: "   ",
       startsAt: validStart,
-      location: "Gent",
+      venueName: null,
+      address: "Gent",
       organizerEmail: null,
       entryFee: null,
     });
@@ -196,16 +205,21 @@ describe("updateQuizDetailsAction", () => {
     const emptyLocation = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Geldige Titel",
       startsAt: validStart,
-      location: "   ",
+      venueName: "  ",
+      address: "   ",
       organizerEmail: null,
       entryFee: null,
     });
-    expect(emptyLocation.success).toBe(false);
+    expect(emptyLocation).toEqual({
+      success: false,
+      error: "Vul minstens een adres of zaalnaam in",
+    });
 
     const nullStart = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Geldige Titel",
       startsAt: null as unknown as string,
-      location: "Gent",
+      venueName: null,
+      address: "Gent",
       organizerEmail: null,
       entryFee: null,
     });
@@ -214,7 +228,8 @@ describe("updateQuizDetailsAction", () => {
     const emptyStart = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Geldige Titel",
       startsAt: "",
-      location: "Gent",
+      venueName: null,
+      address: "Gent",
       organizerEmail: null,
       entryFee: null,
     });
@@ -223,7 +238,8 @@ describe("updateQuizDetailsAction", () => {
     const invalidStart = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Geldige Titel",
       startsAt: "not-a-date",
-      location: "Gent",
+      venueName: null,
+      address: "Gent",
       organizerEmail: null,
       entryFee: null,
     });
@@ -232,7 +248,8 @@ describe("updateQuizDetailsAction", () => {
     const badEmail = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Geldige Titel",
       startsAt: validStart,
-      location: "Gent",
+      venueName: null,
+      address: "Gent",
       organizerEmail: "geen-email",
       entryFee: null,
     });
@@ -244,7 +261,8 @@ describe("updateQuizDetailsAction", () => {
     const longTitle = await updateQuizDetailsAction(futureQuiz.id, {
       title: "A".repeat(101),
       startsAt: validStart,
-      location: "Gent",
+      venueName: null,
+      address: "Gent",
       organizerEmail: null,
       entryFee: null,
     });
@@ -261,7 +279,8 @@ describe("updateQuizDetailsAction", () => {
     const res = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Originele Titel",
       startsAt: validStart,
-      location: "Zaal A, Gent",
+      venueName: "Zaal A",
+      address: "Gent",
       organizerEmail: "old@quiz.be",
       entryFee: "€20 / ploeg",
       registrationUrl: "forms.gle/updated",
@@ -286,7 +305,8 @@ describe("updateQuizDetailsAction", () => {
     const res = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Originele Titel",
       startsAt: validStart,
-      location: "Zaal A, Gent",
+      venueName: null,
+      address: "Zaal A, Gent",
       organizerEmail: "old@quiz.be",
       entryFee: "€20 / ploeg",
       registrationUrl: "",
@@ -311,7 +331,8 @@ describe("updateQuizDetailsAction", () => {
     const res = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Aangepaste Titel",
       startsAt: validStart,
-      location: "Zaal A, Gent",
+      venueName: null,
+      address: "Zaal A, Gent",
       organizerEmail: "old@quiz.be",
       entryFee: "€20 / ploeg",
     });
@@ -334,7 +355,8 @@ describe("updateQuizDetailsAction", () => {
     const res = await updateQuizDetailsAction(futureQuiz.id, {
       title: "Originele Titel",
       startsAt: validStart,
-      location: "Zaal A, Gent",
+      venueName: null,
+      address: "Zaal A, Gent",
       organizerEmail: "old@quiz.be",
       entryFee: "€20 / ploeg",
       registrationUrl: "javascript:alert(1)",

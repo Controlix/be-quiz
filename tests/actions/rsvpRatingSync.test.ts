@@ -32,7 +32,7 @@ describe("RSVP Attendee Status & Rating Sync", () => {
         title: "Sync Test Quiz",
         startsAt: new Date(Date.now() - 36000000),
         durationMinutes: 180,
-        location: "Pub",
+        address: "Pub",
         createdById: creator.id,
         team: { create: { name: "Team", maxTeamSize: 4 } },
       },

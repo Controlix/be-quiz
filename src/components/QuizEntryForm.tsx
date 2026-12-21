@@ -4,9 +4,11 @@ import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FlyerUploader } from "@/components/FlyerUploader";
-import { QuizMetadataFields } from "@/components/QuizMetadataFields";
+import { AddressLookupStatus, QuizMetadataFields } from "@/components/QuizMetadataFields";
 import { Stepper } from "@/components/ui/Stepper";
 import { createQuizAction } from "@/actions/quizActions";
+import { requestAddressLookup } from "@/lib/addressLookupClient";
+import { hasValidQuizLocation } from "@/lib/quizLocation";
 import { validateQuizFields } from "@/lib/quizValidation";
 import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 import { formatStructuredEntryFee, parseStructuredEntryFee } from "@/services/quizService";
@@ -31,7 +33,10 @@ export function QuizEntryForm() {
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [location, setLocation] = useState("");
+  const [address, setAddress] = useState("");
+  const [venueName, setVenueName] = useState("");
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [lookupStatus, setLookupStatus] = useState<AddressLookupStatus | null>(null);
   const [maxTeamSize, setMaxTeamSize] = useState("4");
   const [organizerEmail, setOrganizerEmail] = useState("");
   const [registrationUrl, setRegistrationUrl] = useState("");
@@ -41,7 +46,9 @@ export function QuizEntryForm() {
   const [flyerImageUrl, setFlyerImageUrl] = useState<string | undefined>();
   const [missingFields, setMissingFields] = useState<string[]>([]);
 
-  const handleExtraction = (result: VisionExtractionResult & { flyerImageUrl?: string }) => {
+  const handleExtraction = (
+    result: VisionExtractionResult & { flyerImageUrl?: string; addressLookupNote?: string | null }
+  ) => {
     if (result.flyerImageUrl) setFlyerImageUrl(result.flyerImageUrl);
 
     if (result.error) {
@@ -53,7 +60,8 @@ export function QuizEntryForm() {
     if (result.data.title) setTitle(result.data.title);
     if (result.data.date) setDate(formatEuropeanDateString(result.data.date));
     if (result.data.time) setTime(formatEuropeanTimeString(result.data.time));
-    if (result.data.location) setLocation(result.data.location);
+    if (result.data.venueName) setVenueName(result.data.venueName);
+    if (result.data.address) setAddress(result.data.address);
     if (result.data.maxTeamSize) setMaxTeamSize(String(result.data.maxTeamSize));
     if (result.data.organizerEmail) setOrganizerEmail(result.data.organizerEmail);
     if (result.data.registrationUrl) setRegistrationUrl(result.data.registrationUrl);
@@ -64,18 +72,44 @@ export function QuizEntryForm() {
       setEntryFeeUnit(parsedFee.unit);
     }
 
+    if (result.addressLookupNote) {
+      setLookupStatus({ tone: "success", message: result.addressLookupNote });
+    } else {
+      setLookupStatus(null);
+    }
+
     setMissingFields(result.missingFields || []);
+  };
+
+  const handleLookupAddress = async () => {
+    if (loading || isLookingUp) return;
+    if (!address.trim() && !venueName.trim()) return;
+
+    setIsLookingUp(true);
+    setLookupStatus(null);
+    try {
+      const outcome = await requestAddressLookup({ venueName, address });
+      if (outcome.found) {
+        if (outcome.address) setAddress(outcome.address);
+        if (outcome.venueName) setVenueName(outcome.venueName);
+        setMissingFields((prev) => prev.filter((f) => f !== "location"));
+      }
+      setLookupStatus(outcome.status);
+    } finally {
+      setIsLookingUp(false);
+    }
   };
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading || isLookingUp) return;
     setErrorBanner(null);
 
     const missing: string[] = [];
     if (!title.trim()) missing.push("title");
     if (!date.trim()) missing.push("date");
     if (!time.trim()) missing.push("time");
-    if (!location.trim()) missing.push("location");
+    if (!hasValidQuizLocation({ venueName, address })) missing.push("location");
     if (!maxTeamSize || Number(maxTeamSize) <= 0) missing.push("maxTeamSize");
 
     if (missing.length > 0) {
@@ -88,7 +122,9 @@ export function QuizEntryForm() {
 
     const validation = validateQuizFields({
       title,
-      location,
+      venueName,
+      address,
+      requireLocation: true,
       organizerEmail,
       registrationUrl,
       registrationNote,
@@ -120,7 +156,8 @@ export function QuizEntryForm() {
       const res = await createQuizAction({
         title,
         startsAt,
-        location,
+        venueName: venueName.trim() || undefined,
+        address: address.trim() || undefined,
         maxTeamSize: Number(maxTeamSize),
         organizerEmail: organizerEmail || undefined,
         registrationUrl: normalizedRegistrationUrl,
@@ -141,6 +178,8 @@ export function QuizEntryForm() {
       setLoading(false);
     }
   };
+
+  const isBusy = loading || isLookingUp;
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start md:gap-6">
@@ -232,11 +271,23 @@ export function QuizEntryForm() {
               setTime(value);
               setMissingFields((prev) => prev.filter((f) => f !== "time"));
             }}
-            location={location}
-            onLocationChange={(value) => {
-              setLocation(value);
+            address={address}
+            onAddressChange={(value) => {
+              setAddress(value);
+              setLookupStatus(null);
               setMissingFields((prev) => prev.filter((f) => f !== "location"));
             }}
+            venueName={venueName}
+            onVenueNameChange={(value) => {
+              setVenueName(value);
+              setLookupStatus(null);
+              setMissingFields((prev) => prev.filter((f) => f !== "location"));
+            }}
+            onLookupAddress={() => {
+              void handleLookupAddress();
+            }}
+            isLookingUp={isLookingUp}
+            lookupStatus={lookupStatus}
             organizerEmail={organizerEmail}
             onOrganizerEmailChange={setOrganizerEmail}
             registrationUrl={registrationUrl}
@@ -248,7 +299,7 @@ export function QuizEntryForm() {
             entryFeeUnit={entryFeeUnit}
             onEntryFeeUnitChange={setEntryFeeUnit}
             missingFields={missingFields}
-            disabled={loading}
+            disabled={isBusy}
             teamSizeControl={
               <div>
                 <p className="mb-1 block text-xs font-bold text-slate-700">Max Spelers *</p>
@@ -268,7 +319,7 @@ export function QuizEntryForm() {
           {/* Submit button */}
           <button
             type="submit"
-            disabled={loading}
+            disabled={isBusy}
             className="mt-4 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-[0.99] disabled:opacity-50"
           >
             {loading ? "Opslaan..." : "Quiz Toevoegen & Delen"}

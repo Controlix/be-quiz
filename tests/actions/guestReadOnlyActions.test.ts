@@ -55,7 +55,7 @@ describe("GUEST read-only enforcement across mutating Server Actions", () => {
       data: {
         title: "Open Future Quiz",
         startsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        location: "Gent",
+        address: "Gent",
         createdById: creatorMember.id,
         team: {
           create: {
@@ -86,7 +86,7 @@ describe("GUEST read-only enforcement across mutating Server Actions", () => {
         title: "Concluded Quiz",
         startsAt: new Date(Date.now() - 36_000_000),
         durationMinutes: 180,
-        location: "Antwerpen",
+        address: "Antwerpen",
         createdById: creatorMember.id,
         team: {
           create: {
@@ -143,7 +143,7 @@ describe("GUEST read-only enforcement across mutating Server Actions", () => {
       await createQuizAction({
         title: "Guest Blocked Quiz",
         startsAt: new Date(Date.now() + 86_400_000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       })
     ).toEqual(expectedError);
@@ -152,7 +152,7 @@ describe("GUEST read-only enforcement across mutating Server Actions", () => {
       await updateQuizDetailsAction(futureQuizId, {
         title: "Hacked Title",
         startsAt: new Date(Date.now() + 172_800_000),
-        location: "Brussel",
+        address: "Brussel",
         organizerEmail: null,
         entryFee: null,
       })
@@ -187,7 +187,7 @@ describe("GUEST read-only enforcement across mutating Server Actions", () => {
         }),
         prisma.quiz.findUniqueOrThrow({
           where: { id: futureQuizId },
-          select: { title: true, location: true },
+          select: { title: true, address: true },
         }),
       ]);
 
@@ -197,6 +197,6 @@ describe("GUEST read-only enforcement across mutating Server Actions", () => {
     expect(teamAfter.registeredAt).toEqual(teamBefore.registeredAt);
     expect(teamAfter.paidAt).toEqual(teamBefore.paidAt);
     expect(quizAfter.title).toBe("Open Future Quiz");
-    expect(quizAfter.location).toBe("Gent");
+    expect(quizAfter.address).toBe("Gent");
   });
 });

@@ -10,7 +10,8 @@ describe("formatGoogleCalendarPayload", () => {
         title: "Den Dries Kwies",
         startsAt,
         durationMinutes: 180,
-        location: "Kerkstraat 1, 9000 Gent",
+        venueName: "Turnzaal",
+        address: "Kerkstraat 1, 9000 Gent",
       },
       lineup: ["Alice", "Bob", "Charlie", "Dave"],
       payment: { fee: "€20 / ploeg", isPaid: true, payerName: "Marc" },
@@ -19,6 +20,7 @@ describe("formatGoogleCalendarPayload", () => {
 
     expect(result.summary).toBe("Den Dries Kwies");
     expect(result.location).toBe("Kerkstraat 1, 9000 Gent");
+    expect(result.description).toContain("Zaal: Turnzaal");
     expect(result.start.timeZone).toBe("Europe/Brussels");
     expect(result.end.timeZone).toBe("Europe/Brussels");
     expect(result.start.dateTime).toBe(startsAt.toISOString());
@@ -33,7 +35,7 @@ describe("formatGoogleCalendarPayload", () => {
         title: "Kwies",
         startsAt,
         durationMinutes: 60,
-        location: "London",
+        address: "London",
         timeZone: "Europe/London",
       },
       lineup: ["Alice"],
@@ -51,7 +53,7 @@ describe("formatGoogleCalendarPayload", () => {
         title: "Kwies",
         startsAt: new Date("2026-11-20T19:00:00Z"),
         durationMinutes: 120,
-        location: "Gent",
+        address: "Gent",
       },
       lineup: ["Alice", "Bob"],
       payment: { fee: "€20", isPaid: true, payerName: "Marc" },
@@ -70,7 +72,7 @@ describe("formatGoogleCalendarPayload", () => {
         title: "Kwies",
         startsAt: new Date("2026-11-20T19:00:00Z"),
         durationMinutes: 120,
-        location: "Gent",
+        address: "Gent",
       },
       lineup: ["Alice"],
       payment: { fee: "€25", isPaid: false },
@@ -87,7 +89,7 @@ describe("formatGoogleCalendarPayload", () => {
         title: "Kwies",
         startsAt: new Date("2026-11-20T19:00:00Z"),
         durationMinutes: 120,
-        location: "Gent",
+        address: "Gent",
       },
       lineup: ["Alice"],
       payment: { fee: "€20", isPaid: true },
@@ -104,7 +106,7 @@ describe("formatGoogleCalendarPayload", () => {
         title: "Kwies Zonder Spelers",
         startsAt: new Date("2026-11-20T19:00:00Z"),
         durationMinutes: 120,
-        location: "Gent",
+        address: "Gent",
       },
       lineup: [],
       payment: { fee: null, isPaid: false },
@@ -112,5 +114,23 @@ describe("formatGoogleCalendarPayload", () => {
 
     expect(result.description).toContain("Ploeg: Geen spelers");
     expect(result.description).toContain("Inschrijvingsgeld: Nog niet betaald");
+  });
+
+  it("falls back to venueName in location when address is null and omits Zaal prefix", () => {
+    const result = formatGoogleCalendarPayload({
+      quiz: {
+        id: "quiz-venue-only",
+        title: "Huiskamer Kwies",
+        startsAt: new Date("2026-11-20T19:00:00Z"),
+        durationMinutes: 120,
+        venueName: "Bij Peter thuis",
+        address: null,
+      },
+      lineup: ["Alice"],
+      payment: { fee: null, isPaid: false },
+    });
+
+    expect(result.location).toBe("Bij Peter thuis");
+    expect(result.description).not.toContain("Zaal: Bij Peter thuis");
   });
 });

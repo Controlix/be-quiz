@@ -8,6 +8,7 @@ import {
   UpdateQuizDetailsInput,
 } from "@/services/quizService";
 import { validateQuizFields } from "@/lib/quizValidation";
+import { normalizeLocationParts } from "@/lib/quizLocation";
 import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 import { requireWriteMemberSession } from "@/lib/writeSession";
 import { isQuizLockedForUser, QUIZ_LOCKED_MUTATION_ERROR } from "@/lib/quizLock";
@@ -31,7 +32,9 @@ export async function createQuizAction(data: CreateQuizInput, _creatorId?: strin
 
     const validation = validateQuizFields({
       title: data.title,
-      location: data.location,
+      venueName: data.venueName,
+      address: data.address,
+      requireLocation: true,
       organizerEmail: data.organizerEmail,
       registrationUrl: data.registrationUrl,
       registrationNote: data.registrationNote,
@@ -78,7 +81,8 @@ export async function createQuizAction(data: CreateQuizInput, _creatorId?: strin
 export interface UpdateQuizMetadataInput {
   title: string;
   startsAt: Date | string;
-  location: string;
+  venueName?: string | null;
+  address?: string | null;
   organizerEmail: string | null;
   registrationUrl?: string | null;
   registrationNote?: string | null;
@@ -92,7 +96,8 @@ export type UpdateQuizDetailsActionResult =
         id: string;
         title: string;
         startsAt: Date;
-        location: string;
+        venueName: string | null;
+        address: string | null;
         organizerEmail: string | null;
         registrationUrl: string | null;
         registrationNote: string | null;
@@ -108,9 +113,8 @@ function normalizeUpdateQuizInput(
   rawInput: UpdateQuizMetadataInput
 ): { ok: true; data: UpdateQuizDetailsInput } | { ok: false; error: string } {
   const title = (rawInput.title ?? "").trim();
-  const location = (rawInput.location ?? "").trim();
-  if (!title || !location) {
-    return { ok: false, error: "Titel en locatie zijn verplicht." };
+  if (!title) {
+    return { ok: false, error: "Titel is verplicht." };
   }
 
   if (!rawInput.startsAt) {
@@ -123,10 +127,17 @@ function normalizeUpdateQuizInput(
 
   const organizerEmail = rawInput.organizerEmail?.trim() || null;
   const entryFee = rawInput.entryFee?.trim() || null;
+  const hasBothLocationFields = rawInput.venueName !== undefined && rawInput.address !== undefined;
+  const normalizedLocation = normalizeLocationParts({
+    venueName: rawInput.venueName,
+    address: rawInput.address,
+  });
 
   const validation = validateQuizFields({
     title,
-    location,
+    venueName: rawInput.venueName,
+    address: rawInput.address,
+    requireLocation: hasBothLocationFields,
     organizerEmail,
     registrationUrl: rawInput.registrationUrl,
     registrationNote: rawInput.registrationNote,
@@ -153,7 +164,8 @@ function normalizeUpdateQuizInput(
     data: {
       title,
       startsAt,
-      location,
+      ...(rawInput.venueName !== undefined && { venueName: normalizedLocation.venueName }),
+      ...(rawInput.address !== undefined && { address: normalizedLocation.address }),
       organizerEmail,
       ...(registrationUrl !== undefined && { registrationUrl }),
       ...(registrationNote !== undefined && { registrationNote }),
@@ -202,7 +214,8 @@ export async function updateQuizDetailsAction(
         id: updated.id,
         title: updated.title,
         startsAt: updated.startsAt,
-        location: updated.location,
+        venueName: updated.venueName,
+        address: updated.address,
         organizerEmail: updated.organizerEmail,
         registrationUrl: updated.registrationUrl,
         registrationNote: updated.registrationNote,

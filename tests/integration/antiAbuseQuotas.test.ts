@@ -387,7 +387,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
       {
         title: "Unauth Quiz",
         startsAt: futureDate,
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       "spoofed-member-id"
@@ -404,7 +404,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
         {
           title: `Quota Quiz ${i + 1}`,
           startsAt: futureDate,
-          location: "Gent",
+          address: "Gent",
           maxTeamSize: 4,
         },
         otherMember.id
@@ -423,7 +423,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
     const eleventh = await createQuizAction({
       title: "Quota Quiz 11",
       startsAt: futureDate,
-      location: "Gent",
+      address: "Gent",
       maxTeamSize: 4,
     });
     expect(eleventh.success).toBe(false);
@@ -447,7 +447,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
       {
         title: "Open Cap Quiz 1",
         startsAt: futureDate,
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       member.id,
@@ -459,7 +459,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
       {
         title: "Open Cap Quiz 2",
         startsAt: futureDate,
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       member.id,
@@ -472,7 +472,7 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
         {
           title: "Open Cap Quiz 3",
           startsAt: futureDate,
-          location: "Gent",
+          address: "Gent",
           maxTeamSize: 4,
         },
         member.id,
@@ -487,13 +487,13 @@ describe("Anti-Abuse Quotas — Part 2: Quiz, Guest & Flyer Endpoint Quotas", ()
     const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     const quizA = await createQuiz(
-      { title: "Guest Quota Quiz A", startsAt: futureDate, location: "Gent", maxTeamSize: 4 },
+      { title: "Guest Quota Quiz A", startsAt: futureDate, address: "Gent", maxTeamSize: 4 },
       memberA.id
     );
     createdQuizIds.push(quizA.id);
 
     const quizB = await createQuiz(
-      { title: "Guest Quota Quiz B", startsAt: futureDate, location: "Antwerpen", maxTeamSize: 4 },
+      { title: "Guest Quota Quiz B", startsAt: futureDate, address: "Antwerpen", maxTeamSize: 4 },
       memberA.id
     );
     createdQuizIds.push(quizB.id);

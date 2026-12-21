@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("Adaptive Quiz Creation Form", () => {
-  it("omits AI scanning tab and directly shows manual form when capabilities.vision is false", () => {
+  it("omits AI scanning tab and Zoek adres button when vision and addressLookup are false, showing split address/venue inputs", () => {
     const html = renderToStaticMarkup(
       <CapabilitiesProvider
         capabilities={{
@@ -22,25 +22,26 @@ describe("Adaptive Quiz Creation Form", () => {
           emailRegistration: false,
           sharedGoogleCalendar: false,
           feedback: false,
+          addressLookup: false,
         }}
       >
         <QuizEntryForm />
       </CapabilitiesProvider>
     );
 
-    // AI scanning tab should not be present
     expect(html).not.toContain("Flyer Scannen");
     expect(html).not.toContain("Flyer analyseren met AI");
-    // Manual form fields should be immediately visible
+    expect(html).not.toContain("Zoek adres");
     expect(html).toContain("Titel");
     expect(html).toContain("Datum");
+    expect(html).toMatch(/<input[^>]*id="quiz-address-input"[^>]*maxLength="200"/);
+    expect(html).toMatch(/<input[^>]*id="quiz-venue-name-input"[^>]*maxLength="120"/);
     expect(html).toContain('id="quiz-registration-url-input"');
     expect(html).toContain('id="quiz-registration-note-input"');
-    // Flyer upload capability is still available for visual reference
     expect(html).toContain('type="file"');
   });
 
-  it("renders AI scanning tab when capabilities.vision is true", () => {
+  it("renders AI scanning tab and Zoek adres button when vision and addressLookup are true", () => {
     const html = renderToStaticMarkup(
       <CapabilitiesProvider
         capabilities={{
@@ -50,13 +51,14 @@ describe("Adaptive Quiz Creation Form", () => {
           emailRegistration: false,
           sharedGoogleCalendar: false,
           feedback: false,
+          addressLookup: true,
         }}
       >
         <QuizEntryForm />
       </CapabilitiesProvider>
     );
 
-    // AI scanning option tab should be present
     expect(html).toContain("Flyer Scannen");
+    expect(html).toContain("Zoek adres");
   });
 });

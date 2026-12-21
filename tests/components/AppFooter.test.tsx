@@ -22,6 +22,7 @@ vi.mock("@/features/capabilities", async () => {
       emailRegistration: false,
       sharedGoogleCalendar: false,
       feedback: false,
+      addressLookup: false,
     })),
   };
 });
@@ -67,6 +68,7 @@ describe("AppFooter & RootLayout version display", () => {
       emailRegistration: false,
       sharedGoogleCalendar: false,
       feedback: false,
+      addressLookup: false,
     });
 
     const element = await RootLayout({ children: <div>Child Content</div> });
@@ -84,6 +86,7 @@ describe("AppFooter & RootLayout version display", () => {
       emailRegistration: false,
       sharedGoogleCalendar: false,
       feedback: true,
+      addressLookup: false,
     });
 
     const element = await RootLayout({ children: <div>Child Content</div> });

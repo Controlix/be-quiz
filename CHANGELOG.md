@@ -5,6 +5,34 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.21.0] - 2026-12-21
+
+### Added
+
+- **Device-Aware 1-Tap Route Navigation on Quiz Detail (`#A.3`, `src/lib/quizLocation.ts`, `src/components/QuizDetailClient.tsx`):**
+  - Renders a clean 1-tap **Route** link beside the location whenever a quiz has a physical `address` (omitted when only `venueName` is set).
+  - Uses `geo:0,0?q=...` on Android to trigger the native OS app chooser and Google Maps (`https://www.google.com/maps/search/?api=1&query=...`) on iOS/Desktop (including iPadOS `Macintosh` touch detection) with deterministic SSR hydration.
+- **Optional Web-Grounded Address Lookup (`ENABLE_ADDRESS_LOOKUP`, `ADR 0019`, `src/features/addressLookup/`, `src/app/api/locations/lookup/route.ts`):**
+  - Added capability-gated `addressLookup` (`ENABLE_ADDRESS_LOOKUP=true` + Paid Tier 1 `GEMINI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY`) backed by Gemini `gemini-3.5-flash-lite` with live Google Search Grounding (`tools: [{ google_search: {} }]`).
+  - Added `POST /api/locations/lookup` enforcing `401` → `403` (`GUEST`) → `501` (disabled) → `400` (`venueName <= 120`, `address <= 200`) → `429` (`address_lookup_member`, 30 calls/hour) → `200`/`502`, plus a shared client helper (`src/lib/addressLookupClient.ts`) and optional **"Zoek adres"** button in `QuizMetadataFields` (`QuizEntryForm` & `EditQuizDialog`).
+  - Added optional post-OCR enrichment in `POST /api/quizzes/extract` (without double-charging `address_lookup_member`), returning `addressLookupNote` and preserving raw OCR output on misses or upstream errors.
+
+### Changed
+
+- **Separated `venueName` & `address` Data Model (`prisma/schema.prisma`, `src/services/quizService.ts`, `src/actions/quizActions.ts`, `src/lib/quizValidation.ts`):**
+  - Replaced `Quiz.location` with nullable `venueName` (`String?`) and `address` (`String?`) via versioned Prisma migration (`20261221232000_split_quiz_venue_and_address`), backfilling existing `location` rows into `address` without data loss and enforcing transactionally that at least one field remains non-empty on creates and partial updates.
+- **Clean Calendar Sync, WhatsApp Share, Flyer OCR & Split Form Inputs (`src/lib/ical.ts`, `src/lib/whatsapp.ts`, `src/features/calendar/shared/`, `src/services/visionService.ts`, `src/components/`):**
+  - Updated `.ics` export, "Add to Google Calendar" links, and Shared Google Calendar sync to place clean `address` in `LOCATION` (falling back to `venueName` only when `address` is empty) and `Zaal: <venueName>` in event descriptions when both exist; updated WhatsApp share text to display `venueName · address` and omit `"te ..."` when both are empty.
+  - Updated AI flyer OCR prompts/parsers (`visionService.ts` with legacy `location` fallback), `QuizMetadataFields`, `QuizEntryForm`, `EditQuizDialog`, `QuizCard` (preserving a single outer `<Link>` with zero nested `<a>` tags), `QuizzesDashboard`, and `ActionToolbar`.
+
+### Architectural Changes
+
+- **Core Domain Isolation & Contract Synchronization (`src/lib/jsonExtract.ts`, `docs/`):**
+  - Extracted shared linear-time `stripMarkdownJsonFence` into `src/lib/jsonExtract.ts` (`ADR 0015`) for both `visionService.ts` and `addressLookupService.ts`, while keeping `src/services/quizService.ts` 100% isolated from external lookup features (`ADR 0002`, `tests/features/core-isolation.test.ts`).
+  - Documented `ADR 0019`, updated `docs/api/openapi.yaml` (`/api/locations/lookup`, `VisionExtractionResponse`), `docs/database/schema.md`, `docs/architecture/overview.md`, `docs/infrastructure/backing-services.md`, `docs/deployment/overview.md`, `DEPLOYMENT.md`, `docker-compose.prod.yml`, and `.env.example`.
+
+---
+
 ## [v2.20.0] - 2026-12-21
 
 ### Security

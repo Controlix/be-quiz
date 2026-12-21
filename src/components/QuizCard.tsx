@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { formatEuropeanDateTime } from "@/lib/formatters";
+import { formatQuizLocationDisplay } from "@/lib/quizLocation";
 import { Calendar, MapPin, Users, CheckCircle, Clock, AlertTriangle } from "lucide-react";
 
 interface QuizCardQuiz {
   id: string;
   title: string;
   startsAt: Date;
-  location: string;
+  venueName?: string | null;
+  address?: string | null;
   entryFee?: string;
   status: "OPEN" | "CANCELLED" | "ARCHIVED";
   team: {
@@ -70,6 +72,7 @@ export function QuizCard({ quiz, rating }: Readonly<QuizCardProps>) {
   const isCancelled = quiz.status === "CANCELLED";
 
   const dateStr = formatEuropeanDateTime(quiz.startsAt);
+  const locationDisplay = formatQuizLocationDisplay(quiz);
 
   return (
     <Link href={`/quizzes/${quiz.id}`} className="block h-full min-w-0">
@@ -101,7 +104,7 @@ export function QuizCard({ quiz, rating }: Readonly<QuizCardProps>) {
             </div>
             <div className="flex min-w-0 items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              <span className="truncate">{quiz.location}</span>
+              <span className="truncate">{locationDisplay}</span>
             </div>
           </div>
         </div>

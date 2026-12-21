@@ -11,6 +11,7 @@ const disabledCapabilities = {
   emailRegistration: false,
   sharedGoogleCalendar: false,
   feedback: false,
+  addressLookup: false,
 };
 
 describe("Dashboard Header & Currency Symbols", () => {

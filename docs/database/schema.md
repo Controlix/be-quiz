@@ -54,7 +54,8 @@ erDiagram
         datetime startsAt "UTC timestamp"
         string timeZone "default: Europe/Brussels"
         int durationMinutes "default: 180"
-        string location
+        string venueName "nullable"
+        string address "nullable"
         string organizerEmail "nullable"
         string registrationUrl "nullable"
         string registrationNote "nullable"
@@ -183,7 +184,8 @@ Represents an organized quiz event.
   - `startsAt` (`DateTime`): UTC timestamp of quiz start.
   - `timeZone` (`String`, default: `"Europe/Brussels"`)
   - `durationMinutes` (`Int`, default: `180`)
-  - `location` (`String`)
+  - `venueName` (`String?`): Optional hall, room, school, café, or building name (e.g. `"Turnzaal"`). At least one of `venueName` or `address` must be non-empty.
+  - `address` (`String?`): Optional physical street address (e.g. `"Opwijksestraat 22, 9280 Lebbeke"`). Used as the primary geocoding location for calendar sync and 1-tap route navigation.
   - `organizerEmail` (`String?`)
   - `registrationUrl` (`String?`)
   - `registrationNote` (`String?`): Optional non-URL registration instructions (e.g., WhatsApp, phone, Facebook DM, or in-person signup).

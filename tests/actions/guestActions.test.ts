@@ -34,7 +34,7 @@ describe("guestActions Server Actions", () => {
       data: {
         title: "Future Action Quiz",
         startsAt: new Date(Date.now() + 86400000), // tomorrow
-        location: "Future Venue",
+        address: "Future Venue",
         createdById: adminCharlie.id,
       },
     });
@@ -50,7 +50,7 @@ describe("guestActions Server Actions", () => {
       data: {
         title: "Past Action Quiz",
         startsAt: new Date(Date.now() - 3600000), // 1 hour ago
-        location: "Past Venue",
+        address: "Past Venue",
         createdById: adminCharlie.id,
       },
     });

@@ -9,7 +9,7 @@ function TestConsumer() {
       vision:{String(caps.vision)},icalExport:{String(caps.icalExport)},whatsappShare:
       {String(caps.whatsappShare)},emailRegistration:{String(caps.emailRegistration)}
       ,sharedGoogleCalendar:{String(caps.sharedGoogleCalendar)},feedback:
-      {String(caps.feedback)}
+      {String(caps.feedback)},addressLookup:{String(caps.addressLookup)}
     </div>
   );
 }
@@ -23,6 +23,7 @@ describe("CapabilitiesContext", () => {
       emailRegistration: false,
       sharedGoogleCalendar: false,
       feedback: true,
+      addressLookup: true,
     };
 
     const html = renderToStaticMarkup(
@@ -32,14 +33,14 @@ describe("CapabilitiesContext", () => {
     );
 
     expect(html).toContain(
-      "vision:true,icalExport:false,whatsappShare:true,emailRegistration:false,sharedGoogleCalendar:false,feedback:true"
+      "vision:true,icalExport:false,whatsappShare:true,emailRegistration:false,sharedGoogleCalendar:false,feedback:true,addressLookup:true"
     );
   });
 
   it("returns default all-false capabilities when outside provider", () => {
     const html = renderToStaticMarkup(<TestConsumer />);
     expect(html).toContain(
-      "vision:false,icalExport:false,whatsappShare:false,emailRegistration:false,sharedGoogleCalendar:false,feedback:false"
+      "vision:false,icalExport:false,whatsappShare:false,emailRegistration:false,sharedGoogleCalendar:false,feedback:false,addressLookup:false"
     );
   });
 });

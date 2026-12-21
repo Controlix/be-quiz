@@ -5,4 +5,5 @@ export interface AppCapabilities {
   emailRegistration: boolean;
   sharedGoogleCalendar: boolean;
   feedback: boolean;
+  addressLookup: boolean;
 }

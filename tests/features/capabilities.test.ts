@@ -10,6 +10,7 @@ describe("Capability Registry", () => {
     expect(caps.emailRegistration).toBe(false);
     expect(caps.sharedGoogleCalendar).toBe(false);
     expect(caps.feedback).toBe(false);
+    expect(caps.addressLookup).toBe(false);
   });
 
   it("defaults sharedGoogleCalendar to false when env is unset", () => {
@@ -122,5 +123,37 @@ describe("Capability Registry", () => {
       POCKETBASE_FEEDBACK_TOKEN: "pb-intake-token",
     });
     expect(caps.feedback).toBe(true);
+  });
+
+  it("does NOT auto-enable addressLookup from GEMINI_API_KEY alone or with OPENAI_API_KEY only", () => {
+    expect(getCapabilities({ GEMINI_API_KEY: "test-gemini-key" }).addressLookup).toBe(false);
+    expect(
+      getCapabilities({
+        ENABLE_ADDRESS_LOOKUP: "true",
+        OPENAI_API_KEY: "test-openai-key",
+      }).addressLookup
+    ).toBe(false);
+    expect(
+      getCapabilities({
+        ENABLE_ADDRESS_LOOKUP: "true",
+        GEMINI_API_KEY: "   ",
+      }).addressLookup
+    ).toBe(false);
+  });
+
+  it("enables addressLookup only when ENABLE_ADDRESS_LOOKUP is 'true' and a Gemini key is set", () => {
+    expect(
+      getCapabilities({
+        ENABLE_ADDRESS_LOOKUP: "true",
+        GEMINI_API_KEY: "test-gemini-key",
+      }).addressLookup
+    ).toBe(true);
+
+    expect(
+      getCapabilities({
+        ENABLE_ADDRESS_LOOKUP: "true",
+        GOOGLE_GENERATIVE_AI_API_KEY: "test-google-key",
+      }).addressLookup
+    ).toBe(true);
   });
 });

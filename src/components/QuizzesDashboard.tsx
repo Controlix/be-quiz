@@ -10,7 +10,8 @@ export interface DashboardQuizItem {
   id: string;
   title: string;
   startsAt: Date | string;
-  location?: string;
+  venueName?: string | null;
+  address?: string | null;
   entryFee?: string | null;
   status: "OPEN" | "CANCELLED" | "ARCHIVED";
   team: {
@@ -101,7 +102,8 @@ function DashboardQuizList({
             id: quiz.id,
             title: quiz.title,
             startsAt: new Date(quiz.startsAt),
-            location: quiz.location ?? "",
+            venueName: quiz.venueName ?? null,
+            address: quiz.address ?? null,
             entryFee: quiz.entryFee || undefined,
             status: quiz.status,
             team: {

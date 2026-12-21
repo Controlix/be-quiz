@@ -10,6 +10,7 @@ const caps = {
   emailRegistration: false,
   sharedGoogleCalendar: false,
   feedback: false,
+  addressLookup: false,
 };
 
 function makeQuiz(overrides: Partial<any> = {}) {
@@ -18,7 +19,8 @@ function makeQuiz(overrides: Partial<any> = {}) {
     title: "Zomerquiz",
     startsAt: new Date(Date.now() + 86400000),
     durationMinutes: 180,
-    location: "Zaal Centrum",
+    venueName: "Zaal Centrum",
+    address: null,
     organizerEmail: "org@quiz.be",
     entryFee: "€20 / ploeg",
     status: "OPEN",
@@ -91,5 +93,52 @@ describe("QuizDetailClient Edit Trigger Visibility", () => {
     expect(html).toContain("Schrijf Ploeg In (Open Link)");
     expect(html).toContain("Google Formulier");
     expect(html).toContain("Of aan de toog");
+  });
+
+  it("renders separate venueName and address spans plus clean SSR 1-tap Route link without app-switcher clutter when address is present", () => {
+    const html = renderToStaticMarkup(
+      <CapabilitiesProvider capabilities={caps}>
+        <QuizDetailClient
+          quiz={makeQuiz({
+            venueName: "Turnzaal",
+            address: "Opwijksestraat 22, 9280 Lebbeke",
+          })}
+          currentMemberId="user-1"
+          isAdmin={false}
+        />
+      </CapabilitiesProvider>
+    );
+
+    expect(html).toContain("Turnzaal");
+    expect(html).toContain("Opwijksestraat 22, 9280 Lebbeke");
+    expect(html).toContain(
+      "https://www.google.com/maps/search/?api=1&amp;query=Opwijksestraat%2022%2C%209280%20Lebbeke"
+    );
+    expect(html).toContain("Route");
+    expect(html).not.toContain("Google Maps");
+    expect(html).not.toContain("Apple Maps");
+    expect(html).not.toContain("Waze");
+    expect(html).not.toContain("Standaard (Android)");
+  });
+
+  it("renders venueName and omits Route link entirely when address is null", () => {
+    const html = renderToStaticMarkup(
+      <CapabilitiesProvider capabilities={caps}>
+        <QuizDetailClient
+          quiz={makeQuiz({
+            venueName: "Bij Peter thuis",
+            address: null,
+          })}
+          currentMemberId="user-1"
+          isAdmin={false}
+        />
+      </CapabilitiesProvider>
+    );
+
+    expect(html).toContain("Bij Peter thuis");
+    expect(html).not.toContain("google.com/maps");
+    expect(html).not.toContain("maps.apple.com");
+    expect(html).not.toContain("waze.com");
+    expect(html).not.toContain(">Route<");
   });
 });

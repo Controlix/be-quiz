@@ -8,7 +8,7 @@ describe("Adaptive ActionToolbar", () => {
     quizId: "quiz-123",
     quizTitle: "Grote Quiz",
     quizDate: new Date("2026-11-15T20:00:00Z"),
-    location: "Gent",
+    address: "Gent",
     durationMinutes: 180,
     organizerEmail: "organizer@example.com",
     isRegistered: false,
@@ -28,6 +28,7 @@ describe("Adaptive ActionToolbar", () => {
           emailRegistration: false,
           sharedGoogleCalendar: false,
           feedback: false,
+          addressLookup: false,
         }}
       >
         <ActionToolbar {...defaultProps} />
@@ -56,6 +57,7 @@ describe("Adaptive ActionToolbar", () => {
           emailRegistration: true,
           sharedGoogleCalendar: false,
           feedback: false,
+          addressLookup: false,
         }}
       >
         <ActionToolbar {...defaultProps} />
@@ -81,6 +83,7 @@ describe("Adaptive ActionToolbar", () => {
           emailRegistration: false,
           sharedGoogleCalendar: false,
           feedback: false,
+          addressLookup: false,
         }}
       >
         <ActionToolbar
@@ -109,6 +112,7 @@ describe("Adaptive ActionToolbar", () => {
           emailRegistration: false,
           sharedGoogleCalendar: false,
           feedback: false,
+          addressLookup: false,
         }}
       >
         <ActionToolbar {...defaultProps} registrationUrl="javascript:alert(1)" />

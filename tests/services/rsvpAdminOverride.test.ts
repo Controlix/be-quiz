@@ -13,7 +13,7 @@ describe("adminOverrideAttend Service", () => {
       {
         title: "Attend Override Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id
@@ -51,7 +51,7 @@ describe("adminOverrideAttend Service", () => {
       {
         title: "Full Capacity Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 1,
       },
       admin.id
@@ -78,7 +78,7 @@ describe("adminOverrideAttend Service", () => {
       {
         title: "Never Responded Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 1,
       },
       admin.id
@@ -104,7 +104,7 @@ describe("adminOverrideAttend Service", () => {
       {
         title: "Preserve Queue Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 4,
       },
       admin.id

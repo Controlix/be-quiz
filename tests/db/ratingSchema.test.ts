@@ -11,7 +11,7 @@ describe("QuizRating Database Model", () => {
       data: {
         title: "Rating Schema Test Quiz",
         startsAt: new Date(Date.now() - 3600000),
-        location: "Test Venue",
+        address: "Test Venue",
         createdById: member.id,
       },
     });

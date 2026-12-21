@@ -12,6 +12,7 @@ const caps = {
   emailRegistration: true,
   sharedGoogleCalendar: false,
   feedback: false,
+  addressLookup: false,
 };
 
 function makeQuiz(overrides: Partial<any> = {}) {
@@ -20,7 +21,7 @@ function makeQuiz(overrides: Partial<any> = {}) {
     title: "Lockdown Quiz",
     startsAt: new Date(Date.now() - 3600000), // started 1h ago
     durationMinutes: 180,
-    location: "Gent",
+    address: "Gent",
     status: "OPEN",
     entryFee: null,
     team: {

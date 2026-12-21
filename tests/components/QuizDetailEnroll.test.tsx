@@ -11,7 +11,7 @@ describe("QuizDetailClient Admin Member Enrollment Trigger", () => {
     id: "quiz-1",
     title: "Pubquiz",
     startsAt: new Date(Date.now() + 86400000),
-    location: "Gent",
+    address: "Gent",
     durationMinutes: 180,
     entryFee: null,
     team: {
@@ -31,6 +31,7 @@ describe("QuizDetailClient Admin Member Enrollment Trigger", () => {
     emailRegistration: false,
     sharedGoogleCalendar: false,
     feedback: false,
+    addressLookup: false,
   };
 
   it("renders + Teamlid toevoegen beside + Gast toevoegen for admins", () => {

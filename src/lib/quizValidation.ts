@@ -1,3 +1,4 @@
+import { hasValidQuizLocation } from "@/lib/quizLocation";
 import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 
 export interface QuizValidationResult {
@@ -20,9 +21,32 @@ function isValidEmailAddress(email: string): boolean {
   return domain.length > 2 && dotIndex > 0 && !domain.endsWith(".");
 }
 
+function validateLocationFields(
+  data: {
+    venueName?: string | null;
+    address?: string | null;
+    requireLocation?: boolean;
+  },
+  errors: Record<string, string>
+): void {
+  if (typeof data.venueName === "string" && data.venueName.trim().length > 120) {
+    errors.venueName = "Zaalnaam mag maximaal 120 tekens bevatten";
+  }
+
+  if (typeof data.address === "string" && data.address.trim().length > 200) {
+    errors.address = "Adres mag maximaal 200 tekens bevatten";
+  }
+
+  if (data.requireLocation !== false && !hasValidQuizLocation(data)) {
+    errors.location = "Vul minstens een adres of zaalnaam in";
+  }
+}
+
 export function validateQuizFields(data: {
   title?: string;
-  location?: string;
+  venueName?: string | null;
+  address?: string | null;
+  requireLocation?: boolean;
   organizerEmail?: string | null;
   registrationUrl?: string | null;
   registrationNote?: string | null;
@@ -34,9 +58,7 @@ export function validateQuizFields(data: {
     errors.title = "Titel mag maximaal 100 tekens bevatten";
   }
 
-  if (data.location && data.location.trim().length > 120) {
-    errors.location = "Locatie mag maximaal 120 tekens bevatten";
-  }
+  validateLocationFields(data, errors);
 
   if (data.entryFee && data.entryFee.trim().length > 40) {
     errors.entryFee = "Inschrijfgeld mag maximaal 40 tekens bevatten";

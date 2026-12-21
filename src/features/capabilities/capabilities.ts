@@ -3,9 +3,11 @@ import { AppCapabilities } from "./types";
 export function getCapabilities(
   env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
 ): AppCapabilities {
-  const hasAiKey = Boolean(
-    env.GEMINI_API_KEY || env.OPENAI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY || env.AI_API_KEY
+  const hasGeminiKey = Boolean(
+    env.GEMINI_API_KEY?.trim() || env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()
   );
+
+  const hasAiKey = Boolean(hasGeminiKey || env.OPENAI_API_KEY?.trim() || env.AI_API_KEY?.trim());
 
   const hasGoogleCalendarCreds = Boolean(
     env.GOOGLE_CALENDAR_ID &&
@@ -22,5 +24,6 @@ export function getCapabilities(
     feedback:
       env.ENABLE_FEEDBACK === "true" &&
       Boolean(env.POCKETBASE_FEEDBACK_URL?.trim() && env.POCKETBASE_FEEDBACK_TOKEN?.trim()),
+    addressLookup: env.ENABLE_ADDRESS_LOOKUP === "true" && hasGeminiKey,
   };
 }

@@ -10,6 +10,7 @@ const defaultCapabilities: AppCapabilities = {
   emailRegistration: false,
   sharedGoogleCalendar: false,
   feedback: false,
+  addressLookup: false,
 };
 
 const CapabilitiesContext = createContext<AppCapabilities>(defaultCapabilities);

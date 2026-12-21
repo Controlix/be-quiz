@@ -7,11 +7,14 @@ import { useCapabilities } from "@/features/capabilities";
 import { getErrorMessage } from "@/lib/errors";
 
 interface FlyerUploaderProps {
-  onExtractionComplete: (result: VisionExtractionResult & { flyerImageUrl?: string }) => void;
+  onExtractionComplete: (
+    result: VisionExtractionResult & { flyerImageUrl?: string; addressLookupNote?: string | null }
+  ) => void;
 }
 
 type FlyerUploadApiResponse = VisionExtractionResult & {
   flyerImageUrl?: string;
+  addressLookupNote?: string | null;
 };
 
 function resizeImageCanvas(file: File): Promise<Blob> {

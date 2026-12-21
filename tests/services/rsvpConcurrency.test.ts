@@ -11,7 +11,7 @@ describe("RSVP Concurrency & FIFO Waitlist", () => {
       {
         title: "Concurrency Quiz",
         startsAt: new Date(Date.now() + 86400000),
-        location: "Gent",
+        address: "Gent",
         maxTeamSize: 2,
       },
       admin.id

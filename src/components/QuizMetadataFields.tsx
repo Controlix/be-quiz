@@ -1,7 +1,14 @@
 "use client";
 
 import React from "react";
+import { Loader2, Search } from "lucide-react";
+import { useCapabilities } from "@/features/capabilities";
 import { formatEuropeanDateString, formatEuropeanTimeString } from "@/lib/formatters";
+
+export interface AddressLookupStatus {
+  tone: "success" | "info" | "error";
+  message: string;
+}
 
 export interface QuizMetadataFieldsProps {
   title: string;
@@ -10,8 +17,13 @@ export interface QuizMetadataFieldsProps {
   onDateChange: (value: string) => void;
   time: string;
   onTimeChange: (value: string) => void;
-  location: string;
-  onLocationChange: (value: string) => void;
+  address: string;
+  onAddressChange: (value: string) => void;
+  venueName: string;
+  onVenueNameChange: (value: string) => void;
+  onLookupAddress?: () => void;
+  isLookingUp?: boolean;
+  lookupStatus?: AddressLookupStatus | null;
   organizerEmail: string;
   onOrganizerEmailChange: (value: string) => void;
   registrationUrl: string;
@@ -27,6 +39,17 @@ export interface QuizMetadataFieldsProps {
   teamSizeControl?: React.ReactNode;
 }
 
+function getLookupStatusClass(tone: AddressLookupStatus["tone"]): string {
+  switch (tone) {
+    case "error":
+      return "text-red-700";
+    case "success":
+      return "text-emerald-700";
+    case "info":
+      return "text-slate-600";
+  }
+}
+
 export function QuizMetadataFields({
   title,
   onTitleChange,
@@ -34,8 +57,13 @@ export function QuizMetadataFields({
   onDateChange,
   time,
   onTimeChange,
-  location,
-  onLocationChange,
+  address,
+  onAddressChange,
+  venueName,
+  onVenueNameChange,
+  onLookupAddress,
+  isLookingUp = false,
+  lookupStatus = null,
   organizerEmail,
   onOrganizerEmailChange,
   registrationUrl,
@@ -50,6 +78,10 @@ export function QuizMetadataFields({
   disabled = false,
   teamSizeControl,
 }: Readonly<QuizMetadataFieldsProps>) {
+  const { addressLookup } = useCapabilities();
+  const isLocationMissing = missingFields.includes("location");
+  const canLookup = Boolean(address.trim() || venueName.trim());
+
   return (
     <>
       {/* Title */}
@@ -111,31 +143,77 @@ export function QuizMetadataFields({
         </div>
       </div>
 
-      {/* Location & Optional Team Size */}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="flex-1">
-          <label
-            htmlFor="quiz-location-input"
-            className="mb-1 block text-xs font-bold text-slate-700"
-          >
-            Locatie / Zaal *
-          </label>
-          <input
-            id="quiz-location-input"
-            type="text"
-            maxLength={120}
-            disabled={disabled}
-            value={location}
-            onChange={(e) => onLocationChange(e.target.value)}
-            placeholder="bv. Zaal Centrum, Gent"
-            className={`w-full rounded-xl border p-2 text-sm disabled:opacity-60 ${
-              missingFields.includes("location")
-                ? "border-red-500 bg-red-50/30"
-                : "border-slate-200"
-            }`}
-          />
+      {/* Address, Venue Name & Optional Team Size */}
+      <div className="space-y-2">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex-1">
+            <label
+              htmlFor="quiz-address-input"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
+              Adres
+            </label>
+            <input
+              id="quiz-address-input"
+              type="text"
+              maxLength={200}
+              disabled={disabled}
+              value={address}
+              onChange={(e) => onAddressChange(e.target.value)}
+              placeholder="bv. Opwijksestraat 22, 9280 Lebbeke"
+              className={`w-full rounded-xl border p-2 text-sm disabled:opacity-60 ${
+                isLocationMissing ? "border-red-500 bg-red-50/30" : "border-slate-200"
+              }`}
+            />
+          </div>
+          {teamSizeControl}
         </div>
-        {teamSizeControl}
+
+        <div>
+          <label
+            htmlFor="quiz-venue-name-input"
+            className="mb-1 block text-xs font-medium text-slate-600"
+          >
+            Zaal / Locatienaam (optioneel)
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              id="quiz-venue-name-input"
+              type="text"
+              maxLength={120}
+              disabled={disabled}
+              value={venueName}
+              onChange={(e) => onVenueNameChange(e.target.value)}
+              placeholder="bv. Turnzaal, Zaal De Kring, Bij Peter thuis"
+              className={`w-full rounded-xl border p-2 text-sm disabled:opacity-60 ${
+                isLocationMissing ? "border-red-500 bg-red-50/30" : "border-slate-200"
+              }`}
+            />
+            {addressLookup && onLookupAddress && (
+              <button
+                type="button"
+                onClick={onLookupAddress}
+                disabled={disabled || isLookingUp || !canLookup}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isLookingUp ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+                ) : (
+                  <Search className="h-3.5 w-3.5 text-blue-600" />
+                )}
+                <span>{isLookingUp ? "Zoeken..." : "Zoek adres"}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <p className="text-[11px] text-slate-500">Vul minstens een adres of zaalnaam in.</p>
+
+        {lookupStatus && (
+          <p className={`text-xs font-medium ${getLookupStatusClass(lookupStatus.tone)}`}>
+            {lookupStatus.message}
+          </p>
+        )}
       </div>
 
       {/* Contact Email & Fee */}

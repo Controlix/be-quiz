@@ -19,7 +19,7 @@ describe("Empty Dashboard State", () => {
             id: "quiz-1",
             title: "Herfstquiz",
             startsAt: new Date(Date.now() + 86_400_000),
-            location: "Gent",
+            address: "Gent",
             status: "OPEN",
             team: {
               name: "Onze Quizploeg",

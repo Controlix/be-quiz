@@ -10,6 +10,7 @@ const baseCapabilities = {
   emailRegistration: true,
   sharedGoogleCalendar: false,
   feedback: false,
+  addressLookup: false,
 };
 
 const baseProps = {

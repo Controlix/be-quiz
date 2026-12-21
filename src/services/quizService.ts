@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { Quiz, Team } from "@prisma/client";
 import { domainEvents } from "@/lib/events";
+import { hasValidQuizLocation, normalizeLocationParts } from "@/lib/quizLocation";
 import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 
 export async function getConfiguredTeamName(): Promise<string | null> {
@@ -50,7 +51,8 @@ export interface CreateQuizInput {
   startsAt: Date;
   timeZone?: string;
   durationMinutes?: number;
-  location: string;
+  venueName?: string | null;
+  address?: string | null;
   maxTeamSize: number;
   organizerEmail?: string;
   registrationUrl?: string;
@@ -65,6 +67,14 @@ export async function createQuiz(
   creatorId: string,
   options?: { maxOpenQuizzes?: number }
 ): Promise<Quiz & { team: Team }> {
+  const normalizedLocation = normalizeLocationParts({
+    venueName: data.venueName,
+    address: data.address,
+  });
+  if (!hasValidQuizLocation(normalizedLocation)) {
+    throw new Error("Vul minstens een adres of zaalnaam in");
+  }
+
   const urlCheck = normalizeRegistrationUrl(data.registrationUrl);
   if (urlCheck.error) {
     throw new Error(urlCheck.error);
@@ -99,7 +109,8 @@ export async function createQuiz(
         startsAt: data.startsAt,
         timeZone: data.timeZone || "Europe/Brussels",
         durationMinutes: data.durationMinutes || 180,
-        location: data.location,
+        venueName: normalizedLocation.venueName,
+        address: normalizedLocation.address,
         organizerEmail: data.organizerEmail,
         registrationUrl: urlCheck.url,
         registrationNote,
@@ -173,7 +184,8 @@ export interface UpdateQuizDetailsInput {
   startsAt?: Date;
   timeZone?: string;
   durationMinutes?: number;
-  location?: string;
+  venueName?: string | null;
+  address?: string | null;
   organizerEmail?: string | null;
   registrationUrl?: string | null;
   registrationNote?: string | null;
@@ -208,6 +220,63 @@ function normalizeRegistrationFields(data: UpdateQuizDetailsInput): {
   return { registrationUrl, registrationNote };
 }
 
+async function resolveUpdatedLocationFields(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  quizId: string,
+  data: UpdateQuizDetailsInput
+): Promise<{ venueName?: string | null; address?: string | null }> {
+  if (data.venueName === undefined && data.address === undefined) {
+    return {};
+  }
+
+  const existing = await tx.quiz.findUniqueOrThrow({
+    where: { id: quizId },
+    select: { venueName: true, address: true },
+  });
+  const providedLocation = normalizeLocationParts({
+    venueName: data.venueName,
+    address: data.address,
+  });
+
+  const nextVenueName =
+    data.venueName !== undefined ? providedLocation.venueName : existing.venueName;
+  const nextAddress = data.address !== undefined ? providedLocation.address : existing.address;
+
+  if (!hasValidQuizLocation({ venueName: nextVenueName, address: nextAddress })) {
+    throw new Error("Vul minstens een adres of zaalnaam in");
+  }
+
+  return {
+    ...(data.venueName !== undefined && { venueName: nextVenueName }),
+    ...(data.address !== undefined && { address: nextAddress }),
+  };
+}
+
+function buildQuizUpdateData(
+  data: UpdateQuizDetailsInput,
+  locationUpdate: { venueName?: string | null; address?: string | null },
+  normalizedRegistrationUrl: string | null | undefined,
+  normalizedRegistrationNote: string | null | undefined
+) {
+  return {
+    ...(data.title !== undefined && { title: data.title }),
+    ...(data.startsAt !== undefined && { startsAt: data.startsAt }),
+    ...(data.timeZone !== undefined && { timeZone: data.timeZone }),
+    ...(data.durationMinutes !== undefined && { durationMinutes: data.durationMinutes }),
+    ...locationUpdate,
+    ...(data.organizerEmail !== undefined && { organizerEmail: data.organizerEmail }),
+    ...(normalizedRegistrationUrl !== undefined && {
+      registrationUrl: normalizedRegistrationUrl,
+    }),
+    ...(normalizedRegistrationNote !== undefined && {
+      registrationNote: normalizedRegistrationNote,
+    }),
+    ...(data.entryFee !== undefined && { entryFee: data.entryFee }),
+    ...(data.notes !== undefined && { notes: data.notes }),
+    ...(data.flyerImageUrl !== undefined && { flyerImageUrl: data.flyerImageUrl }),
+  };
+}
+
 export async function updateQuizDetails(
   quizId: string,
   data: UpdateQuizDetailsInput
@@ -217,33 +286,28 @@ export async function updateQuizDetails(
     registrationNote: normalizedRegistrationNote,
   } = normalizeRegistrationFields(data);
 
-  const quiz = await prisma.quiz.update({
-    where: { id: quizId },
-    data: {
-      ...(data.title !== undefined && { title: data.title }),
-      ...(data.startsAt !== undefined && { startsAt: data.startsAt }),
-      ...(data.timeZone !== undefined && { timeZone: data.timeZone }),
-      ...(data.durationMinutes !== undefined && { durationMinutes: data.durationMinutes }),
-      ...(data.location !== undefined && { location: data.location }),
-      ...(data.organizerEmail !== undefined && { organizerEmail: data.organizerEmail }),
-      ...(normalizedRegistrationUrl !== undefined && {
-        registrationUrl: normalizedRegistrationUrl,
-      }),
-      ...(normalizedRegistrationNote !== undefined && {
-        registrationNote: normalizedRegistrationNote,
-      }),
-      ...(data.entryFee !== undefined && { entryFee: data.entryFee }),
-      ...(data.notes !== undefined && { notes: data.notes }),
-      ...(data.flyerImageUrl !== undefined && { flyerImageUrl: data.flyerImageUrl }),
-    },
-  });
+  const quiz = await prisma.$transaction(async (tx) => {
+    const locationUpdate = await resolveUpdatedLocationFields(tx, quizId, data);
 
-  if (data.maxTeamSize !== undefined) {
-    await prisma.team.updateMany({
-      where: { quizId },
-      data: { maxTeamSize: data.maxTeamSize },
+    const updatedQuiz = await tx.quiz.update({
+      where: { id: quizId },
+      data: buildQuizUpdateData(
+        data,
+        locationUpdate,
+        normalizedRegistrationUrl,
+        normalizedRegistrationNote
+      ),
     });
-  }
+
+    if (data.maxTeamSize !== undefined) {
+      await tx.team.updateMany({
+        where: { quizId },
+        data: { maxTeamSize: data.maxTeamSize },
+      });
+    }
+
+    return updatedQuiz;
+  });
 
   domainEvents.emit({
     type: "quiz.details_updated",

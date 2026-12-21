@@ -27,11 +27,12 @@ graph TD
     subgraph NextServer["Backend (Next.js Server Runtime)"]
         RSC["React Server Components<br/>(Layouts & Pages)"]
         Actions["Server Actions<br/>(Form Mutations & Auth Cookies)"]
-        RouteHandlers["Route Handlers<br/>(Calendar .ics & Flyer OCR)"]
+        RouteHandlers["Route Handlers<br/>(Calendar .ics, Flyer OCR & Address Lookup)"]
 
         subgraph ServerFeatures["Server Feature Modules"]
             ServerCaps["getCapabilities()<br/>(features/capabilities)"]
             VisionMod["AI Flyer OCR<br/>(features/vision)"]
+            AddressMod["Address Lookup Grounding<br/>(features/addressLookup)"]
             CalMod["iCal Feed Generator<br/>(features/calendar)"]
             SharedCalMod["Shared Google Calendar Sync<br/>(features/calendar/shared)"]
         end
@@ -71,6 +72,7 @@ graph TD
     Actions --> CoreServices
     Actions -.->|Append-Only Intake (ENABLE_FEEDBACK)| PocketBase
     RouteHandlers --> VisionMod
+    RouteHandlers --> AddressMod
     RouteHandlers --> CalMod
 
     %% Event Bus & Decoupled Integrations
@@ -80,6 +82,7 @@ graph TD
     SharedCalMod -.->|Service Account REST| GoogleCalendarAPI
 
     VisionMod -.-> AIModels
+    AddressMod -.-> AIModels
     VisionMod -.-> StorageTarget
     CoreServices --> CoreLib
     PrismaClient --> Postgres
@@ -112,7 +115,7 @@ The application cleanly partitions responsibilities between code executing in th
   - Manages cryptographic session tokens and secure HTTP-only cookies (`auth.ts`, `crypto.ts`).
 - **Route Handlers (`src/app/api/` & `src/app/uploads/`):**
   - Dynamic calendar feed generation (`/api/quizzes/[id]/calendar.ics`) streaming standard `.ics` payloads.
-  - Flyer image upload endpoint (`/api/quizzes/upload-flyer`) and AI flyer OCR extraction endpoint (`/api/quizzes/extract`).
+  - Flyer image upload endpoint (`/api/quizzes/upload-flyer`), AI flyer OCR extraction endpoint (`/api/quizzes/extract`), and web-grounded Belgian venue/address lookup endpoint (`/api/locations/lookup`).
   - Runtime local upload serving (`/uploads/[...path]`) streaming persisted images from `public/uploads/` in standalone container deployments.
 - **Domain Services (`src/services/`):**
   - Contains all business rules, waitlist algorithms, roster limits, payment state transitions, and transactional queries (`rsvpService`, `quizService`, `paymentService`, `registrationService`).
@@ -165,19 +168,21 @@ The application cleanly partitions responsibilities between code executing in th
 
 The **Capability Registry (`src/features/capabilities/`)** manages modular auxiliary integrations. Every optional integration defaults to `false` and requires explicit opt-in via environment variables.
 
-| Capability                 | Property (`AppCapabilities`) | Environment Variable                                                                  | Default | UI Impact when Disabled                                                                        | API Route Behavior                                                           |
-| :------------------------- | :--------------------------- | :------------------------------------------------------------------------------------ | :------ | :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| **AI Flyer Vision**        | `vision`                     | `ENABLE_AI_VISION=true` (plus valid `GEMINI_API_KEY` or `OPENAI_API_KEY`)             | `false` | Flyer dropzone, camera upload, and AI extraction prompt omitted; clean manual entry form shown | `POST /api/quizzes/extract` returns `501 Not Implemented`                    |
-| **iCal / Calendar Export** | `icalExport`                 | `ENABLE_ICAL_EXPORT=true`                                                             | `false` | `.ics` download link and "Add to Google Calendar" button hidden in `ActionToolbar`             | `GET /api/quizzes/[id]/calendar.ics` returns `501 Not Implemented`           |
-| **Shared Google Calendar** | `sharedGoogleCalendar`       | `ENABLE_SHARED_GOOGLE_CALENDAR=true` (with valid Google credentials)                  | `false` | No direct button needed; background sync subscriber is not attached                            | N/A (background push)                                                        |
-| **WhatsApp Lineup Share**  | `whatsappShare`              | `ENABLE_WHATSAPP_SHARE=true`                                                          | `false` | "Deel via WhatsApp" action button hidden in `ActionToolbar`                                    | N/A (client-side deep link)                                                  |
-| **Email Registration**     | `emailRegistration`          | `ENABLE_EMAIL_REGISTRATION=true`                                                      | `false` | "Mail Inschrijving" action button hidden in `ActionToolbar`                                    | N/A (client-side mailto link)                                                |
-| **External Feedback**      | `feedback`                   | `ENABLE_FEEDBACK=true` (plus `POCKETBASE_FEEDBACK_URL` & `POCKETBASE_FEEDBACK_TOKEN`) | `false` | Floating `FeedbackWidget` omitted from layout (`ADR 0016`)                                     | `submitFeedbackAction` rejects with `"Feedback is momenteel uitgeschakeld."` |
+| Capability                 | Property (`AppCapabilities`) | Environment Variable                                                                   | Default | UI Impact when Disabled                                                                              | API Route Behavior                                                                                  |
+| :------------------------- | :--------------------------- | :------------------------------------------------------------------------------------- | :------ | :--------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| **AI Flyer Vision**        | `vision`                     | `ENABLE_AI_VISION=true` (plus valid `GEMINI_API_KEY` or `OPENAI_API_KEY`)              | `false` | Flyer dropzone, camera upload, and AI extraction prompt omitted; clean manual entry form shown       | `POST /api/quizzes/extract` returns `501 Not Implemented`                                           |
+| **iCal / Calendar Export** | `icalExport`                 | `ENABLE_ICAL_EXPORT=true`                                                              | `false` | `.ics` download link and "Add to Google Calendar" button hidden in `ActionToolbar`                   | `GET /api/quizzes/[id]/calendar.ics` returns `501 Not Implemented`                                  |
+| **Shared Google Calendar** | `sharedGoogleCalendar`       | `ENABLE_SHARED_GOOGLE_CALENDAR=true` (with valid Google credentials)                   | `false` | No direct button needed; background sync subscriber is not attached                                  | N/A (background push)                                                                               |
+| **WhatsApp Lineup Share**  | `whatsappShare`              | `ENABLE_WHATSAPP_SHARE=true`                                                           | `false` | "Deel via WhatsApp" action button hidden in `ActionToolbar`                                          | N/A (client-side deep link)                                                                         |
+| **Email Registration**     | `emailRegistration`          | `ENABLE_EMAIL_REGISTRATION=true`                                                       | `false` | "Mail Inschrijving" action button hidden in `ActionToolbar`                                          | N/A (client-side mailto link)                                                                       |
+| **External Feedback**      | `feedback`                   | `ENABLE_FEEDBACK=true` (plus `POCKETBASE_FEEDBACK_URL` & `POCKETBASE_FEEDBACK_TOKEN`)  | `false` | Floating `FeedbackWidget` omitted from layout (`ADR 0016`)                                           | `submitFeedbackAction` rejects with `"Feedback is momenteel uitgeschakeld."`                        |
+| **Address Lookup**         | `addressLookup`              | `ENABLE_ADDRESS_LOOKUP=true` (plus `GEMINI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY`) | `false` | `"Zoek adres"` lookup button omitted from `QuizMetadataFields`; manual entry unaffected (`ADR 0019`) | `POST /api/locations/lookup` returns `501 Not Implemented`; `/api/quizzes/extract` skips enrichment |
 
 - **Server Resolution:** Evaluated via `getCapabilities(env?: NodeJS.ProcessEnv)`.
 - **Client Resolution:** Hydrated via `useCapabilities()` hook / context provider.
 - **Adaptive UI Invariant:** When auxiliary buttons are disabled, the UI layout gracefully contracts to display only the core Payment and Registration controls without empty gaps or placeholder cards.
 - **AI Flyer Extraction (`src/features/vision/`):** Optional module analyzing event flyers with multi-modal AI to extract event details.
+- **Web-Grounded Address Lookup (`src/features/addressLookup/`):** Optional module (`ADR 0019`) enriching flyer OCR and powering manual `"Zoek adres"` lookups via Gemini `gemini-3.5-flash-lite` + `google_search` grounding without creating any dependency from `src/services/`.
 - **Calendar & Sharing Helpers (`src/features/calendar/`, `src/features/sharing/`):** Optional modules for `.ics` calendar generation, WhatsApp lineup formatting, and email registration links.
 
 ### 4.4 Domain Event Bus & Asynchronous Decoupled Subscribers (`src/lib/events/`)

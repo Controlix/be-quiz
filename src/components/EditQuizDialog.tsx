@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { AlertCircle, Pencil, X } from "lucide-react";
-import { QuizMetadataFields } from "@/components/QuizMetadataFields";
+import { AddressLookupStatus, QuizMetadataFields } from "@/components/QuizMetadataFields";
+import { requestAddressLookup } from "@/lib/addressLookupClient";
+import { hasValidQuizLocation } from "@/lib/quizLocation";
 import { validateQuizFields } from "@/lib/quizValidation";
 import { normalizeRegistrationUrl } from "@/lib/registrationChannels";
 import { formatStructuredEntryFee, parseStructuredEntryFee } from "@/services/quizService";
@@ -13,7 +15,8 @@ import type { UpdateQuizMetadataInput } from "@/actions/quizActions";
 export interface EditableQuizMetadata {
   title: string;
   startsAt: Date | string;
-  location: string;
+  venueName: string | null;
+  address: string | null;
   organizerEmail: string | null;
   registrationUrl?: string | null;
   registrationNote?: string | null;
@@ -38,7 +41,10 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: Readonly<EditQuizDialo
   const [title, setTitle] = useState(quiz.title);
   const [date, setDate] = useState(formatEuropeanDate(quiz.startsAt));
   const [time, setTime] = useState(formatEuropeanTime(quiz.startsAt));
-  const [location, setLocation] = useState(quiz.location);
+  const [address, setAddress] = useState(quiz.address ?? "");
+  const [venueName, setVenueName] = useState(quiz.venueName ?? "");
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [lookupStatus, setLookupStatus] = useState<AddressLookupStatus | null>(null);
   const [organizerEmail, setOrganizerEmail] = useState(quiz.organizerEmail ?? "");
   const [registrationUrl, setRegistrationUrl] = useState(quiz.registrationUrl ?? "");
   const [registrationNote, setRegistrationNote] = useState(quiz.registrationNote ?? "");
@@ -48,15 +54,44 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: Readonly<EditQuizDialo
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const isBusy = isSubmitting || isLookingUp;
+
+  const handleClose = () => {
+    if (isBusy) return;
+    setLookupStatus(null);
+    setErrorBanner(null);
+    onClose();
+  };
+
+  const handleLookupAddress = async () => {
+    if (isBusy) return;
+    if (!address.trim() && !venueName.trim()) return;
+
+    setIsLookingUp(true);
+    setLookupStatus(null);
+    try {
+      const outcome = await requestAddressLookup({ venueName, address });
+      if (outcome.found) {
+        if (outcome.address) setAddress(outcome.address);
+        if (outcome.venueName) setVenueName(outcome.venueName);
+        setMissingFields((prev) => prev.filter((f) => f !== "location"));
+      }
+      setLookupStatus(outcome.status);
+    } finally {
+      setIsLookingUp(false);
+    }
+  };
+
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isBusy) return;
     setErrorBanner(null);
 
     const missing: string[] = [];
     if (!title.trim()) missing.push("title");
     if (!date.trim()) missing.push("date");
     if (!time.trim()) missing.push("time");
-    if (!location.trim()) missing.push("location");
+    if (!hasValidQuizLocation({ venueName, address })) missing.push("location");
 
     if (missing.length > 0) {
       setMissingFields(missing);
@@ -68,7 +103,9 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: Readonly<EditQuizDialo
 
     const validation = validateQuizFields({
       title,
-      location,
+      venueName,
+      address,
+      requireLocation: true,
       organizerEmail,
       registrationUrl,
       registrationNote,
@@ -96,12 +133,14 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: Readonly<EditQuizDialo
       await onSave({
         title: title.trim(),
         startsAt: parsedDate,
-        location: location.trim(),
+        venueName: venueName.trim() || null,
+        address: address.trim() || null,
         organizerEmail: normalizedEmail,
         registrationUrl: normalizedRegistrationUrl,
         registrationNote: normalizedRegistrationNote,
         entryFee: formattedFee,
       });
+      setLookupStatus(null);
       onClose();
     } catch (err: unknown) {
       setErrorBanner(getErrorMessage(err, "Fout bij opslaan van quizgegevens."));
@@ -122,8 +161,8 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: Readonly<EditQuizDialo
           </div>
           <button
             type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
+            onClick={handleClose}
+            disabled={isBusy}
             aria-label="Sluiten"
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
           >
@@ -160,11 +199,23 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: Readonly<EditQuizDialo
               setTime(value);
               setMissingFields((prev) => prev.filter((f) => f !== "time"));
             }}
-            location={location}
-            onLocationChange={(value) => {
-              setLocation(value);
+            address={address}
+            onAddressChange={(value) => {
+              setAddress(value);
+              setLookupStatus(null);
               setMissingFields((prev) => prev.filter((f) => f !== "location"));
             }}
+            venueName={venueName}
+            onVenueNameChange={(value) => {
+              setVenueName(value);
+              setLookupStatus(null);
+              setMissingFields((prev) => prev.filter((f) => f !== "location"));
+            }}
+            onLookupAddress={() => {
+              void handleLookupAddress();
+            }}
+            isLookingUp={isLookingUp}
+            lookupStatus={lookupStatus}
             organizerEmail={organizerEmail}
             onOrganizerEmailChange={setOrganizerEmail}
             registrationUrl={registrationUrl}
@@ -176,21 +227,21 @@ function EditQuizDialogContent({ quiz, onClose, onSave }: Readonly<EditQuizDialo
             entryFeeUnit={entryFeeUnit}
             onEntryFeeUnitChange={setEntryFeeUnit}
             missingFields={missingFields}
-            disabled={isSubmitting}
+            disabled={isBusy}
           />
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
+              onClick={handleClose}
+              disabled={isBusy}
               className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
               Annuleren
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isBusy}
               className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50"
             >
               {isSubmitting ? "Opslaan..." : "Opslaan"}

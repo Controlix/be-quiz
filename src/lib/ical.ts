@@ -1,3 +1,5 @@
+import { getCalendarLocation, normalizeLocationParts } from "@/lib/quizLocation";
+
 function formatIcsDate(date: Date): string {
   return date
     .toISOString()
@@ -18,7 +20,14 @@ function foldLine(line: string): string {
 }
 
 export function generateIcsCalendar(
-  quiz: { id: string; title: string; startsAt: Date; durationMinutes: number; location: string },
+  quiz: {
+    id: string;
+    title: string;
+    startsAt: Date;
+    durationMinutes: number;
+    venueName?: string | null;
+    address?: string | null;
+  },
   team: { name: string; paidAt: Date | null }
 ): string {
   const startDate = new Date(quiz.startsAt);
@@ -30,7 +39,14 @@ export function generateIcsCalendar(
   const appHost = process.env.APP_URL ? new URL(process.env.APP_URL).hostname : "be-quiz.local";
   const uid = `quiz-${quiz.id}@${appHost}`;
   const paidStatus = team.paidAt ? "Betaald" : "Nog niet betaald";
-  const description = `Ploeg: ${team.name}\\nInschrijvingsgeld: ${paidStatus}`;
+  const { venueName, address } = normalizeLocationParts(quiz);
+  const calendarLocation = getCalendarLocation(quiz);
+  const descriptionParts = [
+    venueName && address ? `Zaal: ${venueName}` : null,
+    `Ploeg: ${team.name}`,
+    `Inschrijvingsgeld: ${paidStatus}`,
+  ].filter((part): part is string => Boolean(part));
+  const description = descriptionParts.join("\\n");
 
   const lines = [
     "BEGIN:VCALENDAR",
@@ -44,7 +60,7 @@ export function generateIcsCalendar(
     `DTSTART:${startStr}`,
     `DTEND:${endStr}`,
     foldLine(`SUMMARY:${quiz.title}`),
-    foldLine(`LOCATION:${quiz.location}`),
+    foldLine(`LOCATION:${calendarLocation}`),
     foldLine(`DESCRIPTION:${description}`),
     "STATUS:CONFIRMED",
     "END:VEVENT",
@@ -56,7 +72,13 @@ export function generateIcsCalendar(
 }
 
 export function generateGoogleCalendarUrl(
-  quiz: { title: string; startsAt: Date; durationMinutes: number; location: string },
+  quiz: {
+    title: string;
+    startsAt: Date;
+    durationMinutes: number;
+    venueName?: string | null;
+    address?: string | null;
+  },
   team: { name: string; paidAt: Date | null }
 ): string {
   const startDate = new Date(quiz.startsAt);
@@ -64,13 +86,20 @@ export function generateGoogleCalendarUrl(
   const startStr = formatIcsDate(startDate);
   const endStr = formatIcsDate(endDate);
   const paidStatus = team.paidAt ? "Betaald" : "Nog niet betaald";
+  const { venueName, address } = normalizeLocationParts(quiz);
+  const calendarLocation = getCalendarLocation(quiz);
+  const detailsParts = [
+    venueName && address ? `Zaal: ${venueName}` : null,
+    `Ploeg: ${team.name}`,
+    `Inschrijvingsgeld: ${paidStatus}`,
+  ].filter((part): part is string => Boolean(part));
 
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: quiz.title,
     dates: `${startStr}/${endStr}`,
-    location: quiz.location,
-    details: `Ploeg: ${team.name}\nInschrijvingsgeld: ${paidStatus}`,
+    location: calendarLocation,
+    details: detailsParts.join("\n"),
   });
 
   return `https://calendar.google.com/calendar/render?${params.toString()}`;

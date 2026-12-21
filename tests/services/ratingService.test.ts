@@ -19,7 +19,7 @@ describe("ratingService", () => {
         title: "Completed Pub Quiz",
         startsAt: new Date(Date.now() - 4 * 3600000),
         durationMinutes: 180,
-        location: "Cafe Test",
+        address: "Cafe Test",
         createdById: creator.id,
         team: {
           create: {
@@ -64,7 +64,7 @@ describe("ratingService", () => {
       data: {
         title: "Future Quiz",
         startsAt: new Date(Date.now() + 3600000),
-        location: "Venue",
+        address: "Venue",
         createdById: creator.id,
         team: { create: { name: "Team", maxTeamSize: 4 } },
       },
@@ -86,7 +86,7 @@ describe("ratingService", () => {
         title: "Cancelled Quiz",
         startsAt: new Date(Date.now() - 36000000),
         status: "CANCELLED",
-        location: "Venue",
+        address: "Venue",
         createdById: creator.id,
         team: { create: { name: "Team", maxTeamSize: 4 } },
       },
@@ -110,7 +110,7 @@ describe("ratingService", () => {
       data: {
         title: "Small Team Quiz",
         startsAt: new Date(Date.now() - 36000000),
-        location: "Venue",
+        address: "Venue",
         createdById: creator.id,
         team: { create: { name: "Team", maxTeamSize: 1 } },
       },
@@ -136,7 +136,7 @@ describe("ratingService", () => {
       data: {
         title: "Demotion Test Quiz",
         startsAt: new Date(Date.now() - 36000000),
-        location: "Venue",
+        address: "Venue",
         createdById: creator.id,
         team: { create: { name: "Team", maxTeamSize: 1 } },
       },
@@ -176,7 +176,7 @@ describe("ratingService", () => {
       data: {
         title: "Batch Q1",
         startsAt: new Date(Date.now() - 36000000),
-        location: "Venue",
+        address: "Venue",
         createdById: creator.id,
         team: { create: { name: "Team", maxTeamSize: 4 } },
       },
@@ -197,7 +197,7 @@ describe("ratingService", () => {
       data: {
         title: "Invalid Score Test",
         startsAt: new Date(Date.now() - 36000000),
-        location: "Venue",
+        address: "Venue",
         createdById: creator.id,
         team: { create: { name: "Team", maxTeamSize: 4 } },
       },

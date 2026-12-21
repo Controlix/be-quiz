@@ -16,7 +16,8 @@ interface ActionToolbarProps {
   quizId?: string;
   quizTitle: string;
   quizDate: Date;
-  location?: string;
+  venueName?: string | null;
+  address?: string | null;
   durationMinutes?: number;
   organizerEmail?: string;
   registrationUrl?: string;
@@ -492,7 +493,8 @@ export function ActionToolbar({
   quizId,
   quizTitle,
   quizDate,
-  location = "Vlaanderen",
+  venueName,
+  address,
   durationMinutes = 180,
   organizerEmail,
   registrationUrl,
@@ -533,13 +535,13 @@ export function ActionToolbar({
   );
 
   const googleCalUrl = generateGoogleCalendarUrl(
-    { title: quizTitle, startsAt: quizDate, durationMinutes, location },
+    { title: quizTitle, startsAt: quizDate, durationMinutes, venueName, address },
     { name: teamName, paidAt: isPaid ? new Date() : null }
   );
 
   const appUrl = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
   const whatsappUrl = generateWhatsAppShareUrl(
-    { id: quizId, title: quizTitle, startsAt: quizDate, location },
+    { id: quizId, title: quizTitle, startsAt: quizDate, venueName, address },
     { name: teamName },
     appUrl
   );

@@ -68,8 +68,9 @@ model Quiz {
   startsAt        DateTime   // UTC timestamp representing quiz start
   timeZone        String     @default("Europe/Brussels")
   durationMinutes Int        @default(180)
-  location        String
-  organizerEmail   String?
+  venueName       String?
+  address         String?
+  organizerEmail  String?
   registrationUrl  String?
   registrationNote String?
   entryFee         String?    // Display-only string from flyer (e.g. "€20 / ploeg")
