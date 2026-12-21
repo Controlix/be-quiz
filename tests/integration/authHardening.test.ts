@@ -48,8 +48,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { prisma } from "@/lib/db";
-import { hashToken } from "@/lib/crypto";
-import { createSession, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { hashPin, hashToken } from "@/lib/crypto";
+import { createSession, SESSION_COOKIE_NAME, verifyMemberPin } from "@/lib/auth";
 import { getLoginMembers } from "@/services/memberService";
 import { createQuiz } from "@/services/quizService";
 import {
@@ -76,7 +76,7 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       data: {
         name: opts.name,
         role: opts.role ?? "USER",
-        pinHash: opts.pin ? hashToken(opts.pin) : null,
+        pinHash: opts.pin ? await hashPin(opts.pin) : null,
       },
     });
     createdMemberIds.push(member.id);
@@ -228,6 +228,85 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       expect(thirtieth.success).toBe(false);
       expect(thirtieth.error).toMatch(/Te veel mislukte pogingen.*15 minuten/i);
     });
+
+    it("transparently upgrades legacy SHA-256 hash on loginWithPinAction and preserves scrypt on wrong PIN", async () => {
+      const legacyMember = await prisma.member.create({
+        data: {
+          name: `LegacyAction-${Date.now()}`,
+          role: "USER",
+          pinHash: hashToken("4821"),
+        },
+      });
+      createdMemberIds.push(legacyMember.id);
+
+      const firstLogin = await loginWithPinAction(legacyMember.id, "4821");
+      expect(firstLogin).toEqual({ success: true });
+
+      const afterFirst = await prisma.member.findUnique({ where: { id: legacyMember.id } });
+      expect(afterFirst?.pinHash).toMatch(/^scrypt\$v1\$16384\$8\$1\$/);
+
+      const secondLogin = await loginWithPinAction(legacyMember.id, "4821");
+      expect(secondLogin).toEqual({ success: true });
+
+      const wrongLogin = await loginWithPinAction(legacyMember.id, "9999");
+      expect(wrongLogin).toEqual({ success: false, error: "Ongeldige PIN. Probeer opnieuw." });
+
+      const afterWrong = await prisma.member.findUnique({ where: { id: legacyMember.id } });
+      expect(afterWrong?.pinHash).toBe(afterFirst?.pinHash);
+    });
+
+    it("rotates PIN_PEPPER cleanly using PIN_PEPPER_PREVIOUS during loginWithPinAction", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("PIN_PEPPER", "prod-pepper-alpha-1234567890");
+      const member = await createTestMember({
+        name: `RotatePepper-${Date.now()}`,
+        role: "USER",
+        pin: "3141",
+      });
+
+      vi.stubEnv("PIN_PEPPER", "prod-pepper-bravo-0987654321");
+      vi.stubEnv("PIN_PEPPER_PREVIOUS", "prod-pepper-alpha-1234567890");
+
+      const rotatedLogin = await loginWithPinAction(member.id, "3141");
+      expect(rotatedLogin).toEqual({ success: true });
+
+      const upgraded = await prisma.member.findUnique({ where: { id: member.id } });
+      expect(upgraded?.pinHash).not.toBe(member.pinHash);
+
+      vi.stubEnv("PIN_PEPPER_PREVIOUS", "");
+      const postRotationLogin = await loginWithPinAction(member.id, "3141");
+      expect(postRotationLogin).toEqual({ success: true });
+    });
+
+    it("fails closed in production when PIN_PEPPER is missing on loginWithPinAction and setupInitialPinAction", async () => {
+      const hasPinMember = await createTestMember({
+        name: `FailClosedLogin-${Date.now()}`,
+        role: "USER",
+        pin: "2468",
+      });
+      const noPinMember = await createTestMember({
+        name: `FailClosedSetup-${Date.now()}`,
+        role: "USER",
+        pin: null,
+      });
+      const { token } = await createSession(noPinMember.id);
+
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("PIN_PEPPER", "");
+
+      const loginRes = await loginWithPinAction(hasPinMember.id, "2468");
+      expect(loginRes.success).toBe(false);
+      expect(loginRes.error).toContain("PIN_PEPPER");
+      expect(mockCookieStore.set).not.toHaveBeenCalled();
+
+      mockState.cookies.set(SESSION_COOKIE_NAME, token);
+      const setupRes = await setupInitialPinAction("2468");
+      expect(setupRes.success).toBe(false);
+      expect(setupRes.error).toContain("PIN_PEPPER");
+
+      const refreshedNoPin = await prisma.member.findUnique({ where: { id: noPinMember.id } });
+      expect(refreshedNoPin?.pinHash).toBeNull();
+    });
   });
 
   describe("setupInitialPinAction invite-bound PIN setup", () => {
@@ -249,7 +328,9 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       expect(res).toEqual({ success: false, error: "PIN is al ingesteld." });
 
       const refreshed = await prisma.member.findUnique({ where: { id: member.id } });
-      expect(refreshed?.pinHash).toBe(hashToken("1234"));
+      expect(refreshed?.pinHash).toBe(member.pinHash);
+      expect(refreshed?.pinHash).toMatch(/^scrypt\$v1\$/);
+      expect(await verifyMemberPin(member.id, "1234")).toBe(true);
     });
 
     it("succeeds when authenticated member has pinHash === null and sets PIN", async () => {
@@ -265,7 +346,9 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       expect(res).toEqual({ success: true });
 
       const refreshed = await prisma.member.findUnique({ where: { id: member.id } });
-      expect(refreshed?.pinHash).toBe(hashToken("4821"));
+      expect(refreshed?.pinHash).toMatch(/^scrypt\$v1\$/);
+      expect(await verifyMemberPin(member.id, "4821")).toBe(true);
+      expect(await verifyMemberPin(member.id, "0000")).toBe(false);
     });
 
     it("succeeds for a GUEST member with pinHash === null: sets PIN and allows loginWithPinAction to issue login cookie", async () => {
@@ -281,7 +364,9 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       expect(setupRes).toEqual({ success: true });
 
       const refreshed = await prisma.member.findUnique({ where: { id: guest.id } });
-      expect(refreshed?.pinHash).toBe(hashToken("4821"));
+      expect(refreshed?.pinHash).toMatch(/^scrypt\$v1\$/);
+      expect(await verifyMemberPin(guest.id, "4821")).toBe(true);
+      expect(await verifyMemberPin(guest.id, "0000")).toBe(false);
 
       mockCookieStore.set.mockClear();
       mockState.cookies.clear();
@@ -447,7 +532,9 @@ describe("Auth Hardening & PIN Abuse Protection", () => {
       const setupRes = await setupInitialPinAction("4321");
       expect(setupRes).toEqual({ success: true });
       const updated = await prisma.member.findUnique({ where: { id: target.id } });
-      expect(updated?.pinHash).toBe(hashToken("4321"));
+      expect(updated?.pinHash).toMatch(/^scrypt\$v1\$/);
+      expect(await verifyMemberPin(target.id, "4321")).toBe(true);
+      expect(await verifyMemberPin(target.id, "0000")).toBe(false);
 
       const loginRes = await loginWithPinAction(target.id, "4321");
       expect(loginRes).toEqual({ success: true });

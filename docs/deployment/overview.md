@@ -115,6 +115,8 @@ services:
       GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY:-}
       POCKETBASE_FEEDBACK_URL: ${POCKETBASE_FEEDBACK_URL:-}
       POCKETBASE_FEEDBACK_TOKEN: ${POCKETBASE_FEEDBACK_TOKEN:-}
+      PIN_PEPPER: ${PIN_PEPPER:-}
+      PIN_PEPPER_PREVIOUS: ${PIN_PEPPER_PREVIOUS:-}
     volumes:
       # Persistent local storage for quiz flyers
       - ${UPLOADS_SOURCE:-uploads_data}:/app/public/uploads
@@ -166,6 +168,7 @@ docker run -d \
   -p 127.0.0.1:3000:3000 \
   -e DATABASE_URL="postgresql://user:password@host:5432/db" \
   -e APP_URL="https://quiz.example.com" \
+  -e PIN_PEPPER="replace-with-openssl-rand-hex-32-secret" \
   -v be_quiz_uploads:/app/public/uploads \
   be-quiz:latest
 ```

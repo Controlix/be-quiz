@@ -1,6 +1,12 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
-import { hashToken, generateSecureToken } from "@/lib/crypto";
+import {
+  hashPin,
+  verifyPin,
+  isLegacySha256PinHash,
+  hashToken,
+  generateSecureToken,
+} from "@/lib/crypto";
 import { Member, Role } from "@prisma/client";
 
 export const SESSION_COOKIE_NAME = "session_token";
@@ -19,7 +25,7 @@ export async function setMemberPin(memberId: string, pin: string): Promise<void>
   if (!/^\d{4}$/.test(pin)) {
     throw new Error("PIN moet exact 4 cijfers bevatten");
   }
-  const pinHash = hashToken(pin);
+  const pinHash = await hashPin(pin);
   await prisma.member.update({
     where: { id: memberId },
     data: { pinHash },
@@ -33,7 +39,19 @@ export async function verifyMemberPin(memberId: string, pin: string): Promise<bo
     select: { pinHash: true },
   });
   if (!member || !member.pinHash) return false;
-  return member.pinHash === hashToken(pin);
+
+  const { valid, needsRehash } = await verifyPin(pin, member.pinHash);
+  if (!valid) return false;
+
+  if (needsRehash) {
+    const upgradedHash = await hashPin(pin);
+    await prisma.member.updateMany({
+      where: { id: memberId, pinHash: member.pinHash },
+      data: { pinHash: upgradedHash },
+    });
+  }
+
+  return true;
 }
 
 export async function resetMemberPin(
@@ -96,6 +114,11 @@ export async function validateSession(token: string): Promise<{ member: Member }
   if (!session) return null;
 
   if (session.expiresAt < new Date()) {
+    await prisma.session.delete({ where: { id: session.id } }).catch(() => {});
+    return null;
+  }
+
+  if (isLegacySha256PinHash(session.member.pinHash)) {
     await prisma.session.delete({ where: { id: session.id } }).catch(() => {});
     return null;
   }

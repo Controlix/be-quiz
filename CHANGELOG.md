@@ -5,6 +5,22 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.20.0] - 2026-12-21
+
+### Security
+
+- **Salted `scrypt` PIN Storage & Mandatory Production `PIN_PEPPER` (`#C.1`, `ADR 0018`, `src/lib/crypto.ts`, `src/lib/auth.ts`):**
+  - Replaced unsalted SHA-256 PIN hashing (`hashToken`) with async Node.js built-in `crypto.scrypt` (`N=16384, r=8, p=1`, 16-byte random salt, 64-byte key, `scrypt$v1$...` format) mixed with `HMAC-SHA256(PIN_PEPPER, pin)`, while keeping `hashToken()` untouched for high-entropy `Session` and `Invite` tokens.
+  - Enforced fail-closed runtime validation requiring `PIN_PEPPER` (`>= 16` characters) in `NODE_ENV === "production"` without breaking secretless `next build` or `/auth/login` healthchecks, alongside optional `PIN_PEPPER_PREVIOUS` zero-downtime secret rotation.
+  - Added race-safe transparent login migration (`verifyMemberPin` guarded by conditional `updateMany({ where: { id, pinHash } })`) and one-time invalidation of stale sessions holding legacy 64-hex SHA-256 hashes (`validateSession`), prompting active devices once on next app open to upgrade their database hash without resetting any PIN.
+
+### Changed
+
+- **Production Container, E2E & Documentation Alignment (`docker-compose.prod.yml`, `scripts/docker-smoke.sh`, `playwright.config.ts`, `.env.example`, `DEPLOYMENT.md`, `docs/`):**
+  - Wired `PIN_PEPPER` and `PIN_PEPPER_PREVIOUS` into `docker-compose.prod.yml`, injected runtime-generated ephemeral peppers in `scripts/docker-smoke.sh`, aligned `playwright.config.ts` and `tests/e2e-browser/helpers/e2eDb.ts` on `hashPin`, documented `PIN_PEPPER` setup/rotation in `DEPLOYMENT.md`, `docs/deployment/overview.md`, `docs/infrastructure/backing-services.md`, `docs/architecture/overview.md`, and `docs/architecture/roles-and-permissions.md`, and scheduled `#C.8` in `docs/roadmap.md` to retire the legacy SHA-256 fallback after rollout.
+
+---
+
 ## [v2.19.0] - 2026-12-19
 
 ### Added

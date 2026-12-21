@@ -40,7 +40,7 @@
 
 ### Step 2: Configure Environment Variables
 
-In the Compose **Environment** tab, provide database credentials (use URL-safe password characters `[A-Za-z0-9_-]`), `APP_URL`, and only the optional capability flags/secrets you actively use:
+In the Compose **Environment** tab, provide database credentials (use URL-safe password characters `[A-Za-z0-9_-]`), `APP_URL`, a strong `PIN_PEPPER` (at least 16 characters, e.g. generated via `openssl rand -hex 32`), and only the optional capability flags/secrets you actively use:
 
 ```env
 POSTGRES_USER="quiz"
@@ -48,9 +48,13 @@ POSTGRES_PASSWORD="your-url-safe-db-password"
 POSTGRES_DB="be_quiz"
 
 APP_URL="https://quiz.example.com"
+PIN_PEPPER="replace-with-openssl-rand-hex-32-secret"
 ```
 
-> **Important:** Do **not** set `ENABLE_*="true"` with placeholder keys; `getCapabilities()` treats placeholder strings as configured.
+> **Important:**
+>
+> - Do **not** set `ENABLE_*="true"` with placeholder keys; `getCapabilities()` treats placeholder strings as configured.
+> - Production PIN verification and setup **fail closed** if `PIN_PEPPER` is unset or shorter than 16 characters (`ADR 0018`). To rotate `PIN_PEPPER` without locking out teammates, set the old value in `PIN_PEPPER_PREVIOUS` until active members have logged in once under the new secret. If `PIN_PEPPER` is ever lost, issue fresh reset links via `/admin/members` (`Reset PIN`).
 
 ### Step 3: Configure Domain & HTTPS
 
@@ -93,6 +97,7 @@ If you manage PostgreSQL as a separate Dokploy Database service (or run Docker d
      -p 127.0.0.1:3000:3000 \
      -e DATABASE_URL="postgresql://quiz:PASSWORD@<postgres-host>:5432/be_quiz?schema=public" \
      -e APP_URL="https://quiz.example.com" \
+     -e PIN_PEPPER="replace-with-openssl-rand-hex-32-secret" \
      -v be_quiz_uploads:/app/public/uploads \
      be-quiz:latest
    ```
@@ -130,11 +135,13 @@ In addition to application-level PostgreSQL/in-memory rate limiting (`ADR 0013`)
 
 ### Core Variables
 
-| Variable         | Required   | Description                                                                                                                 |
-| :--------------- | :--------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`   | Auto-built | PostgreSQL connection string (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` build this in `docker-compose.prod.yml`). |
-| `APP_URL`        | Yes        | Canonical public URL (e.g. `https://quiz.example.com`), needed for invite links, `.ics` URLs, and share text.               |
-| `UPLOADS_SOURCE` | Optional   | Overrides the Compose upload volume/bind source (defaults to named volume `uploads_data`).                                  |
+| Variable              | Required   | Description                                                                                                                                      |
+| :-------------------- | :--------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`        | Auto-built | PostgreSQL connection string (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` build this in `docker-compose.prod.yml`).                      |
+| `APP_URL`             | Yes        | Canonical public URL (e.g. `https://quiz.example.com`), needed for invite links, `.ics` URLs, and share text.                                    |
+| `PIN_PEPPER`          | Yes        | Secret key (`>= 16` chars, e.g. `openssl rand -hex 32`) mixed into `scrypt` PIN hashes via `HMAC-SHA256` (`ADR 0018`). Fails closed when absent. |
+| `PIN_PEPPER_PREVIOUS` | Optional   | Previous `PIN_PEPPER` retained temporarily during zero-downtime secret rotation so existing logins transparently re-hash under `PIN_PEPPER`.     |
+| `UPLOADS_SOURCE`      | Optional   | Overrides the Compose upload volume/bind source (defaults to named volume `uploads_data`).                                                       |
 
 ### Optional Modular Capabilities (Default: `false` when unset)
 

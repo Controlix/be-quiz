@@ -18,6 +18,7 @@ The standalone Next.js Node.js process manages a stable, persistent internal Pri
 
 - All relational rules (cascade on member session deletion, foreign key restrictions on creators/registrars) are enforced at the database level via Prisma schema constraints (`prisma/schema.prisma`). For complete entity definitions and ER diagrams, see [Database Schema](../database/schema.md).
 - Application-level rate limiting (`ADR 0013`) stores distributed fixed-window counters in PostgreSQL (`RateLimitBucket`) alongside fast in-memory buckets (`src/lib/rateLimit.ts`), keeping PIN and upload throttling consistent across restarts and serverless invocations.
+- **Offline Backup & Dump Credential Protection (`ADR 0018`):** `Member.pinHash` stores salted `scrypt` digests derived over `HMAC-SHA256(PIN_PEPPER, pin)`. Because `PIN_PEPPER` lives exclusively in runtime environment variables (never inside PostgreSQL or off-site Backblaze B2 backups per `ADR 0014`), leaked database dumps cannot be precomputed or brute-forced offline across 4-digit PINs. Production fails closed if `PIN_PEPPER` is absent or shorter than 16 characters; `PIN_PEPPER_PREVIOUS` supports zero-downtime secret rotation.
 
 ---
 

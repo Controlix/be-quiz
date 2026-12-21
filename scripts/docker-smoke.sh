@@ -27,9 +27,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+SMOKE_PIN_PEPPER="$(node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))")"
+
 cat >"$OVERRIDE_FILE" <<EOF
 services:
   app:
+    environment:
+      PIN_PEPPER: "${SMOKE_PIN_PEPPER}"
     ports:
       - "127.0.0.1:${SMOKE_PORT}:3000"
 EOF

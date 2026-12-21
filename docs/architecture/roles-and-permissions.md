@@ -20,7 +20,7 @@ enum Role {
 }
 ```
 
-Every user in the system is represented by a `Member` record with a designated role (defaulting to `USER`). Authentication is passwordless, utilizing a personal 4-digit PIN verified against a cryptographic hash (`pinHash`) with 90-day rolling HTTP-only session cookies.
+Every user in the system is represented by a `Member` record with a designated role (defaulting to `USER`). Authentication is passwordless, utilizing a personal 4-digit PIN verified against a salted, peppered `scrypt` hash (`pinHash`, [ADR 0018](../adr/0018-salted-scrypt-pin-storage-and-pepper.md)) with 90-day rolling HTTP-only session cookies. Legacy unsalted SHA-256 `pinHash` sessions are invalidated on next visit (`validateSession`) so teammates confirm their PIN once and upgrade transparently on login.
 
 ### Roles & Actors
 

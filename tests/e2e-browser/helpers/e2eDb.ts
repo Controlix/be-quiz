@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
-import { hashToken } from "@/lib/crypto";
+import { hashPin } from "@/lib/crypto";
+
+process.env.PIN_PEPPER = process.env.PIN_PEPPER || "e2e-test-pin-pepper-not-for-production";
 
 const e2eDbUrl =
   process.env.E2E_DATABASE_URL || "postgresql://quiz:quiz@localhost:5432/be_quiz?schema=e2e";
@@ -40,7 +42,7 @@ export async function seedE2eState(): Promise<E2eSeedResult> {
     data: {
       name: "Marc",
       role: "ADMIN",
-      pinHash: hashToken("1234"),
+      pinHash: await hashPin("1234"),
     },
   });
 
@@ -48,7 +50,7 @@ export async function seedE2eState(): Promise<E2eSeedResult> {
     data: {
       name: "Sarah",
       role: "USER",
-      pinHash: hashToken("5678"),
+      pinHash: await hashPin("5678"),
     },
   });
 
@@ -85,7 +87,7 @@ export async function seedMultiQuizE2eState(): Promise<E2eSeedResult> {
     data: {
       name: "Pieter",
       role: "ADMIN",
-      pinHash: hashToken("9012"),
+      pinHash: await hashPin("9012"),
     },
   });
 
@@ -93,7 +95,7 @@ export async function seedMultiQuizE2eState(): Promise<E2eSeedResult> {
     data: {
       name: "Gast",
       role: "GUEST",
-      pinHash: hashToken("4321"),
+      pinHash: await hashPin("4321"),
     },
   });
 
