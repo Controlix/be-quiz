@@ -26,17 +26,20 @@ test-results/
 
 # Docker-Only Exclusions (Git-tracked development/test/doc files)
 .git/
+.github/
+.husky/
 Dockerfile
 docker-compose*.yml
+scripts/
 tests/
 docs/
-README.md
-CHANGELOG.md
-DEPLOYMENT.md
-AGENTS.md
+*.md
 vitest.config.ts
 playwright.config.ts
 eslint.config.mjs
 knip.json
 sonar-project.properties
 audit-ci.json
+.prettierrc*
+.prettierignore
+.secretlintrc*
