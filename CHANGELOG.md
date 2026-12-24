@@ -5,6 +5,17 @@ All notable changes to the **Pub Quiz App (BE-Quiz)** project will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.21.1] - 2026-12-24
+
+### Changed
+
+- **Docker Image Size & Build-Time Optimization (`Dockerfile`, `.dockerignore`, `next.config.ts`, `scripts/docker-measure.sh`, `docs/deployment/overview.md`, `scripts/README.md`):**
+  - Isolated the `migrator` stage to a dedicated `migrator-deps` stage installing only the `prisma` CLI version locked in `package-lock.json` (`957.1 MB` → `279.9 MB`, `-70.8%`; cold build `52s` → `14s`).
+  - Added BuildKit cache mounts (`--mount=type=cache` for `/root/.npm` and `/app/.next/cache`), removed `COPY prisma/schema.prisma` from `deps`, and expanded `.dockerignore` (`.github/`, `.husky/`, `scripts/`, `*.md`, Prettier/Secretlint configs).
+  - Configured `images: { unoptimized: true }` and `outputFileTracingExcludes` in `next.config.ts` (dropping `sharp` / `@img/*`), pruned unused multi-database Prisma WASM/compiler files from `.next/standalone` in `builder` (`runner`: `289.5 MB` → `211.9 MB`, `-26.8%`; combined stack `1,246.6 MB` → `491.8 MB`, `-60.5%`), and documented Container Hygiene & Upgrade Notes in `docs/deployment/overview.md`.
+
+---
+
 ## [v2.21.0] - 2026-12-21
 
 ### Added

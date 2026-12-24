@@ -46,5 +46,6 @@ Tracks production vs. test lines of code and test-file counts across `v*` Git ta
 | :------------------- | :----------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `prune-uploads.ts`   | `npm run prune-uploads`              | Prunes unreferenced flyer files in `public/uploads/`. Supports `-- --dry-run` (preview) and `-- --force` (bypass 24h TTL).                       |
 | `docker-smoke.sh`    | `./scripts/docker-smoke.sh`          | Builds and smoke-tests `docker-compose.prod.yml` (`migrate`, `app` healthcheck, `GET /auth/login`, `UID 1001` runtime `/uploads/` serving).      |
+| `docker-measure.sh`  | `./scripts/docker-measure.sh`        | Measures cold/warm build durations, exact image sizes, layer counts, and unpacked `/app/node_modules` breakdowns for `migrator` and `runner`.    |
 | `stop-dev.sh`        | `npm stop`                           | Stops local `next dev` processes and listeners on `PORT` (default `3000`).                                                                       |
 | `download-flyers.sh` | `./scripts/download-flyers.sh [dir]` | Copies uploaded flyers from the Dokploy `uploads_data` volume via SSH (`DOKPLOY_HOST`, `DOKPLOY_SSH_USER`, `DOKPLOY_SSH_KEY`, `DOKPLOY_VOLUME`). |

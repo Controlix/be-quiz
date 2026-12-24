@@ -43,13 +43,21 @@ The application includes a production-grade multi-stage `Dockerfile` leveraging 
 
 ### 2.1 Multi-Stage Build Architecture
 
-The `Dockerfile` is structured in five stages:
+The `Dockerfile` is structured in six stages:
 
 1. **`base` stage:** Alpine Linux (`node:24-alpine`) with `libc6-compat` and `openssl` for Prisma's `linux-musl-openssl-3.0.x` engines.
-2. **`deps` stage:** Copies `package.json`, `package-lock.json`, and `prisma/schema.prisma`, runs `HUSKY=0 npm ci --ignore-scripts`, and explicitly executes `node node_modules/@prisma/engines/scripts/postinstall.js` so the offline `migrator` stage retains Prisma's `schema-engine` without running arbitrary third-party postinstall scripts.
-3. **`builder` stage:** Generates the Prisma Client (`./node_modules/.bin/prisma generate`) and compiles the standalone Next.js bundle (`./node_modules/.bin/next build`).
-4. **`migrator` stage:** Dedicated offline migration runner (`./node_modules/.bin/prisma migrate deploy`) containing `prisma/schema.prisma`, `prisma/migrations/`, and pinned Prisma `6.19.3` CLI.
-5. **`runner` stage:** Minimal Alpine runtime containing only the non-root `nextjs` system user (`UID 1001`), `.next/standalone`, static assets (`.next/static`), and public folder (`CMD ["node", "server.js"]`).
+2. **`deps` stage:** Copies `package.json` and `package-lock.json`, uses a BuildKit npm cache mount (`--mount=type=cache,target=/root/.npm`), runs `HUSKY=0 npm ci --ignore-scripts`, and explicitly executes `node node_modules/@prisma/engines/scripts/postinstall.js` without running arbitrary third-party postinstall scripts.
+3. **`builder` stage:** Uses a BuildKit `.next/cache` mount, generates the Prisma Client (`./node_modules/.bin/prisma generate`), compiles the standalone Next.js bundle (`./node_modules/.bin/next build` with `images: { unoptimized: true }` and `outputFileTracingExcludes` in `next.config.ts`), and prunes unused multi-database Prisma WASM/compiler files from `.next/standalone`.
+4. **`migrator-deps` stage:** Resolves the exact locked `prisma` CLI version from `package-lock.json`, installs only `prisma` (plus its `@prisma/engines` postinstall `schema-engine`) using `--mount=type=cache,target=/root/.npm --no-save --ignore-scripts`, and removes unused `libquery_engine-*` binaries.
+5. **`migrator` stage:** Dedicated offline migration runner (`./node_modules/.bin/prisma migrate deploy`) containing `prisma/schema.prisma`, `prisma/migrations/`, and only the isolated `migrator-deps` `node_modules`.
+6. **`runner` stage:** Minimal Alpine runtime containing only the non-root `nextjs` system user (`UID 1001`), `.next/standalone`, static assets (`.next/static`), and public folder (`CMD ["node", "server.js"]`).
+
+#### Container Hygiene & Upgrade Notes
+
+- **Shared `base` Layer (`~170.6 MB`):** Both `migrator` (`~280 MB`) and `runner` (`~212 MB`) intentionally share the exact same `node:24-alpine` `base` layer, so Docker stores `base` once on the VPS (`~327 MB` unique disk total). Switching only one stage to a different base OS breaks layer sharing and can increase total disk usage.
+- **Image Optimization (`next.config.ts`):** `images: { unoptimized: true }` and the `sharp` / `@img/*` trace exclusions assume assets are served as-is without Next.js `/_next/image` server-side resizing. If a future feature requires `/_next/image` optimization, remove both settings (`~18.5 MB` runtime addition).
+- **Prisma Upgrades (`#E.1`) & `builder` Pruning:** `migrator-deps` dynamically resolves `prisma` from `package-lock.json` and deletes `libquery_engine-*`, while `builder` prunes `query_*_bg.*.wasm-base64.*` and `query_engine_bg.wasm` from `.next/standalone` (Turbopack's `instrumentation.js.nft.json` ignores `outputFileTracingExcludes`). On major Prisma upgrades (such as Prisma 7), re-verify those prune paths and run `./scripts/docker-smoke.sh`.
+- **`.dockerignore` & Size Regression Checks:** Whenever adding new top-level dev, test, or tooling directories, exclude them in `.dockerignore` to preserve `builder` cache hits, and run `./scripts/docker-measure.sh` after major Next.js or dependency bumps to catch image bloat early.
 
 ### 2.2 Running with Docker Compose (`docker-compose.prod.yml`)
 
