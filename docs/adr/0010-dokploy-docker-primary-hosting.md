@@ -1,7 +1,7 @@
 # ADR 0010: Dokploy & Docker Compose as Primary Production Hosting
 
 **Date:** 2026-12-05  
-**Status:** Accepted  
+**Status:** Superseded by [ADR 0017](./0017-decommission-vercel-exclusive-dokploy.md)  
 **Deciders:** Marc, Core Engineering Team
 
 ---

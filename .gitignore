@@ -1,15 +1,25 @@
+# Dependencies & Build Cache
 node_modules/
 .next/
 .superpowers/
 coverage/
-.env
-public/uploads/
 
+# Environment & Secrets
+.env
 .env*
+
+# Local Scratch, Dumps & Uploads
 *.dump
+public/uploads/
 *.tsbuildinfo
 temp/
 next-env.d.ts
+
+# Test Artifacts
 playwright-report/
 test-results/
 
+# Editor & OS Metadata
+.idea/
+.vscode/
+.DS_Store

@@ -1,15 +1,42 @@
-node_modules
-.next
-.git
-.superpowers
+# Dependencies & Build Cache
+node_modules/
+.next/
+.superpowers/
 coverage/
+
+# Environment & Secrets
 .env
 .env*
+
+# Local Scratch, Dumps & Uploads
 *.dump
-tmp-blobs
-public/uploads
-tests
-Dockerfile
-README.md
+public/uploads/
+*.tsbuildinfo
+temp/
+next-env.d.ts
+
+# Test Artifacts
 playwright-report/
 test-results/
+
+# Editor & OS Metadata
+.idea/
+.vscode/
+.DS_Store
+
+# Docker-Only Exclusions (Git-tracked development/test/doc files)
+.git/
+Dockerfile
+docker-compose*.yml
+tests/
+docs/
+README.md
+CHANGELOG.md
+DEPLOYMENT.md
+AGENTS.md
+vitest.config.ts
+playwright.config.ts
+eslint.config.mjs
+knip.json
+sonar-project.properties
+audit-ci.json

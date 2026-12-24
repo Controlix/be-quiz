@@ -39,31 +39,32 @@ Backlog items are ranked from highest to lowest based on user-validated priority
 
 ### Value Ranking Summary
 
-| Rank   | Item                                                                                    | Category           | Key Benefit                                                                         |
-| :----- | :-------------------------------------------------------------------------------------- | :----------------- | :---------------------------------------------------------------------------------- |
-|        | **Tier 2 — Automated Quality & Security Hygiene**                                       |                    |                                                                                     |
-| **1**  | **[#E.4 Playwright E2E Remaining Journeys](#e-infrastructure-backups--cicd)**           | Quality / E2E      | Follow-up journeys (`invite claim`, `flyer upload`, `reserve promotion`)            |
-| **2**  | **[#C.4 Hard Delete with Confirmation](#c-member-management--security)**                | Admin Utility      | Permanent removal of test/erroneous quiz entries                                    |
-|        | **Tier 3 — Explorations & Dedicated Isolations**                                        |                    |                                                                                     |
-| **3**  | **[#A.6 Native / Lightweight QR Handling for Flyers](#a-integrations--logistics)**      | Flyer Scanning     | Native BarcodeDetector or isolated QR image display without heavy bundle baggage    |
-| **4**  | **[#C.2 / C.3 Member Lifecycle & Privacy](#c-member-management--security)**             | Data Architecture  | Dedicated milestone: soft-deletes and privacy-safe contact management               |
-|        | **Tier 4 — Nice-to-Have Backlog & Low-Urgency Preventive Safeguards**                   |                    |                                                                                     |
-| **5**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**            | Event Coordination | Ambient warning for overlapping events (no active collisions encountered)           |
-| **6**  | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                    | Data Hygiene       | Warning on duplicate entry (no active collisions encountered)                       |
-| **7**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                        | Team Operations    | Visual warning for double-booked players (no active collisions encountered)         |
-| **8**  | **[#A.4 WhatsApp Share for Invites](#a-integrations--logistics)**                       | Admin Ergonomics   | 1-tap invite sharing (parked: team roster is currently stable)                      |
-| **9**  | **[#F.5 Custom Team Logo & Branding](#f-quiz-entry-ux--visual-polish)**                 | Visual Polish      | Custom logo upload in settings & header (nice to have)                              |
-|        | **Tier 5 — Heavy Architecture, Developer Tooling & Speculative / Deferred**             |                    |                                                                                     |
-| **10** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                 | Team Operations    | Fielding Team A + Team B (parked: currently focused on fielding 1 full squad)       |
-| **11** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                             | Growth / Subbing   | Shareable preview link for WhatsApp groups without login                            |
-| **12** | **[#F.1 Date & Time Input Picker](#f-quiz-entry-ux--visual-polish)**                    | Admin Ergonomics   | Calendar picker / time selector (deferred: no user complaints received)             |
-| **13** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**        | CI / CD            | Coordinated migration path when upstream packages mature                            |
-| **14** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**     | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance                       |
-| **15** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**       | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack                      |
-| **16** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                        | Feature            | Handled naturally in WhatsApp                                                       |
-| **17** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**    | Insights           | Suggests past ratings on entry (deferred: needs multiple seasons of data)           |
-| **18** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)** | Infrastructure     | Isolated Compose stacks per team on Dokploy (low prio)                              |
-| **19** | **[#C.8 Retire Legacy SHA-256 PIN Migration Fallback](#c-member-management--security)** | Security Cleanup   | Remove temporary SHA-256 PIN fallback & session invalidation once all users migrate |
+| Rank   | Item                                                                                     | Category           | Key Benefit                                                                          |
+| :----- | :--------------------------------------------------------------------------------------- | :----------------- | :----------------------------------------------------------------------------------- |
+|        | **Tier 1 — High Impact & Active Needs**                                                  |                    |                                                                                      |
+| **1**  | **[#C.2 Member Lifecycle & Deactivation](#c-member-management--security)**               | Data Architecture  | Deactivate departing members safely without breaking past quiz records               |
+| **2**  | **[#C.4 Protected Hard Delete with Safeguards](#c-member-management--security)**         | Admin Utility      | Permanent removal of test/erroneous quiz entries with participation guards           |
+| **3**  | **[#A.4 Unified Native Web Share across Quizzes & Invites](#a-integrations--logistics)** | Ergonomics / Share | Native OS share sheet (`navigator.share`) with fallback for lineups & member invites |
+|        | **Tier 2 — Automated Quality & Security Hygiene**                                        |                    |                                                                                      |
+| **4**  | **[#E.4 Playwright E2E Remaining Journeys](#e-infrastructure-backups--cicd)**            | Quality / E2E      | Follow-up journeys (`invite claim`, `flyer upload`, `reserve promotion`)             |
+|        | **Tier 3 — Explorations & Dedicated Isolations**                                         |                    |                                                                                      |
+| **5**  | **[#A.6 Native / Lightweight QR Handling for Flyers](#a-integrations--logistics)**       | Flyer Scanning     | Native BarcodeDetector or isolated QR image display without heavy bundle baggage     |
+|        | **Tier 4 — Nice-to-Have Backlog & Low-Urgency Preventive Safeguards**                    |                    |                                                                                      |
+| **6**  | **[#F.3 Quiz Schedule Conflict Indicator](#f-quiz-entry-ux--visual-polish)**             | Event Coordination | Ambient warning for overlapping events (no active collisions encountered)            |
+| **7**  | **[#F.2 Duplicate Quiz Detection](#f-quiz-entry-ux--visual-polish)**                     | Data Hygiene       | Warning on duplicate entry (no active collisions encountered)                        |
+| **8**  | **[#B.2 Same-Day Member Conflict Warning](#b-teams--headcount)**                         | Team Operations    | Visual warning for double-booked players (no active collisions encountered)          |
+| **9**  | **[#F.5 Custom Team Logo & Branding](#f-quiz-entry-ux--visual-polish)**                  | Visual Polish      | Custom logo upload in settings & header (nice to have)                               |
+|        | **Tier 5 — Heavy Architecture, Developer Tooling & Speculative / Deferred**              |                    |                                                                                      |
+| **10** | **[#B.1 Multiple Teams per Quiz](#b-teams--headcount)**                                  | Team Operations    | Fielding Team A + Team B (parked: currently focused on fielding 1 full squad)        |
+| **11** | **[#A.2 Public Share Preview](#a-integrations--logistics)**                              | Growth / Subbing   | Shareable preview link for WhatsApp groups without login                             |
+| **12** | **[#F.1 Date & Time Input Picker](#f-quiz-entry-ux--visual-polish)**                     | Admin Ergonomics   | Calendar picker / time selector (deferred: no user complaints received)              |
+| **13** | **[#E.1 Scheduled Prisma 7 & TS 7 Migrations](#e-infrastructure-backups--cicd)**         | CI / CD            | Coordinated migration path when upstream packages mature                             |
+| **14** | **[#E.7 Autonomous AI Exploratory Testing Agent](#e-infrastructure-backups--cicd)**      | Quality / AI QA    | On-demand exploratory bug discovery on isolated test instance                        |
+| **15** | **[#E.9 On-Demand Penetration Testing (Strix)](#e-infrastructure-backups--cicd)**        | Security / QA      | Adversarial auth, BOLA & upload probing on isolated test stack                       |
+| **16** | **[#A.1 Carpooling & Ride-Sharing](#a-integrations--logistics)**                         | Feature            | Handled naturally in WhatsApp                                                        |
+| **17** | **[#D.1 Smart Historical Suggestion](#d-post-quiz-evaluation--historical-insights)**     | Insights           | Suggests past ratings on entry (deferred: needs multiple seasons of data)            |
+| **18** | **[#E.6 Multi-Team Hosting & URL Routing on Dokploy](#e-infrastructure-backups--cicd)**  | Infrastructure     | Isolated Compose stacks per team on Dokploy (low prio)                               |
+| **19** | **[#C.8 Retire Legacy SHA-256 PIN Migration Fallback](#c-member-management--security)**  | Security Cleanup   | Remove temporary SHA-256 PIN fallback & session invalidation once all users migrate  |
 
 ### Implementation Effort & AI Token Cost Tracking
 
@@ -89,9 +90,13 @@ Estimated vs. actual implementation time, turns, and Google Gemini 4 Hydrogen to
 2. **Public / Unauthenticated Share Preview (`#A.2`):**
    - **Status:** `[ ] Open (Low Priority)`
    - A minimal read-only preview link for WhatsApp so potential substitutes can view public event details (date, venue, spots left) without seeing personal friend rosters or requiring a login.
-3. **WhatsApp Share for Member Invites (`#A.4`):**
-   - **Status:** `[ ] Open (Parked / Low Priority)`
-   - In `/admin/members`, provide a direct 1-tap "Deel via WhatsApp" button pre-filling a friendly invite text. Parked as team roster is currently stable and all active members are onboarded.
+3. **Unified Native Web Share across Quizzes & Member Invites (`#A.4`):**
+   - **Status:** `[ ] Open (Tier 1)`
+   - Replace WhatsApp-locked deep links with the device-native Web Share API (`navigator.share`) across the application:
+     1. **Member Onboarding & PIN Reset (`/admin/members`):** Provide a direct 1-tap "Deel Link" action alongside clipboard copy for new invite links and PIN reset links.
+     2. **Quiz Detail & Team Lineup (`ActionToolbar.tsx`):** Transform the "Deel via WhatsApp" action into a native "Deel Quiz" sheet allowing players to share quiz details and lineups to WhatsApp, Signal, Messages, Mail, or any installed app.
+     3. **Progressive Fallback:** Seamlessly fallback to opening the web WhatsApp link (`https://wa.me/?text=...`) or clipboard copy on desktop browsers where the Web Share API is unavailable.
+   - **Scope:** `src/features/sharing/`, `src/lib/whatsapp.ts`, `src/components/ActionToolbar.tsx`, `src/components/MemberRosterClient.tsx`.
 4. **Native / Lightweight QR Code Handling for Flyers (`#A.6`):**
    - **Status:** `[ ] Open (Exploration / Follow-up to #A.5)`
    - **Feedback:** Flyers occasionally place registration or payment details exclusively inside a QR code. Rather than bundling heavy JavaScript image decoding libraries, explore lightweight or native options.
@@ -113,16 +118,24 @@ Estimated vs. actual implementation time, turns, and Google Gemini 4 Hydrogen to
 ### C. Member Management & Security
 
 1. **Member Lifecycle & Deactivation (Soft-Delete) (`#C.2`):**
-   - **Status:** `[ ] Open (Isolated Milestone with #C.3)`
-   - Ability to archive/deactivate departing members without breaking historical quiz lineups or past records.
-2. **Member Contact Details & Privacy-Safe Editing (`#C.3`):**
-   - **Status:** `[ ] Open (Isolated Milestone with #C.2)`
-   - Ability to store contact info (phone/email) and edit member details. Requires explicit privacy design regarding sensitive personal data (GDPR) and decoupled storage.
-3. **Hard Delete with Confirmation (`#C.4`):**
-   - **Status:** `[ ] Open (Tier 2)`
-   - Provide an explicit "Permanently Delete Quiz" action in the admin quiz editor with confirmation modal to cleanly erase mistakenly created or test quizzes.
-   - **Scope:** `quizService.ts`, `EditQuizDialog.tsx`, admin actions.
-4. **Retire Legacy Unsalted SHA-256 PIN Migration Fallback (`#C.8`):**
+   - **Status:** `[ ] Open (Tier 1)`
+   - Provide an admin-controlled capability to deactivate departing members without breaking historical quiz lineups, past attendances, or submitted evaluations.
+   - **Invariants & Safeguards:**
+     - Preserve 100% of relational integrity (all foreign keys and historical records remain attributed).
+     - Display an inactive badge or label in the UI driven by an `isActive` boolean/status flag (keeping the member's true database name untouched).
+     - Prevent identity conflation or accidental merging when members share identical display names.
+     - Immediately revoke active sessions and block PIN authentication and all interactive actions (RSVPing, commenting, joining lineups, rating).
+     - Provide complete reversibility: admins can cleanly reactivate members at any future time.
+   - **Scope:** `src/services/memberService.ts`, `src/app/admin/members/`, `src/lib/auth.ts`, `src/components/MemberRosterClient.tsx`, Prisma schema.
+2. **Protected Hard Delete with Deletion Safeguards (`#C.4`):**
+   - **Status:** `[ ] Open (Tier 1)`
+   - Provide an explicit "Permanently Delete Quiz" action in the admin quiz editor with confirmation modal to cleanly erase mistakenly created, duplicate, or test quizzes.
+   - **Invariants & Safeguards:**
+     - **Strict Deletion Block (Upcoming):** Prohibited if the quiz is planned (upcoming) and our team was officially enrolled (`registeredAt !== null`).
+     - **Strict Deletion Block (Past):** Prohibited if the quiz has already occurred and our team participated (protecting historical attendance, team lineups, and ratings).
+     - **Permitted Deletion:** Disposable/uncommitted entries, test records, or erroneous drafts where the team never enrolled or participated.
+   - **Scope:** `src/services/quizService.ts`, `src/components/EditQuizDialog.tsx`, admin quiz actions.
+3. **Retire Legacy Unsalted SHA-256 PIN Migration Fallback (`#C.8`):**
    - **Status:** `[ ] Open (Tier 5 — Security Cleanup; Follow-up to #C.1)`
    - After sufficient time in production for every active `Member` to log in once (verified by confirming zero `Member.pinHash` rows match `^[0-9a-f]{64}$`), remove the temporary legacy SHA-256 fallback in `verifyPin` (`src/lib/crypto.ts`), `isLegacySha256PinHash` session invalidation in `validateSession` (`src/lib/auth.ts`), and the legacy SHA-256 migration test cases.
    - **Scope:** `src/lib/crypto.ts`, `src/lib/auth.ts`, `tests/unit/pinCrypto.test.ts`, `tests/auth/pinAuth.test.ts`, `tests/integration/authHardening.test.ts`.

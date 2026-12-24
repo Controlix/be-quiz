@@ -41,3 +41,12 @@ This document records roadmap items that were intentionally **retired or superse
 - **Reason for Retirement:**
   - Every read-only rating display in the app (`QuizCard.tsx` badge pill and `QuizRatingWidget.tsx` visitor card / team score footer) already renders an exact single star with decimal precision (`★ 4.3` via `toFixed(1)`), rather than rounded integer stars.
   - Adding a 5-star fractional bar would crowd the mobile `QuizCard` header and risk confusing voters when placed beneath the interactive 1–5 star buttons in `QuizRatingWidget`, while `#D.1` (Smart Historical Suggestion) remains deferred.
+
+### #C.3 Member Contact Details & Privacy-Safe Editing
+
+- **Retired Date:** 2026-12-24
+- **Original Backlog Item:** Section C, Item 2 (`#C.3`)
+- **Disposition:** Won't Do
+- **Reason for Retirement:**
+  - Strict privacy-by-design and zero personal data storage: the application intentionally avoids storing personal contact details (email addresses, phone numbers, GDPR overhead) in the database.
+  - Team communications and contact sharing are naturally and securely handled out-of-band via WhatsApp.
